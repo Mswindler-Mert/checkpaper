@@ -96,6 +96,30 @@ create table checkpaper.devices (
 
 create index devices_user_idx on checkpaper.devices (user_id);
 
+-- İptal tek yönlüdür: boşken yazılan her değer sunucu saatine (now()) çevrilir,
+-- bir kez dolduktan sonra değiştirilemez ve boşaltılamaz.
+create function checkpaper.devices_iptal_koru() returns trigger
+  language plpgsql
+  security invoker
+  set search_path = ''
+as $$
+begin
+  if old.iptal_edildi is not null then
+    if new.iptal_edildi is distinct from old.iptal_edildi then
+      raise exception 'İptal edilmiş cihaz anahtarı geri açılamaz'
+        using errcode = 'check_violation';
+    end if;
+  elsif new.iptal_edildi is not null then
+    new.iptal_edildi := now();
+  end if;
+  return new;
+end;
+$$;
+
+create trigger devices_iptal_koru
+  before update on checkpaper.devices
+  for each row execute function checkpaper.devices_iptal_koru();
+
 -- ----------------------------------------------------------------------------
 --  Oturumlar (aralık birleşimi için ham veri)
 -- ----------------------------------------------------------------------------
@@ -170,7 +194,8 @@ grant select, insert, update, delete on
   checkpaper.manual_marks
 to authenticated;
 
--- devices: anahtar_hash hariç okuma, yalnızca ad/iptal güncelleme, silme. Ekleme RPC ile (M1).
+-- devices: anahtar_hash hariç okuma, yalnızca ad/iptal güncelleme (iptal tek yönlü: devices_iptal_koru),
+-- silme. Ekleme RPC ile (M1).
 grant select (id, user_id, ad, tur, kapsam, anahtar_onek, olusturuldu, son_gorulme, iptal_edildi)
   on checkpaper.devices to authenticated;
 grant update (ad, iptal_edildi) on checkpaper.devices to authenticated;

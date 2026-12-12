@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(29);
+select plan(33);
 
 -- ----------------------------------------------------------------------------
 --  Hazırlık (postgres rolüyle, RLS dışında): A ve B kullanıcıları, her tabloda birer satır
@@ -52,7 +52,7 @@ insert into checkpaper.manual_marks (user_id, goal_id, tarih, deger) values
 set local role authenticated;
 set local "request.jwt.claims" to '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
 
--- 1-7: A her tabloda yalnızca kendi satırını görür
+-- A her tabloda yalnızca kendi satırını görür
 select is((select count(*) from checkpaper.ayarlar), 1::bigint, 'ayarlar: A yalnızca kendi satırını görür');
 select is((select count(*) from checkpaper.goals), 1::bigint, 'goals: A yalnızca kendi satırını görür');
 select is((select count(*) from checkpaper.goal_versions), 1::bigint, 'goal_versions: A yalnızca kendi satırını görür');
@@ -61,7 +61,7 @@ select is((select count(*) from checkpaper.sessions), 1::bigint, 'sessions: A ya
 select is((select count(*) from checkpaper.daily_metrics), 1::bigint, 'daily_metrics: A yalnızca kendi satırını görür');
 select is((select count(*) from checkpaper.manual_marks), 1::bigint, 'manual_marks: A yalnızca kendi satırını görür');
 
--- 8-15: başkası adına yazma ve başkasının satırına bağlanma engellenir
+-- Başkası adına yazma ve başkasının satırına bağlanma engellenir
 select throws_ok(
   $$insert into checkpaper.goals (user_id, baslik, metrik, periyot, yon)
     values ('22222222-2222-4222-8222-222222222222', 'sahte', 'adim', 'gunluk', 'en_az')$$,
@@ -93,7 +93,7 @@ select throws_ok(
     where id = 'aaaaaaaa-1111-4000-8000-00000000000a'$$,
   '42501', null, 'devices: anahtar_hash değiştirilemez');
 
--- 16-19: A kendi verisini yönetebilir
+-- A kendi verisini yönetebilir
 select lives_ok(
   $$insert into checkpaper.goals (baslik, metrik, periyot, yon) values ('Ders', 'ders_dk', 'gunluk', 'en_az')$$,
   'goals: A kendi hedefini ekler (user_id varsayılanı auth.uid())');
@@ -105,8 +105,23 @@ select lives_ok(
   $$select id, ad, tur, kapsam, anahtar_onek, son_gorulme, iptal_edildi from checkpaper.devices$$,
   'devices: izinli sütunlar okunur');
 select lives_ok(
-  $$update checkpaper.devices set iptal_edildi = now() where id = 'aaaaaaaa-1111-4000-8000-00000000000a'$$,
+  $$update checkpaper.devices set iptal_edildi = now() + interval '1 year'
+    where id = 'aaaaaaaa-1111-4000-8000-00000000000a'$$,
   'devices: A kendi cihazını iptal edebilir');
+
+-- İptal tek yönlüdür
+select is((select iptal_edildi from checkpaper.devices where id = 'aaaaaaaa-1111-4000-8000-00000000000a'),
+  now(), 'devices: iptal zamanı istemcinin verdiği değil sunucu saatidir');
+select throws_ok(
+  $$update checkpaper.devices set iptal_edildi = null where id = 'aaaaaaaa-1111-4000-8000-00000000000a'$$,
+  '23514', null, 'devices: iptal edilmiş anahtar geri açılamaz');
+select throws_ok(
+  $$update checkpaper.devices set iptal_edildi = now() - interval '1 day'
+    where id = 'aaaaaaaa-1111-4000-8000-00000000000a'$$,
+  '23514', null, 'devices: iptal zamanı sonradan değiştirilemez');
+select lives_ok(
+  $$update checkpaper.devices set ad = 'A eski telefon' where id = 'aaaaaaaa-1111-4000-8000-00000000000a'$$,
+  'devices: iptal edilmiş cihazın adı değiştirilebilir');
 
 -- Hata vermeden etkisiz kalması gereken saldırılar (sonuçları aşağıda postgres olarak doğrulanır)
 update checkpaper.goals set baslik = 'ele geçirildi' where id = 'bbbbbbbb-0000-4000-8000-00000000000b';
@@ -115,7 +130,7 @@ delete from checkpaper.daily_metrics where user_id = '22222222-2222-4222-8222-22
 update checkpaper.ayarlar set gun_baslangici = '00:00' where user_id = '22222222-2222-4222-8222-222222222222';
 
 -- ----------------------------------------------------------------------------
---  20-23: B'nin verisi değişmedi
+--  B'nin verisi değişmedi
 -- ----------------------------------------------------------------------------
 reset role;
 
@@ -129,7 +144,7 @@ select is((select gun_baslangici from checkpaper.ayarlar where user_id = '222222
   '04:00'::time, 'ayarlar: A, B''nin ayarını değiştiremedi');
 
 -- ----------------------------------------------------------------------------
---  24-25: anon şemaya hiç erişemez
+--  anon şemaya hiç erişemez
 -- ----------------------------------------------------------------------------
 set local role anon;
 set local "request.jwt.claims" to '{"role":"anon"}';
