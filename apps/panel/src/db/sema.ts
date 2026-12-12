@@ -1,0 +1,334 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  // Supabase istemcisinin varsayilan PostgREST surumuyle tam uyumu icin
+  __InternalSupabase: {
+    PostgrestVersion: '12'
+  }
+  checkpaper: {
+    Tables: {
+      ayarlar: {
+        Row: {
+          gece_baslangici: string
+          gun_baslangici: string
+          guncellendi: string
+          saat_dilimi: string
+          user_id: string
+          uyanik_baslangic: string
+          uyanik_bitis: string
+        }
+        Insert: {
+          gece_baslangici?: string
+          gun_baslangici?: string
+          guncellendi?: string
+          saat_dilimi?: string
+          user_id?: string
+          uyanik_baslangic?: string
+          uyanik_bitis?: string
+        }
+        Update: {
+          gece_baslangici?: string
+          gun_baslangici?: string
+          guncellendi?: string
+          saat_dilimi?: string
+          user_id?: string
+          uyanik_baslangic?: string
+          uyanik_bitis?: string
+        }
+        Relationships: []
+      }
+      daily_metrics: {
+        Row: {
+          deger: number
+          guncellendi: string
+          kaynak: string
+          metrik: string
+          tarih: string
+          user_id: string
+        }
+        Insert: {
+          deger: number
+          guncellendi?: string
+          kaynak: string
+          metrik: string
+          tarih: string
+          user_id?: string
+        }
+        Update: {
+          deger?: number
+          guncellendi?: string
+          kaynak?: string
+          metrik?: string
+          tarih?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      devices: {
+        Row: {
+          ad: string
+          anahtar_hash: string | null
+          anahtar_onek: string | null
+          id: string
+          iptal_edildi: string | null
+          kapsam: string[]
+          olusturuldu: string
+          son_gorulme: string | null
+          tur: string
+          user_id: string
+        }
+        Insert: {
+          ad: string
+          anahtar_hash?: string | null
+          anahtar_onek?: string | null
+          id?: string
+          iptal_edildi?: string | null
+          kapsam?: string[]
+          olusturuldu?: string
+          son_gorulme?: string | null
+          tur: string
+          user_id?: string
+        }
+        Update: {
+          ad?: string
+          anahtar_hash?: string | null
+          anahtar_onek?: string | null
+          id?: string
+          iptal_edildi?: string | null
+          kapsam?: string[]
+          olusturuldu?: string
+          son_gorulme?: string | null
+          tur?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      goal_versions: {
+        Row: {
+          aktif_gunler: number[]
+          bronz_esik: number | null
+          gecerli_baslangic: string
+          goal_id: string
+          guncellendi: string
+          id: string
+          tam_esik: number
+          user_id: string
+        }
+        Insert: {
+          aktif_gunler?: number[]
+          bronz_esik?: number | null
+          gecerli_baslangic: string
+          goal_id: string
+          guncellendi?: string
+          id?: string
+          tam_esik: number
+          user_id?: string
+        }
+        Update: {
+          aktif_gunler?: number[]
+          bronz_esik?: number | null
+          gecerli_baslangic?: string
+          goal_id?: string
+          guncellendi?: string
+          id?: string
+          tam_esik?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'goal_versions_goal_id_user_id_fkey'
+            columns: ['goal_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'goals'
+            referencedColumns: ['id', 'user_id']
+          },
+        ]
+      }
+      goals: {
+        Row: {
+          arkaplanda_goster: boolean
+          baslik: string
+          bitis_tarihi: string | null
+          guncellendi: string
+          id: string
+          metrik: string
+          olusturuldu: string
+          periyot: string
+          sira: number
+          user_id: string
+          yon: string
+        }
+        Insert: {
+          arkaplanda_goster?: boolean
+          baslik: string
+          bitis_tarihi?: string | null
+          guncellendi?: string
+          id?: string
+          metrik: string
+          olusturuldu?: string
+          periyot: string
+          sira?: number
+          user_id?: string
+          yon: string
+        }
+        Update: {
+          arkaplanda_goster?: boolean
+          baslik?: string
+          bitis_tarihi?: string | null
+          guncellendi?: string
+          id?: string
+          metrik?: string
+          olusturuldu?: string
+          periyot?: string
+          sira?: number
+          user_id?: string
+          yon?: string
+        }
+        Relationships: []
+      }
+      izinli_uygulamalar: {
+        Row: {
+          uygulama: string
+        }
+        Insert: {
+          uygulama: string
+        }
+        Update: {
+          uygulama?: string
+        }
+        Relationships: []
+      }
+      manual_marks: {
+        Row: {
+          deger: number
+          goal_id: string
+          guncellendi: string
+          id: string
+          not: string
+          tarih: string
+          user_id: string
+        }
+        Insert: {
+          deger: number
+          goal_id: string
+          guncellendi?: string
+          id?: string
+          not?: string
+          tarih: string
+          user_id?: string
+        }
+        Update: {
+          deger?: number
+          goal_id?: string
+          guncellendi?: string
+          id?: string
+          not?: string
+          tarih?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'manual_marks_goal_id_user_id_fkey'
+            columns: ['goal_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'goals'
+            referencedColumns: ['id', 'user_id']
+          },
+        ]
+      }
+      sessions: {
+        Row: {
+          baslangic: string
+          bitis: string
+          cihaz_id: string
+          guncellendi: string
+          id: number
+          kategori: string
+          kaynak_oturum_id: string
+          user_id: string
+          uygulama: string | null
+        }
+        Insert: {
+          baslangic: string
+          bitis: string
+          cihaz_id: string
+          guncellendi?: string
+          id?: never
+          kategori: string
+          kaynak_oturum_id: string
+          user_id?: string
+          uygulama?: string | null
+        }
+        Update: {
+          baslangic?: string
+          bitis?: string
+          cihaz_id?: string
+          guncellendi?: string
+          id?: never
+          kategori?: string
+          kaynak_oturum_id?: string
+          user_id?: string
+          uygulama?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'sessions_cihaz_id_user_id_fkey'
+            columns: ['cihaz_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'devices'
+            referencedColumns: ['id', 'user_id']
+          },
+          {
+            foreignKeyName: 'sessions_uygulama_fkey'
+            columns: ['uygulama']
+            isOneToOne: false
+            referencedRelation: 'izinli_uygulamalar'
+            referencedColumns: ['uygulama']
+          },
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      cihaz_okuma_verisi: {
+        Args: {
+          p_anahtar: string
+        }
+        Returns: Json
+      }
+      cihaz_olustur: {
+        Args: {
+          p_ad: string
+          p_tur: string
+        }
+        Returns: {
+          anahtar: string | null
+          cihaz_id: string
+        }[]
+      }
+      hedef_olustur: {
+        Args: {
+          p_aktif_gunler: number[]
+          p_arkaplanda_goster?: boolean
+          p_baslik: string
+          p_bronz_esik: number | null
+          p_gecerli_baslangic: string
+          p_metrik: string
+          p_periyot: string
+          p_sira?: number
+          p_tam_esik: number
+          p_yon: string
+        }
+        Returns: string
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
