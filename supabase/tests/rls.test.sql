@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(33);
+select plan(38);
 
 -- ----------------------------------------------------------------------------
 --  Hazırlık (postgres rolüyle, RLS dışında): A ve B kullanıcıları, her tabloda birer satır
@@ -33,9 +33,9 @@ insert into checkpaper.devices (id, user_id, ad, tur, kapsam, anahtar_onek, anah
    '{oturum_yazma}', 'ck_bbbbbbbb', sha256('b'::bytea));
 
 insert into checkpaper.sessions (user_id, cihaz_id, kaynak_oturum_id, kategori, uygulama, baslangic, bitis) values
-  ('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-1111-4000-8000-00000000000a', 'a1', 'sosyal',
+  ('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-1111-4000-8000-00000000000a', 'a1a1a1a1-0000-4000-8000-000000000001', 'sosyal',
    'com.instagram.android', '2026-12-12 10:00+00', '2026-12-12 10:10+00'),
-  ('22222222-2222-4222-8222-222222222222', 'bbbbbbbb-1111-4000-8000-00000000000b', 'b1', 'sosyal',
+  ('22222222-2222-4222-8222-222222222222', 'bbbbbbbb-1111-4000-8000-00000000000b', 'b1b1b1b1-0000-4000-8000-000000000001', 'sosyal',
    'com.instagram.android', '2026-12-12 10:00+00', '2026-12-12 10:10+00');
 
 insert into checkpaper.daily_metrics (user_id, tarih, metrik, kaynak, deger) values
@@ -76,7 +76,7 @@ select throws_ok(
   '23503', null, 'manual_marks: A, B''nin hedefine tik ekleyemez');
 select throws_ok(
   $$insert into checkpaper.sessions (cihaz_id, kaynak_oturum_id, kategori, baslangic, bitis)
-    values ('bbbbbbbb-1111-4000-8000-00000000000b', 'x1', 'sosyal', now(), now())$$,
+    values ('bbbbbbbb-1111-4000-8000-00000000000b', 'c1c1c1c1-0000-4000-8000-000000000001', 'sosyal', now(), now())$$,
   '23503', null, 'sessions: A, B''nin cihazına oturum yazamaz');
 select throws_ok(
   $$update checkpaper.goals set user_id = '22222222-2222-4222-8222-222222222222'
@@ -99,8 +99,31 @@ select lives_ok(
   'goals: A kendi hedefini ekler (user_id varsayılanı auth.uid())');
 select lives_ok(
   $$insert into checkpaper.sessions (cihaz_id, kaynak_oturum_id, kategori, baslangic, bitis)
-    values ('aaaaaaaa-1111-4000-8000-00000000000a', 'a2', 'ders', now() - interval '5 minutes', now())$$,
+    values ('aaaaaaaa-1111-4000-8000-00000000000a', 'a2a2a2a2-0000-4000-8000-000000000002', 'ders',
+            now() - interval '5 minutes', now())$$,
   'sessions: A kendi cihazına oturum ekler (identity sütunu ek izin istemez)');
+
+-- Oturumlar yalnızca izinli uygulama adı ve UUID/hash biçiminde kimlik taşır
+select lives_ok(
+  $$insert into checkpaper.sessions (cihaz_id, kaynak_oturum_id, kategori, uygulama, baslangic, bitis)
+    values ('aaaaaaaa-1111-4000-8000-00000000000a', repeat('ab', 32), 'sosyal', 'youtube.com',
+            now() - interval '5 minutes', now())$$,
+  'sessions: izinli uygulama ve hex hash kimlik kabul edilir');
+select throws_ok(
+  $$insert into checkpaper.sessions (cihaz_id, kaynak_oturum_id, kategori, uygulama, baslangic, bitis)
+    values ('aaaaaaaa-1111-4000-8000-00000000000a', 'a3a3a3a3-0000-4000-8000-000000000003', 'diger', 'example.com',
+            now() - interval '5 minutes', now())$$,
+  '23503', null, 'sessions: izin listesinde olmayan uygulama adı reddedilir');
+select throws_ok(
+  $$insert into checkpaper.sessions (cihaz_id, kaynak_oturum_id, kategori, baslangic, bitis)
+    values ('aaaaaaaa-1111-4000-8000-00000000000a', 'Serbest Metin', 'diger', now() - interval '5 minutes', now())$$,
+  '23514', null, 'sessions: UUID/hash biçiminde olmayan oturum kimliği reddedilir');
+select throws_ok(
+  $$select * from checkpaper.izinli_uygulamalar$$,
+  '42501', null, 'izinli_uygulamalar: istemci okuyamaz');
+select throws_ok(
+  $$insert into checkpaper.izinli_uygulamalar (uygulama) values ('example.com')$$,
+  '42501', null, 'izinli_uygulamalar: istemci ekleyemez');
 select lives_ok(
   $$select id, ad, tur, kapsam, anahtar_onek, son_gorulme, iptal_edildi from checkpaper.devices$$,
   'devices: izinli sütunlar okunur');

@@ -123,15 +123,34 @@ create trigger devices_iptal_koru
 -- ----------------------------------------------------------------------------
 --  Oturumlar (aralık birleşimi için ham veri)
 -- ----------------------------------------------------------------------------
+
+-- Buluta adıyla gidebilecek uygulamalar (paket adı veya alan adı). Kullanıcıya ait veri değildir,
+-- bu yüzden user_id yoktur; istemci rolleri okuyamaz ve yazamaz. Yeni uygulama bir migration'la eklenir.
+create table checkpaper.izinli_uygulamalar (
+  uygulama text primary key check (uygulama ~ '^[a-z0-9._-]{1,100}$')
+);
+
+insert into checkpaper.izinli_uygulamalar (uygulama) values
+  ('instagram.com'),
+  ('com.instagram.android'),
+  ('x.com'),
+  ('com.twitter.android'),
+  ('tiktok.com'),
+  ('com.zhiliaoapp.musically'),
+  ('youtube.com'),
+  ('com.google.android.youtube');
+
 create table checkpaper.sessions (
   id               bigint generated always as identity primary key,
   user_id          uuid not null default auth.uid(),
   cihaz_id         uuid not null,
   -- Cihazın kendi oturum kimliği: tekrar gönderimde aynı satır güncellenir (upsert).
-  kaynak_oturum_id text not null check (char_length(kaynak_oturum_id) between 1 and 80),
+  -- Yalnızca UUID ya da hex hash kabul edilir; serbest metin (ör. pencere başlığı) giremez.
+  kaynak_oturum_id text not null
+                   check (kaynak_oturum_id ~ '^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32,64})$'),
   kategori         text not null check (kategori in ('ders', 'satranc', 'sosyal', 'diger')),
-  -- Paket adı veya alan adı; yalnızca izin listesindekiler gönderilir, gerisi null.
-  uygulama         text check (uygulama ~ '^[a-z0-9._-]{1,100}$'),
+  -- Yalnızca izin listesindekiler adıyla gider, gerisi null (yalnızca kategori).
+  uygulama         text references checkpaper.izinli_uygulamalar (uygulama),
   baslangic        timestamptz not null,
   bitis            timestamptz not null,
   check (bitis >= baslangic and bitis - baslangic <= interval '24 hours'),
@@ -212,6 +231,8 @@ alter table checkpaper.devices       enable row level security;
 alter table checkpaper.sessions      enable row level security;
 alter table checkpaper.daily_metrics enable row level security;
 alter table checkpaper.manual_marks  enable row level security;
+-- Politikası bilinçli olarak yok: istemci rolleri erişemez. Yabancı anahtar kontrolü tablo sahibiyle yapılır.
+alter table checkpaper.izinli_uygulamalar enable row level security;
 
 -- ayarlar
 create policy ayarlar_okuma on checkpaper.ayarlar for select to authenticated
