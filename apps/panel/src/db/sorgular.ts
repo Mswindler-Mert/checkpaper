@@ -1,0 +1,139 @@
+import type { Ayarlar, GunlukMetrik, Hedef, HedefSurumu, ManuelIsaret } from '@checkpaper/core'
+
+import { supabase } from '../supabase.ts'
+import {
+  ayarlarSatiriniDonustur,
+  hedefSatiriniDonustur,
+  isaretSatiriniDonustur,
+  metrikSatiriniDonustur,
+  surumSatiriniDonustur,
+  type CihazSatiri,
+  type HedefSatiri,
+  type HedefSurumuSatiri,
+} from './donustur.ts'
+
+/** PostgREST varsayılan `max_rows = 1000` sınırına takılmamak için sayfa boyutu. */
+const SAYFA_BOYUTU = 1000
+
+export const SORGU_ANAHTARLARI = {
+  ayarlar: ['ayarlar'] as const,
+  hedefler: ['hedefler'] as const,
+  isaretler: ['isaretler'] as const,
+  metrikler: ['metrikler'] as const,
+  cihazlar: ['cihazlar'] as const,
+}
+
+export function istemciAl() {
+  if (!supabase) {
+    throw new Error('Supabase istemcisi yapılandırılmamış.')
+  }
+  return supabase
+}
+
+export async function ayarlariGetir(): Promise<Ayarlar> {
+  const { data, error } = await istemciAl().from('ayarlar').select('*').maybeSingle()
+  if (error) throw error
+  return ayarlarSatiriniDonustur(data)
+}
+
+export interface HedeflerVeSurumler {
+  hedefler: Hedef[]
+  surumler: HedefSurumu[]
+}
+
+type GomuluHedefSatiri = HedefSatiri & {
+  goal_versions: HedefSurumuSatiri[] | null
+}
+
+export async function hedefleriVeSurumleriGetir(): Promise<HedeflerVeSurumler> {
+  const { data, error } = await istemciAl()
+    .from('goals')
+    .select('*, goal_versions(*)')
+    .order('sira', { ascending: true })
+    .order('olusturuldu', { ascending: true })
+
+  if (error) throw error
+
+  const hedefler: Hedef[] = []
+  const surumler: HedefSurumu[] = []
+
+  for (const satir of (data ?? []) as GomuluHedefSatiri[]) {
+    hedefler.push(hedefSatiriniDonustur(satir))
+    for (const surumSatiri of satir.goal_versions ?? []) {
+      surumler.push(surumSatiriniDonustur(surumSatiri))
+    }
+  }
+
+  return { hedefler, surumler }
+}
+
+/**
+ * Tüm manuel işaretleri 1000 satırlık sayfalar halinde eksiksiz çeker (`count: 'exact'` ile doğrular).
+ */
+export async function tumIsaretleriGetir(): Promise<ManuelIsaret[]> {
+  const istemci = istemciAl()
+  const sonuc: ManuelIsaret[] = []
+  let baslangic = 0
+
+  for (;;) {
+    const { data, count, error } = await istemci
+      .from('manual_marks')
+      .select('*', { count: 'exact' })
+      .order('tarih', { ascending: true })
+      .order('id', { ascending: true })
+      .range(baslangic, baslangic + SAYFA_BOYUTU - 1)
+
+    if (error) throw error
+    const sayfa = data ?? []
+    for (const satir of sayfa) {
+      sonuc.push(isaretSatiriniDonustur(satir))
+    }
+
+    if (sayfa.length < SAYFA_BOYUTU || (count !== null && sonuc.length >= count)) {
+      break
+    }
+    baslangic += SAYFA_BOYUTU
+  }
+
+  return sonuc
+}
+
+/** Tüm günlük metrikleri 1000 satırlık sayfalar halinde eksiksiz çeker. */
+export async function tumMetrikleriGetir(): Promise<GunlukMetrik[]> {
+  const istemci = istemciAl()
+  const sonuc: GunlukMetrik[] = []
+  let baslangic = 0
+
+  for (;;) {
+    const { data, count, error } = await istemci
+      .from('daily_metrics')
+      .select('*', { count: 'exact' })
+      .order('tarih', { ascending: true })
+      .order('metrik', { ascending: true })
+      .order('kaynak', { ascending: true })
+      .range(baslangic, baslangic + SAYFA_BOYUTU - 1)
+
+    if (error) throw error
+    const sayfa = data ?? []
+    for (const satir of sayfa) {
+      sonuc.push(metrikSatiriniDonustur(satir))
+    }
+
+    if (sayfa.length < SAYFA_BOYUTU || (count !== null && sonuc.length >= count)) {
+      break
+    }
+    baslangic += SAYFA_BOYUTU
+  }
+
+  return sonuc
+}
+
+export async function cihazlariGetir(): Promise<CihazSatiri[]> {
+  const { data, error } = await istemciAl()
+    .from('devices')
+    .select('id, user_id, ad, tur, kapsam, anahtar_onek, olusturuldu, son_gorulme, iptal_edildi')
+    .order('olusturuldu', { ascending: false })
+
+  if (error) throw error
+  return data ?? []
+}

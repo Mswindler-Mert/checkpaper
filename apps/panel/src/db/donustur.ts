@@ -1,0 +1,103 @@
+import {
+  gunAnahtariYap,
+  VARSAYILAN_AYARLAR,
+  type Ayarlar,
+  type GunlukMetrik,
+  type Hedef,
+  type HedefSurumu,
+  type ManuelIsaret,
+  type Periyot,
+  type Yon,
+} from '@checkpaper/core'
+
+import type { Database } from './sema.ts'
+
+type Tablolar = Database['checkpaper']['Tables']
+export type AyarlarSatiri = Tablolar['ayarlar']['Row']
+export type HedefSatiri = Tablolar['goals']['Row']
+export type HedefSurumuSatiri = Tablolar['goal_versions']['Row']
+export type ManuelIsaretSatiri = Tablolar['manual_marks']['Row']
+export type GunlukMetrikSatiri = Tablolar['daily_metrics']['Row']
+export type CihazSatiri = Omit<Tablolar['devices']['Row'], 'anahtar_hash'>
+
+/** PostgreSQL `HH:MM:SS` (`24:00:00` dahil) zaman metnini `HH:MM` biçimine indirger. */
+export function saatMetniNormallestir(dbSaat: string): string {
+  const temiz = dbSaat.trim()
+  if (temiz.startsWith('24:00')) return '24:00'
+  const parcalar = temiz.split(':')
+  if (parcalar.length >= 2 && parcalar[0] !== undefined && parcalar[1] !== undefined) {
+    return `${parcalar[0].padStart(2, '0')}:${parcalar[1].padStart(2, '0')}`
+  }
+  return temiz
+}
+
+/** Türkçe virgüllü ("3,5") veya noktalı ("3.5") ondalık sayıyı ayrıştırır; geçersizse `null` döner. */
+export function ondalikSayiCoz(metin: string): number | null {
+  const temiz = metin.trim().replace(/\s+/g, '').replace(',', '.')
+  if (temiz === '') return null
+  const sayi = Number(temiz)
+  if (!Number.isFinite(sayi)) return null
+  return sayi
+}
+
+export function ayarlarSatiriniDonustur(satir: AyarlarSatiri | null): Ayarlar {
+  if (!satir) return { ...VARSAYILAN_AYARLAR }
+  return {
+    gunBaslangici: saatMetniNormallestir(satir.gun_baslangici),
+    uyanikBaslangic: saatMetniNormallestir(satir.uyanik_baslangic),
+    uyanikBitis: saatMetniNormallestir(satir.uyanik_bitis),
+    geceBaslangici: saatMetniNormallestir(satir.gece_baslangici),
+    saatDilimi: satir.saat_dilimi,
+  }
+}
+
+function periyotDogrula(deger: string): Periyot {
+  if (deger === 'gunluk' || deger === 'haftalik') return deger
+  throw new RangeError(`Geçersiz hedef periyodu: "${deger}"`)
+}
+
+function yonDogrula(deger: string): Yon {
+  if (deger === 'en_az' || deger === 'en_cok') return deger
+  throw new RangeError(`Geçersiz hedef yönü: "${deger}"`)
+}
+
+export function hedefSatiriniDonustur(satir: HedefSatiri): Hedef {
+  return {
+    id: satir.id,
+    baslik: satir.baslik,
+    metrik: satir.metrik,
+    periyot: periyotDogrula(satir.periyot),
+    yon: yonDogrula(satir.yon),
+    sira: satir.sira,
+    arkaplandaGoster: satir.arkaplanda_goster,
+    bitisTarihi: satir.bitis_tarihi ? gunAnahtariYap(satir.bitis_tarihi) : null,
+  }
+}
+
+export function surumSatiriniDonustur(satir: HedefSurumuSatiri): HedefSurumu {
+  return {
+    hedefId: satir.goal_id,
+    gecerliBaslangic: gunAnahtariYap(satir.gecerli_baslangic),
+    tamEsik: Number(satir.tam_esik),
+    bronzEsik: satir.bronz_esik === null ? null : Number(satir.bronz_esik),
+    aktifGunler: satir.aktif_gunler,
+  }
+}
+
+export function isaretSatiriniDonustur(satir: ManuelIsaretSatiri): ManuelIsaret {
+  return {
+    hedefId: satir.goal_id,
+    tarih: gunAnahtariYap(satir.tarih),
+    deger: Number(satir.deger),
+    not: satir.not,
+  }
+}
+
+export function metrikSatiriniDonustur(satir: GunlukMetrikSatiri): GunlukMetrik {
+  return {
+    tarih: gunAnahtariYap(satir.tarih),
+    metrik: satir.metrik,
+    kaynak: satir.kaynak,
+    deger: Number(satir.deger),
+  }
+}
