@@ -1,0 +1,235 @@
+# CLAUDE.md — Checkpaper
+
+Bu dosya, Claude Code ile bu projede çalışırken izlenecek planı ve kuralları içerir.
+Proje adı: **Checkpaper** (check + wallpaper). Şimdilik bu adla ilerleniyor, ileride değişebilir.
+
+## 1. Amaç
+
+Günlük ve haftalık hedeflerimi tek yerde gösteren, verileri kendisi çekip hedefleri
+kendiliğinden tikleyen (üstünü çizen) bir sistem:
+
+- Windows masaüstü arkaplanında (Lively Wallpaper) widget gibi durur, uygulama açmaya gerek kalmaz.
+- Telefondan ve PC'den aynı veriyi gösterir; hedefler telefondan da eklenip değiştirilebilir.
+- Veriler: adım ve uyku (Health Connect, Android), antrenman (Hevy veya manuel), ders/aktif süre (Heatmap),
+  satranç çalışması (Chess Coach, Heatmap üzerinden), sosyal medya süresi (Android + Heatmap).
+
+## 2. Kesinleşen kararlar
+
+- Arkaplan aracı: **Lively Wallpaper** (ücretsiz, açık kaynak, web sayfasını arkaplan yapar,
+  tam ekran uygulama/oyunda tamamen durur). Başka kullanıcılar da indirebilsin.
+- Tek doğruluk kaynağı: **Supabase** (ücretsiz plan). Her cihaz veriyi buluta yazar, her ekran
+  buluttan okur. Veri cihazda kalmaz; telefonda, tablette ve PC'de aynı sayılar görünür.
+- **Supabase projesi Heatmap ile paylaşılır.** Checkpaper'ın tüm tabloları ayrı **`checkpaper` şemasında**
+  durur; Heatmap'in `public` tablolarına dokunulmaz. Giriş Heatmap hesabıyla aynıdır (e-posta + şifre).
+- **Her tabloda `user_id` + RLS** (`user_id = auth.uid()`). Projede Heatmap arkadaşlarının da hesabı var;
+  "girişli herkes" diye yazılmış bir politika veriyi onlara açar.
+- **Self-host modeli:** repoyu kullanmak isteyen herkes kendi ücretsiz Supabase projesini kurar (README).
+  Kod, projenin paylaşılıp paylaşılmadığından bağımsız çalışır.
+- Telefon ve tablet: ikisi de Samsung Android. Tek bir Android yardımcı uygulaması ikisinde de çalışır.
+- Sosyal medya süresi web'den kazınmayacak (Instagram koşulları otomatik veri toplamayı yasaklar).
+  Süre her cihazda yerel olarak ölçülür, buluta zaman aralığı olarak gönderilir.
+- **Çift sayma yok:** cihazlar toplam dakika değil, başlangıç-bitiş saatli oturum gönderir.
+  Aynı uygulamanın farklı cihazlardaki oturumları birleştirilir (aralık birleşimi); örtüşen süre bir kez sayılır.
+- Zincir mantığı Heatmap ile aynıdır (bkz. Bölüm 6). Seri tek tanımla hesaplanır: tam + bronz + kalkan.
+  Fark: Checkpaper'da kalkan **otomatik** kullanılır.
+- Hevy: şimdilik panelden tek tıkla manuel işaretleme (ör. "Push 1 yapıldı"). Pro alınırsa API eklenir.
+- Adım ve uyku: **Health Connect** (Android yardımcı). Google Health API / Google OAuth kullanılmaz.
+- Chess Coach'a Supabase eklenmeyecek; satranç süresi Heatmap'in site tespitiyle ölçülür.
+- Repo açık kaynak (**GPL-3.0**), adı `checkpaper`, panel `https://mswindler-mert.github.io/checkpaper/`.
+  Hiçbir anahtar, token veya kişisel veri repoya girmez.
+- **Gün sınırı ayarlanabilir, varsayılan 04:00.** Gece 00:00-04:00 arasındaki oturumlar (ders, satranç,
+  sosyal medya) önceki güne yazılır. Heatmap'te de aynı ayar (`gun_baslangici`) kullanılır, iki proje aynı günü sayar.
+- Hesaplanmış sonuçlar (gün durumu, halkalar) veritabanında **önbelleklenmez**; `packages/core` her okumada
+  ham veriden hesaplar. Saklanan tek "geçmiş" hedef eşikleridir (`goal_versions`).
+
+## 3. Mimari
+
+```
+                 [Hevy API (Pro alınırsa)] [Chess.com API]
+                            \                /
+                 Supabase Edge Functions (zamanlanmış, ~15 dk)
+                                   |
+[Heatmap (PC)] ----------->  SUPABASE  <----------- [Android yardımcı (telefon, tablet)]
+ ders, satranç, site          Postgres              uygulama oturumları,
+ oturumları (kullanıcı JWT)   checkpaper şeması     Health Connect günlük toplamları
+                                   |                (cihaz anahtarı + Edge Function)
+                    +--------------+--------------+
+                    |                             |
+         Web panel (GitHub Pages)     Arkaplan (Lively yerel paketi)
+         hedef ekle/düzenle,          kartlar, ilerleme, zincir
+         manuel tik                   (salt okunur, cihaz anahtarı)
+```
+
+### Bileşenler
+
+| Bileşen | Teknoloji | Görev |
+|---|---|---|
+| `packages/core` | TypeScript, bağımlılıksız saf fonksiyonlar, import'lar `.ts` uzantılı (Deno uyumu) | Gün anahtarı, aralık birleşimi, hedef değerlendirme, zincir/kalkan, "yolunda mısın" hesabı. Panel, arkaplan ve Edge Functions aynı kodu kullanır. |
+| `apps/panel` | React + TypeScript + Vite + Tailwind (Chess Coach ile aynı yığın) | Hedef CRUD, manuel tik, geçmiş, ayarlar, cihaz anahtarları. GitHub Pages'te yayınlanır, telefonda da açılır (PWA). |
+| `apps/wallpaper` | Ayrı küçük Vite build (`base: './'`) | Lively'de çalışan salt okunur arkaplan. **Lively yerel paketi** olarak dağıtılır (GitHub Releases'te zip: `index.html` + `LivelyInfo.json` + `LivelyProperties.json`). Son durumu önbelleğe alır, internet yokken onu gösterir. |
+| `supabase/` | Postgres (`checkpaper` şeması), RLS, Edge Functions (Deno/TS), pg_cron, migration'lar, pgTAP testleri | Veri, yetki, entegrasyonlar, veri alım uçları. |
+| Heatmap senkronu | Heatmap reposunda (Python), `bulut.py` genişletilir | İsteğe bağlı, **ayrı açık onay ayarıyla**. Aynı Supabase projesine kullanıcının kendi JWT'siyle `checkpaper.sessions`'a yazar. Sadece başlangıç, bitiş, kategori ve **izin listesindeki** alan adları (instagram.com, x.com, Chess Coach…) gider; diğer siteler yalnızca kategori olarak gider. **Pencere başlıkları ve tam URL asla gönderilmez.** |
+| `android/` | Kotlin | UsageStatsManager olaylarından uygulama oturumları; Health Connect'ten günlük adım/uyku toplamları. İleride bildirimler ve telefon widget'ı. |
+
+### Kimlik doğrulama ve güvenlik
+
+- Panel herkese açık bir adreste durduğu için **Supabase Auth** (e-posta + şifre) ve tüm tablolarda **RLS** zorunlu.
+  `anon` rolünün `checkpaper` şemasında hiçbir izni yoktur.
+- Bileşik yabancı anahtarlar (`(goal_id, user_id)`, `(cihaz_id, user_id)`) başkasının hedefine/cihazına
+  satır bağlanmasını şema düzeyinde engeller.
+- Cihazlar (Android, Lively sayfası) için `devices` tablosunda cihaz başına anahtar: `ck_<önek>_<gizli>`,
+  32 bayt rastgele; veritabanında sadece önek ve SHA-256 hash'i tutulur. Anahtarın kapsamı (`okuma`,
+  `oturum_yazma`, `metrik_yazma`) ve iptali vardır. `anahtar_hash` sütunu istemciye kapalıdır, `devices`'a
+  doğrudan ekleme yapılamaz; anahtarı sunucu (RPC) üretir ve bir kez gösterir. Cihazlar Edge Function üzerinden yazar/okur.
+- Heatmap cihaz anahtarı kullanmaz; kullanıcının kendi oturumuyla (JWT) ve RLS altında yazar.
+- Lively sayfasının anahtarı URL'ye yazılmaz; `LivelyProperties.json` ile Lively'nin
+  "Customise" menüsünden girilir (Lively bunu diske kaydeder) ve istek başlığında gönderilir.
+  Bu menü yerel pakette çalışır; arkaplan URL olarak eklenmez.
+- Hevy API anahtarı ve diğer sırlar sadece Supabase secrets'ta durur. Ön yüz koduna, repoya ve CI'a girmez.
+  CI'da Supabase secret'ı yoktur; migration ve fonksiyonlar yerelden gönderilir. Build'in ihtiyaç duyduğu
+  URL ve publishable key herkese açık değerlerdir, GitHub'da *variable* olarak durur.
+  `.env.example` dosyası değersiz örneklerle tutulur.
+
+## 4. Veri kaynakları
+
+| Kaynak | Nasıl | Not |
+|---|---|---|
+| Adım, uyku | Health Connect (Android yardımcı) | Kayıtlar tek tek toplanmaz; **aggregate API** kullanılır (`aggregate` / `aggregateGroupByPeriod`, ör. `StepsRecord.COUNT_TOTAL`, `SleepSessionRecord.SLEEP_DURATION_TOTAL`). Örtüşen kaynakları (adım: Health, telefon, Fit, Hevy, Strava; uyku: Health, Fit, Samsung Health) Health Connect kendi kaynak önceliğine göre ayıklar; öncelik listesinde **Health birinci** (telefonda ayarlanır). Buluta günlük toplam gider (`daily_metrics`, `kaynak = 'health_connect'`). |
+| Antrenman | Manuel tik; Pro alınırsa Hevy API (`api-key` başlığı) | Haftalık antrenman sayısı + son rutin (sıradaki gün: Push/Pull/Bacak). |
+| Ders/aktif süre | Heatmap senkronu | Heatmap'in kendi sınıflandırması kullanılır. |
+| Satranç çalışması | Heatmap senkronu (`mswindler-mert.github.io/Chess-Coach` alan adı = satranç) | İsteğe bağlı: Chess.com herkese açık API'den oynanan oyun sayısı. |
+| Sosyal medya | Android yardımcı + Heatmap (instagram.com, x.com, tiktok.com...) | Aralık birleşimiyle toplanır. Açılış sayısı da Android olaylarından çıkar. Paket adı ↔ alan adı eşlemesi (`com.instagram.android` = `instagram.com`) `core` içinde statik listede. |
+
+## 5. Veri modeli (`checkpaper` şeması)
+
+Her tabloda `user_id` (varsayılan `auth.uid()`) ve sahiplik RLS'i vardır. Ayrıntı: `supabase/migrations/`.
+
+- `ayarlar`: user_id (PK), gun_baslangici (04:00), uyanik_baslangic (08:00), uyanik_bitis (24:00),
+  gece_baslangici (23:00), saat_dilimi (`Europe/Istanbul`)
+- `goals`: id, baslik, metrik, periyot (`gunluk` / `haftalik`), yon (`en_az` / `en_cok`),
+  sira, arkaplanda_goster, aktif
+- `goal_versions`: goal_id, gecerli_baslangic, tam_esik, bronz_esik, aktif_gunler (ISO 1-7).
+  Eşik değişikliği yeni sürüm açar; her gün o gün geçerli sürümle değerlendirilir, geçmiş bozulmaz.
+- `sessions`: cihaz_id, kaynak_oturum_id (tekrar koruması: `unique(cihaz_id, kaynak_oturum_id)`, upsert),
+  kategori (`ders` / `satranc` / `sosyal` / `diger`), uygulama (paket adı veya alan adı, izin listesindekiler),
+  baslangic, bitis
+- `daily_metrics`: tarih, metrik, kaynak (`health_connect` / `hevy` / `chess_com`), deger
+- `manual_marks`: goal_id, tarih, deger, not
+- `devices`: ad, tur (`heatmap` / `android` / `lively`), kapsam, anahtar_onek, anahtar_hash, son_gorulme, iptal_edildi
+
+Metrik örnekleri: `adim`, `uyku_dk`, `ders_dk`, `satranc_dk`, `antrenman_sayisi`,
+`sosyal_dk` (kategori toplamı), `instagram_dk`, `sosyal_gece_dk` (23:00 sonrası).
+
+## 6. Hesaplama kuralları
+
+### Aralık birleşimi
+Bir metrik için o günün tüm oturumları (bütün cihazlardan) sıralanır, örtüşen ve bitişik aralıklar
+birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı birim testli.
+
+### Hedef değerlendirme
+- `en_az` hedef: deger >= tam_esik → tam; deger >= bronz_esik → bronz.
+- `en_cok` hedef (sosyal medya): deger <= tam_esik → tam; deger <= bronz_esik → bronz.
+- Haftalık hedefler pazartesi-pazar haftasında değerlendirilir ve onların da bronz eşiği vardır
+  (ör. haftada 4 antrenman tam, 3 bronz).
+- Bir gün için o hedefin manuel değeri varsa otomatik değeri geçersiz kılar (çift sayım olmaz).
+- Her gün, o gün geçerli `goal_versions` satırıyla değerlendirilir.
+
+### Zincir (Heatmap ile aynı kurallar, kalkan otomatik)
+- **Gün halkası:** o günün tüm aktif günlük hedefleri en az bronzsa bronz, hepsi tamsa tam.
+- **Aktif günlük hedefi olmayan gün nötrdür:** zinciri ne uzatır ne kırar.
+- **Gümüş kalkan:** kesintisiz her 7 tam halka 1 kalkan kazandırır. Bronz ve kalkan günü tam sayılmaz,
+  7'lik bloğu sıfırlar. Hak hiçbir zaman 2'yi aşmaz: hak 2 iken kazanılan kalkan boşa gider
+  (kronolojik hesap: kazanınca `hak = min(2, hak + 1)`, kullanınca `hak = hak - 1`).
+  Kullanma şartı: hak >= 1, dün halkasız, evvelsi gün halkalı (tam, bronz veya kalkan). Sadece dün kapatılabilir.
+  **Kalkan otomatik kullanılır**; `core` zincir çıktısı kalkanın kullanıldığı günü de döndürür ve arkaplanda
+  küçük bir "kalkan kullanıldı" notu gösterilir.
+- **Kilometre taşları:** Başlangıç (0-6), Haftalık Zincir (7-13), Gümüş Zincir (14-29),
+  Altın Zincir (30-59), Efsane Zincir (60+). Sıradaki hedef: 60-99 için 100, sonra 365.
+- Haftalık hedefler için ayrı hafta zinciri.
+
+### "Yolunda mısın"
+- Günlük hedefte beklenen ilerleme, uyanık saatlere (varsayılan 08:00-24:00) doğrusal yayılır.
+- Haftalık hedefte kalan günlere göre hesaplanır (ör. çarşamba ve 1/4 antrenman → turuncu).
+- Renkler: yeşil (yolunda), turuncu (geride), kırmızı (bu hızla yetişmez). `en_cok` hedeflerde
+  limitin %80'i turuncu, aşım kırmızı.
+
+## 7. İlk sürümdeki özellikler
+
+**Arkaplan (Lively)**
+- Günlük ve haftalık hedef kartları: ilerleme çubuğu (ör. 7.340 / 10.000), tamamlanınca üstü çizilme animasyonu.
+- "Yolunda mısın" rengi.
+- Zincir uzunluğu, kalkan sayısı, kilometre taşı unvanı; kalkan otomatik kullanıldığında küçük "kalkan kullanıldı" notu.
+- GitHub tarzı yıllık ızgara (her kare bir gün, rengi tamamlanan hedef oranı).
+- Spor kartında sıradaki antrenman (Hevy'deki veya manuel işaretlenen son rutinden).
+- Instagram kartının köşesinde küçük açılış sayısı.
+- Gün içinde tamamlanınca küçük bir kutlama efekti.
+
+**Panel**
+- Hedef ekle/düzenle/sil/sırala, tam ve bronz eşikleri.
+- Manuel tik (verisi olmayan hedefler ve Hevy'siz antrenman için).
+- Geçmiş ve zincir görünümü.
+- Cihaz anahtarı oluşturma ve iptal.
+
+**Sosyal medya hedefleri**
+- Uygulama bazlı ve "sosyal medya toplamı" kategori hedefi.
+- Gece kuralı: 23:00 sonrası sosyal medya 0 dk tam, 10 dk bronz.
+- Limite yaklaşınca uyarı: telefonda bildirim (Android yardımcı), arkaplanda turuncu kart.
+
+## 8. Aşamalar
+
+- **M0 — Kurulum:** repo, monorepo yapısı (npm workspaces), `checkpaper` şeması + RLS + pgTAP testleri, Auth
+  (e-posta + şifre girişi), GitHub Actions (test + RLS testi + GitHub Pages deploy), `.env.example`, README iskeleti,
+  `core`'un Edge Function'da çalıştığını doğrulayan `ping` fonksiyonu.
+- **M1 — Panel + arkaplan (manuel veriyle):** hedef CRUD, manuel tik, cihaz anahtarı RPC'si, arkaplan sayfası
+  Lively'de çalışıyor, tam ekranda durduğu doğrulandı. `packages/core` içinde hedef değerlendirme ve
+  **zincir/kalkan/kilometre taşı hesabı** + testler. Wallpaper zip'ini GitHub Releases'e koyan iş.
+- **M2 — Heatmap senkronu:** Heatmap'e isteğe bağlı bulut modülü; ders, satranç ve PC sosyal medya oturumları.
+  Aralık birleşimi + testler.
+- **M3 — Hevy ve Chess.com:** (Hevy Pro alınırsa) Edge Functions + pg_cron ile 15 dakikada bir çekme.
+- **M4 — Görsellik:** yıllık ızgara, "yolunda mısın", animasyonlar, kutlama efekti.
+- **M5 — Android yardımcı:** UsageStatsManager ile oturumlar, Health Connect aggregate ile adım/uyku, gönderim,
+  açılış sayısı, gece kuralı, %80 bildirimi.
+- **M6 — Cila:** haftalık özet kartı (Instagram story boyutu), telefon widget'ı.
+
+## 9. Fikir listesi (şimdilik yapılmayacak)
+
+- Heatmap'e Rize tarzı günlük "odak puanı".
+- "Hayat ELO'su": hedef tamamlama performansına göre yükselen/düşen puan.
+- "Kazanılan süre" modu: ders süresiyle sosyal medya hakkı kazanma (açılıp kapatılabilir mod olarak).
+- Heatmap'teki seriyi de zincir tanımına (tam + bronz + kalkan) uydurmak.
+
+## 10. Çalışma kuralları
+
+- Arayüz dili Türkçe (ileride İngilizce seçeneği eklenebilir).
+- Hesaplama mantığı `packages/core` içinde saf fonksiyonlar olarak yazılır ve Vitest ile test edilir.
+  Özellikle aralık birleşimi, hedef değerlendirme, kalkan ve zincir kurallarının testleri zorunlu.
+- Tüm hesaplar `Europe/Istanbul` saat dilimine göre. "Gün" kavramı her yerde tek bir yardımcı fonksiyondan
+  geçer (`gunAnahtari(zaman, gunBaslangici)`); tarih hesabı başka yerde elle yapılmaz.
+- Gün sınırı (`gun_baslangici`, varsayılan `04:00`) ayarlardan okunur. Sadece oturum tabanlı metriklere
+  (ders, satranç, sosyal medya) uygulanır; adım ve uyku Health Connect'in takvim gününe göre alınır.
+  Gece kuralı (23:00 sonrası sosyal medya) 23:00 ile gün sınırı arasını kapsar.
+- Küçük ve odaklı commit'ler. Commit mesajları ASCII, noreply e-postayla.
+- Kod değişikliği varsa testler ve linter çalıştırılır; sadece belge değiştiyse gerekmez.
+- Gizli bilgi, token veya kişisel veri asla commit'lenmez. Şüphe varsa sor.
+- Minimum veri: buluta sadece hedef hesabı için gereken alanlar gider (kategori, izin listesindeki site alan adı,
+  uygulama adı, zaman). Pencere başlıkları, tam URL'ler ve sayfa içerikleri gitmez.
+- **Paylaşılan Supabase projesi kuralı:** `supabase migration repair`, `supabase db reset` ve `supabase db pull`
+  asla çalıştırılmaz. `db push`'tan önce her zaman `db push --dry-run` çalıştırılır; çıktıda Heatmap'e ait uzak
+  migration'lar ya da beklenmeyen bir şey görülürse durulur ve kullanıcıya sorulur.
+  Exposed schemas'a `checkpaper` ancak şema oluşturulduktan sonra eklenir.
+- Belirsiz bir tasarım kararında tahmin yürütme, sor.
+
+## 11. Açık sorular
+
+- Heatmap oturum senkronu (M2): `bulut.py`'ye ayrı onay ayarı + alan adı izin listesiyle eklenecek; ayrıntılar M2'de.
+
+### Kapanan kararlar
+- Supabase: Heatmap'in projesi paylaşılır, `checkpaper` şeması.
+- Hevy: manuel tikle başlanır.
+- Başlangıç hedefleri (M1 seed'i):
+  - 10.000 adım (bronz 5.000)
+  - Haftada 4 antrenman (bronz 3)
+  - 3,5 saat ders (bronz 30 dk)
+  - 30 dk satranç (bronz 10 dk)
+  - Sosyal medya toplamı en çok 60 dk (bronz 90 dk)
+  - 23:00 sonrası sosyal medya 0 dk (bronz 10 dk)
