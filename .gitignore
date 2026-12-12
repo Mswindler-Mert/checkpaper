@@ -1,0 +1,25 @@
+# Bagimliliklar ve ciktilar
+node_modules
+dist
+dist-ssr
+*.tsbuildinfo
+*.log
+
+# Ortam dosyalari: sadece .env.example repoya girer
+.env
+.env.*
+!.env.example
+*.local
+
+# Supabase CLI yerel durumu
+supabase/.temp
+supabase/.branches
+
+# Lively paket ciktilari
+*.zip
+
+# Editor
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store

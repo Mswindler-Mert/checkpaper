@@ -1,0 +1,9 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./packages/core" },
+    { "path": "./apps/panel" },
+    { "path": "./apps/wallpaper" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}
