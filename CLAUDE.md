@@ -115,7 +115,13 @@ Her tabloda `user_id` (varsayılan `auth.uid()`) ve sahiplik RLS'i vardır. Ayr�
   baslangic, bitis
 - `daily_metrics`: tarih, metrik, kaynak (`health_connect` / `hevy` / `chess_com`), deger
 - `manual_marks`: goal_id, tarih, deger, not
-- `devices`: ad, tur (`heatmap` / `android` / `lively`), kapsam, anahtar_onek, anahtar_hash, son_gorulme, iptal_edildi
+- `devices`: ad, tur (`heatmap` / `android` / `lively`), kapsam, anahtar_onek, anahtar_hash, son_gorulme, iptal_edildi.
+  İptal tek yönlüdür: `iptal_edildi` sunucu saatiyle yazılır, sonra değiştirilemez ve boşaltılamaz.
+- `izinli_uygulamalar`: `sessions.uygulama` için izin listesi (yabancı anahtar). Kullanıcı verisi olmadığı için
+  `user_id` kuralının tek istisnasıdır; istemci rolleri erişemez, yeni uygulama migration'la eklenir.
+  `sessions.kaynak_oturum_id` yalnızca UUID ya da hex hash olabilir.
+- Şemadaki fonksiyonların EXECUTE izni varsayılan olarak kapalıdır; panelin çağıracakları için açıkça `grant` yazılır.
+- İlk `db push`'a kadar ilk migration düzenlenebilir; push'tan sonra her değişiklik yeni bir migration'dır.
 
 Metrik örnekleri: `adim`, `uyku_dk`, `ders_dk`, `satranc_dk`, `antrenman_sayisi`,
 `sosyal_dk` (kategori toplamı), `instagram_dk`, `sosyal_gece_dk` (23:00 sonrası).
@@ -179,7 +185,9 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
 
 - **M0 — Kurulum:** repo, monorepo yapısı (npm workspaces), `checkpaper` şeması + RLS + pgTAP testleri, Auth
   (e-posta + şifre girişi), GitHub Actions (test + RLS testi + GitHub Pages deploy), `.env.example`, README iskeleti,
-  `core`'un Edge Function'da çalıştığını doğrulayan `ping` fonksiyonu.
+  `core`'un Edge Function'da çalıştığını doğrulayan `ping` fonksiyonu. **M0 doğrulaması bitince `ping` kaldırılacak.**
+- **M1 öncesi yapılacak:** panel ayrı bir origin'e taşınacak (özel alan adı / alt alan adı); şu an diğer
+  GitHub Pages siteleriyle aynı origin'i paylaşıyor. Supabase Auth'ta Site URL ve Redirect URL'leri buna göre güncellenir.
 - **M1 — Panel + arkaplan (manuel veriyle):** hedef CRUD, manuel tik, cihaz anahtarı RPC'si, arkaplan sayfası
   Lively'de çalışıyor, tam ekranda durduğu doğrulandı. `packages/core` içinde hedef değerlendirme ve
   **zincir/kalkan/kilometre taşı hesabı** + testler. Wallpaper zip'ini GitHub Releases'e koyan iş.
@@ -213,8 +221,8 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
 - Gizli bilgi, token veya kişisel veri asla commit'lenmez. Şüphe varsa sor.
 - Minimum veri: buluta sadece hedef hesabı için gereken alanlar gider (kategori, izin listesindeki site alan adı,
   uygulama adı, zaman). Pencere başlıkları, tam URL'ler ve sayfa içerikleri gitmez.
-- **Paylaşılan Supabase projesi kuralı:** `supabase migration repair`, `supabase db reset` ve `supabase db pull`
-  asla çalıştırılmaz. `db push`'tan önce her zaman `db push --dry-run` çalıştırılır; çıktıda Heatmap'e ait uzak
+- **Paylaşılan Supabase projesi kuralı:** `supabase migration repair`, `supabase db reset`, `supabase db pull` ve
+  `supabase config push` asla çalıştırılmaz (`config.jsonc` yalnızca yerel geliştirme içindir). `db push`'tan önce her zaman `db push --dry-run` çalıştırılır; çıktıda Heatmap'e ait uzak
   migration'lar ya da beklenmeyen bir şey görülürse durulur ve kullanıcıya sorulur.
   Exposed schemas'a `checkpaper` ancak şema oluşturulduktan sonra eklenir.
 - Belirsiz bir tasarım kararında tahmin yürütme, sor.
