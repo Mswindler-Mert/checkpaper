@@ -9,13 +9,20 @@
  * Bağımlılık yoktur; tarayıcıda, Node'da ve Deno'da (Edge Functions) aynı şekilde çalışır.
  */
 
+import type { Ayarlar, IsoHaftaGunu } from './tipler.ts'
+
 export const VARSAYILAN_SAAT_DILIMI = 'Europe/Istanbul'
 export const VARSAYILAN_GUN_BASLANGICI = '04:00'
 
+/** Doğrulanmış `YYYY-MM-DD` mantıksal gün anahtarı. */
+export type GunAnahtari = string & { readonly __gun: unique symbol }
+
 /** Veritabanıyla aynı sınır: gün başlangıcı 00:00 ile 11:59 arasında olmalı. */
 const EN_GEC_GUN_BASLANGICI_DK = 12 * 60
+const GUN_MS = 86_400_000
 
 const SAAT_DAKIKA = /^([01]\d|2[0-3]):([0-5]\d)$/
+const GUN_DESENI = /^(\d{4})-(\d{2})-(\d{2})$/
 
 /** "HH:MM" biçimindeki gün başlangıcını gece yarısından itibaren dakikaya çevirir. */
 export function gunBaslangiciDakika(gunBaslangici: string): number {
@@ -93,6 +100,54 @@ function ikiHane(sayi: number): string {
   return String(sayi).padStart(2, '0')
 }
 
+function dortHane(sayi: number): string {
+  return String(sayi).padStart(4, '0')
+}
+
+function utcTarihtenGun(takvim: Date): GunAnahtari {
+  return `${dortHane(takvim.getUTCFullYear())}-${ikiHane(takvim.getUTCMonth() + 1)}-${ikiHane(takvim.getUTCDate())}` as GunAnahtari
+}
+
+function gunParcalari(gun: string): { yil: number; ay: number; gun: number } | null {
+  const eslesme = GUN_DESENI.exec(gun)
+  if (!eslesme) return null
+  const yil = Number(eslesme[1])
+  const ay = Number(eslesme[2])
+  const takvimGunu = Number(eslesme[3])
+  if (ay < 1 || ay > 12 || takvimGunu < 1 || takvimGunu > 31) return null
+
+  const takvim = new Date(Date.UTC(yil, ay - 1, takvimGunu))
+  if (
+    takvim.getUTCFullYear() !== yil ||
+    takvim.getUTCMonth() + 1 !== ay ||
+    takvim.getUTCDate() !== takvimGunu
+  ) {
+    return null
+  }
+  return { yil, ay, gun: takvimGunu }
+}
+
+function gunUtcMs(gun: GunAnahtari): number {
+  const parcalar = gunParcalari(gun)
+  if (!parcalar) {
+    throw new RangeError(`Geçersiz gün anahtarı: "${gun}"`)
+  }
+  return Date.UTC(parcalar.yil, parcalar.ay - 1, parcalar.gun)
+}
+
+/** Verilen metnin gerçek bir `YYYY-MM-DD` takvim günü olup olmadığını doğrular. */
+export function gecerliGunMu(deger: string): deger is GunAnahtari {
+  return gunParcalari(deger) !== null
+}
+
+/** Metni doğrular ve markalı `GunAnahtari` olarak döndürür; geçersizse `RangeError` fırlatır. */
+export function gunAnahtariYap(deger: string): GunAnahtari {
+  if (!gecerliGunMu(deger)) {
+    throw new RangeError(`Geçersiz gün anahtarı: "${deger}"`)
+  }
+  return deger
+}
+
 /**
  * Bir anın hangi güne ait olduğunu `YYYY-MM-DD` olarak döndürür.
  *
@@ -104,7 +159,7 @@ export function gunAnahtari(
   zaman: Date,
   gunBaslangici: string,
   saatDilimi: string = VARSAYILAN_SAAT_DILIMI,
-): string {
+): GunAnahtari {
   if (Number.isNaN(zaman.getTime())) {
     throw new RangeError('Geçersiz zaman')
   }
@@ -116,5 +171,108 @@ export function gunAnahtari(
   if (dakika < sinirDk) {
     takvim.setUTCDate(takvim.getUTCDate() - 1)
   }
-  return `${takvim.getUTCFullYear()}-${ikiHane(takvim.getUTCMonth() + 1)}-${ikiHane(takvim.getUTCDate())}`
+  return utcTarihtenGun(takvim)
+}
+
+/** Bir gün anahtarına tam sayı gün ekler (negatif değer geri gider). */
+export function gunEkle(gun: GunAnahtari, eklenecekGun: number): GunAnahtari {
+  if (!Number.isInteger(eklenecekGun)) {
+    throw new RangeError(`Eklenecek gün tam sayı olmalı: ${eklenecekGun}`)
+  }
+  const takvim = new Date(gunUtcMs(gun))
+  takvim.setUTCDate(takvim.getUTCDate() + eklenecekGun)
+  return utcTarihtenGun(takvim)
+}
+
+/** İki gün arasındaki tam gün farkını (`bitis - baslangic`) döndürür. */
+export function gunFarki(baslangic: GunAnahtari, bitis: GunAnahtari): number {
+  return Math.round((gunUtcMs(bitis) - gunUtcMs(baslangic)) / GUN_MS)
+}
+
+/** `baslangic`'tan `bitis`'e kadar (ikisi de dahil) günleri sırayla üretir. */
+export function* gunAraligi(
+  baslangic: GunAnahtari,
+  bitis: GunAnahtari,
+): Generator<GunAnahtari, void, undefined> {
+  const basMs = gunUtcMs(baslangic)
+  const bitMs = gunUtcMs(bitis)
+  for (let ms = basMs; ms <= bitMs; ms += GUN_MS) {
+    yield utcTarihtenGun(new Date(ms))
+  }
+}
+
+/** Gün anahtarının ISO-8601 hafta gününü döndürür (1 = Pazartesi ... 7 = Pazar). */
+export function isoHaftaGunu(gun: GunAnahtari): IsoHaftaGunu {
+  const utcGun = new Date(gunUtcMs(gun)).getUTCDay()
+  return (utcGun === 0 ? 7 : utcGun) as IsoHaftaGunu
+}
+
+/** Günün içinde bulunduğu ISO haftasının pazartesi gününü döndürür. */
+export function haftaBaslangici(gun: GunAnahtari): GunAnahtari {
+  return gunEkle(gun, -(isoHaftaGunu(gun) - 1))
+}
+
+/** Günün içinde bulunduğu ISO haftasının pazar gününü döndürür. */
+export function haftaSonu(gun: GunAnahtari): GunAnahtari {
+  return gunEkle(haftaBaslangici(gun), 6)
+}
+
+/** Haftayı tekil olarak temsil eden anahtar (pazartesinin `GunAnahtari`). */
+export function haftaAnahtari(gun: GunAnahtari): GunAnahtari {
+  return haftaBaslangici(gun)
+}
+
+/** Kullanıcı ayarlarına göre şu anki mantıksal günü döndürür. */
+export function bugun(
+  simdi: Date,
+  ayarlar: Pick<Ayarlar, 'gunBaslangici' | 'saatDilimi'>,
+): GunAnahtari {
+  return gunAnahtari(simdi, ayarlar.gunBaslangici, ayarlar.saatDilimi)
+}
+
+/**
+ * Şu andan sonraki ilk gün sınırı geçişinin tam `Date` anını döndürür.
+ * Arayüzler gün dönümünde zamanlayıcı kurmak için kullanır.
+ */
+export function sonrakiGunSiniri(
+  simdi: Date,
+  ayarlar: Pick<Ayarlar, 'gunBaslangici' | 'saatDilimi'>,
+): Date {
+  const mevcutGun = gunAnahtari(simdi, ayarlar.gunBaslangici, ayarlar.saatDilimi)
+  const sinirDk = gunBaslangiciDakika(ayarlar.gunBaslangici)
+  const hedefTakvim = gunEkle(mevcutGun, 1)
+  const parcalar = gunParcalari(hedefTakvim)
+  if (!parcalar) {
+    throw new Error(`Hesaplanan hedef gün geçersiz: "${hedefTakvim}"`)
+  }
+
+  const hedefUtcGibi = Date.UTC(
+    parcalar.yil,
+    parcalar.ay - 1,
+    parcalar.gun,
+    Math.floor(sinirDk / 60),
+    sinirDk % 60,
+    0,
+    0,
+  )
+
+  const p1 = yerelParcalar(new Date(hedefUtcGibi), ayarlar.saatDilimi)
+  const sapma1 = Date.UTC(p1.yil, p1.ay - 1, p1.gun, 0, p1.dakika, 0, 0) - hedefUtcGibi
+  const aday1 = hedefUtcGibi - sapma1
+
+  const p2 = yerelParcalar(new Date(aday1), ayarlar.saatDilimi)
+  const sapma2 = Date.UTC(p2.yil, p2.ay - 1, p2.gun, 0, p2.dakika, 0, 0) - aday1
+  const aday2 = hedefUtcGibi - sapma2
+
+  // Yaz saati geçişlerinde (ileri/geri) olası adayları kronolojik sırayla sına.
+  const adaylar = [aday2 - 3_600_000, aday1, aday2, aday2 + 3_600_000].sort((a, b) => a - b)
+  for (const ms of adaylar) {
+    if (ms > simdi.getTime()) {
+      const adayTarih = new Date(ms)
+      if (gunAnahtari(adayTarih, ayarlar.gunBaslangici, ayarlar.saatDilimi) !== mevcutGun) {
+        return adayTarih
+      }
+    }
+  }
+  return new Date(aday2)
 }

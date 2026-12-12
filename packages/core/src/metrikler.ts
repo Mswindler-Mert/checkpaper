@@ -1,0 +1,221 @@
+import type { Periyot, Yon } from './tipler.ts'
+
+export const METRIK_DESENI = /^[a-z0-9_:.]{1,60}$/
+
+export type MetrikBirimi = 'adim' | 'dk' | 'adet' | 'evet'
+export type OtomatikKaynakAsamasi = 'm1_manuel' | 'm2_oturum' | 'm3_api' | 'm5_android'
+
+export interface MetrikTanimi {
+  metrik: string
+  etiket: string
+  birim: MetrikBirimi
+  birimEtiketi: string
+  onerilenPeriyot: Periyot
+  onerilenYon: Yon
+  yalnizcaTik: boolean
+  /** `daily_metrics` tablosunda birden çok kaynak varsa azalan öncelik sırası. */
+  kaynakOnceligi: readonly string[]
+  otomatikAsama: OtomatikKaynakAsamasi
+}
+
+export const METRIK_KAYITLARI: readonly MetrikTanimi[] = Object.freeze([
+  {
+    metrik: 'adim',
+    etiket: 'Adım',
+    birim: 'adim',
+    birimEtiketi: 'adım',
+    onerilenPeriyot: 'gunluk',
+    onerilenYon: 'en_az',
+    yalnizcaTik: false,
+    kaynakOnceligi: ['health_connect'],
+    otomatikAsama: 'm5_android',
+  },
+  {
+    metrik: 'uyku_dk',
+    etiket: 'Uyku süresi',
+    birim: 'dk',
+    birimEtiketi: 'dk',
+    onerilenPeriyot: 'gunluk',
+    onerilenYon: 'en_az',
+    yalnizcaTik: false,
+    kaynakOnceligi: ['health_connect'],
+    otomatikAsama: 'm5_android',
+  },
+  {
+    metrik: 'ders_dk',
+    etiket: 'Ders / aktif süre',
+    birim: 'dk',
+    birimEtiketi: 'dk',
+    onerilenPeriyot: 'gunluk',
+    onerilenYon: 'en_az',
+    yalnizcaTik: false,
+    kaynakOnceligi: [],
+    otomatikAsama: 'm2_oturum',
+  },
+  {
+    metrik: 'satranc_dk',
+    etiket: 'Satranç çalışması',
+    birim: 'dk',
+    birimEtiketi: 'dk',
+    onerilenPeriyot: 'gunluk',
+    onerilenYon: 'en_az',
+    yalnizcaTik: false,
+    kaynakOnceligi: ['chess_com'],
+    otomatikAsama: 'm2_oturum',
+  },
+  {
+    metrik: 'sosyal_dk',
+    etiket: 'Sosyal medya toplamı',
+    birim: 'dk',
+    birimEtiketi: 'dk',
+    onerilenPeriyot: 'gunluk',
+    onerilenYon: 'en_cok',
+    yalnizcaTik: false,
+    kaynakOnceligi: [],
+    otomatikAsama: 'm2_oturum',
+  },
+  {
+    metrik: 'instagram_dk',
+    etiket: 'Instagram süresi',
+    birim: 'dk',
+    birimEtiketi: 'dk',
+    onerilenPeriyot: 'gunluk',
+    onerilenYon: 'en_cok',
+    yalnizcaTik: false,
+    kaynakOnceligi: [],
+    otomatikAsama: 'm2_oturum',
+  },
+  {
+    metrik: 'sosyal_gece_dk',
+    etiket: 'Gece sosyal medya (23:00+)',
+    birim: 'dk',
+    birimEtiketi: 'dk',
+    onerilenPeriyot: 'gunluk',
+    onerilenYon: 'en_cok',
+    yalnizcaTik: false,
+    kaynakOnceligi: [],
+    otomatikAsama: 'm2_oturum',
+  },
+  {
+    metrik: 'antrenman_sayisi',
+    etiket: 'Antrenman sayısı',
+    birim: 'adet',
+    birimEtiketi: 'adet',
+    onerilenPeriyot: 'haftalik',
+    onerilenYon: 'en_az',
+    yalnizcaTik: false,
+    kaynakOnceligi: ['hevy'],
+    otomatikAsama: 'm3_api',
+  },
+  {
+    metrik: 'manuel',
+    etiket: 'Manuel hedef',
+    birim: 'evet',
+    birimEtiketi: 'tik',
+    onerilenPeriyot: 'gunluk',
+    onerilenYon: 'en_az',
+    yalnizcaTik: true,
+    kaynakOnceligi: [],
+    otomatikAsama: 'm1_manuel',
+  },
+])
+
+const METRIK_HARITASI = new Map<string, MetrikTanimi>(
+  METRIK_KAYITLARI.map((tanim) => [tanim.metrik, tanim]),
+)
+
+/** Kayıtlı bir metriğin tanımını döndürür; bilinmeyen özel metriklerde `undefined` döner. */
+export function metrikBilgisi(metrik: string): MetrikTanimi | undefined {
+  return METRIK_HARITASI.get(metrik)
+}
+
+/** Kayıtlı olmayan özel metrikler için varsayılan birim etiketi. */
+export function metrikBirimEtiketi(metrik: string): string {
+  return METRIK_HARITASI.get(metrik)?.birimEtiketi ?? 'birim'
+}
+
+export interface BaslangicHedefSablonu {
+  anahtar: string
+  baslik: string
+  metrik: string
+  periyot: Periyot
+  yon: Yon
+  tamEsik: number
+  bronzEsik: number | null
+  sira: number
+  /**
+   * Paneldeki şablon seçicisinde M1 için varsayılan işaretli gelip gelmeyeceği.
+   * K3 gereği `en_cok` sosyal medya hedefleri otomatik kaynak (M2/M5) gelene kadar varsayılan seçili değildir.
+   */
+  m1VarsayilanSecili: boolean
+}
+
+/** CLAUDE.md §11 başlangıç hedefleri (veritabanına pasif yazılmaz, panelde seçilebilir şablon olarak sunulur). */
+export const BASLANGIC_HEDEF_SABLONLARI: readonly BaslangicHedefSablonu[] = Object.freeze([
+  {
+    anahtar: 'adim_10k',
+    baslik: '10.000 adım',
+    metrik: 'adim',
+    periyot: 'gunluk',
+    yon: 'en_az',
+    tamEsik: 10000,
+    bronzEsik: 5000,
+    sira: 10,
+    m1VarsayilanSecili: true,
+  },
+  {
+    anahtar: 'antrenman_4',
+    baslik: 'Haftada 4 antrenman',
+    metrik: 'antrenman_sayisi',
+    periyot: 'haftalik',
+    yon: 'en_az',
+    tamEsik: 4,
+    bronzEsik: 3,
+    sira: 20,
+    m1VarsayilanSecili: true,
+  },
+  {
+    anahtar: 'ders_210',
+    baslik: '3,5 saat ders',
+    metrik: 'ders_dk',
+    periyot: 'gunluk',
+    yon: 'en_az',
+    tamEsik: 210,
+    bronzEsik: 30,
+    sira: 30,
+    m1VarsayilanSecili: true,
+  },
+  {
+    anahtar: 'satranc_30',
+    baslik: '30 dk satranç',
+    metrik: 'satranc_dk',
+    periyot: 'gunluk',
+    yon: 'en_az',
+    tamEsik: 30,
+    bronzEsik: 10,
+    sira: 40,
+    m1VarsayilanSecili: true,
+  },
+  {
+    anahtar: 'sosyal_60',
+    baslik: 'Sosyal medya en çok 60 dk',
+    metrik: 'sosyal_dk',
+    periyot: 'gunluk',
+    yon: 'en_cok',
+    tamEsik: 60,
+    bronzEsik: 90,
+    sira: 50,
+    m1VarsayilanSecili: false,
+  },
+  {
+    anahtar: 'sosyal_gece_0',
+    baslik: '23:00 sonrası sosyal medya 0 dk',
+    metrik: 'sosyal_gece_dk',
+    periyot: 'gunluk',
+    yon: 'en_cok',
+    tamEsik: 0,
+    bronzEsik: 10,
+    sira: 60,
+    m1VarsayilanSecili: false,
+  },
+])
