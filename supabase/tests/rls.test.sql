@@ -1,0 +1,142 @@
+-- ============================================================================
+--  RLS ve izin testleri (pgTAP). Çalıştırma: `npx supabase test db` (Docker gerekir; CI'da koşar).
+--  Her şey tek işlemde yapılır ve sonunda geri alınır.
+-- ============================================================================
+begin;
+create extension if not exists pgtap with schema extensions;
+
+select plan(25);
+
+-- ----------------------------------------------------------------------------
+--  Hazırlık (postgres rolüyle, RLS dışında): A ve B kullanıcıları, her tabloda birer satır
+-- ----------------------------------------------------------------------------
+insert into auth.users (id, email) values
+  ('11111111-1111-4111-8111-111111111111', 'a@test.local'),
+  ('22222222-2222-4222-8222-222222222222', 'b@test.local');
+
+insert into checkpaper.ayarlar (user_id) values
+  ('11111111-1111-4111-8111-111111111111'),
+  ('22222222-2222-4222-8222-222222222222');
+
+insert into checkpaper.goals (id, user_id, baslik, metrik, periyot, yon) values
+  ('aaaaaaaa-0000-4000-8000-00000000000a', '11111111-1111-4111-8111-111111111111', 'A adım', 'adim', 'gunluk', 'en_az'),
+  ('bbbbbbbb-0000-4000-8000-00000000000b', '22222222-2222-4222-8222-222222222222', 'B adım', 'adim', 'gunluk', 'en_az');
+
+insert into checkpaper.goal_versions (user_id, goal_id, gecerli_baslangic, tam_esik, bronz_esik) values
+  ('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-00000000000a', '2026-12-01', 10000, 5000),
+  ('22222222-2222-4222-8222-222222222222', 'bbbbbbbb-0000-4000-8000-00000000000b', '2026-12-01', 10000, 5000);
+
+insert into checkpaper.devices (id, user_id, ad, tur, kapsam, anahtar_onek, anahtar_hash) values
+  ('aaaaaaaa-1111-4000-8000-00000000000a', '11111111-1111-4111-8111-111111111111', 'A telefon', 'android',
+   '{oturum_yazma}', 'ck_aaaaaaaa', sha256('a'::bytea)),
+  ('bbbbbbbb-1111-4000-8000-00000000000b', '22222222-2222-4222-8222-222222222222', 'B telefon', 'android',
+   '{oturum_yazma}', 'ck_bbbbbbbb', sha256('b'::bytea));
+
+insert into checkpaper.sessions (user_id, cihaz_id, kaynak_oturum_id, kategori, uygulama, baslangic, bitis) values
+  ('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-1111-4000-8000-00000000000a', 'a1', 'sosyal',
+   'com.instagram.android', '2026-12-12 10:00+00', '2026-12-12 10:10+00'),
+  ('22222222-2222-4222-8222-222222222222', 'bbbbbbbb-1111-4000-8000-00000000000b', 'b1', 'sosyal',
+   'com.instagram.android', '2026-12-12 10:00+00', '2026-12-12 10:10+00');
+
+insert into checkpaper.daily_metrics (user_id, tarih, metrik, kaynak, deger) values
+  ('11111111-1111-4111-8111-111111111111', '2026-12-12', 'adim', 'health_connect', 7340),
+  ('22222222-2222-4222-8222-222222222222', '2026-12-12', 'adim', 'health_connect', 9000);
+
+insert into checkpaper.manual_marks (user_id, goal_id, tarih, deger) values
+  ('11111111-1111-4111-8111-111111111111', 'aaaaaaaa-0000-4000-8000-00000000000a', '2026-12-12', 1),
+  ('22222222-2222-4222-8222-222222222222', 'bbbbbbbb-0000-4000-8000-00000000000b', '2026-12-12', 1);
+
+-- ----------------------------------------------------------------------------
+--  A olarak oturum aç
+-- ----------------------------------------------------------------------------
+set local role authenticated;
+set local "request.jwt.claims" to '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}';
+
+-- 1-7: A her tabloda yalnızca kendi satırını görür
+select is((select count(*) from checkpaper.ayarlar), 1::bigint, 'ayarlar: A yalnızca kendi satırını görür');
+select is((select count(*) from checkpaper.goals), 1::bigint, 'goals: A yalnızca kendi satırını görür');
+select is((select count(*) from checkpaper.goal_versions), 1::bigint, 'goal_versions: A yalnızca kendi satırını görür');
+select is((select count(id) from checkpaper.devices), 1::bigint, 'devices: A yalnızca kendi satırını görür');
+select is((select count(*) from checkpaper.sessions), 1::bigint, 'sessions: A yalnızca kendi satırını görür');
+select is((select count(*) from checkpaper.daily_metrics), 1::bigint, 'daily_metrics: A yalnızca kendi satırını görür');
+select is((select count(*) from checkpaper.manual_marks), 1::bigint, 'manual_marks: A yalnızca kendi satırını görür');
+
+-- 8-15: başkası adına yazma ve başkasının satırına bağlanma engellenir
+select throws_ok(
+  $$insert into checkpaper.goals (user_id, baslik, metrik, periyot, yon)
+    values ('22222222-2222-4222-8222-222222222222', 'sahte', 'adim', 'gunluk', 'en_az')$$,
+  '42501', null, 'goals: A, B adına hedef ekleyemez');
+select throws_ok(
+  $$insert into checkpaper.goal_versions (goal_id, gecerli_baslangic, tam_esik)
+    values ('bbbbbbbb-0000-4000-8000-00000000000b', '2026-12-12', 1)$$,
+  '23503', null, 'goal_versions: A, B''nin hedefine sürüm ekleyemez');
+select throws_ok(
+  $$insert into checkpaper.manual_marks (goal_id, tarih, deger)
+    values ('bbbbbbbb-0000-4000-8000-00000000000b', '2026-12-11', 1)$$,
+  '23503', null, 'manual_marks: A, B''nin hedefine tik ekleyemez');
+select throws_ok(
+  $$insert into checkpaper.sessions (cihaz_id, kaynak_oturum_id, kategori, baslangic, bitis)
+    values ('bbbbbbbb-1111-4000-8000-00000000000b', 'x1', 'sosyal', now(), now())$$,
+  '23503', null, 'sessions: A, B''nin cihazına oturum yazamaz');
+select throws_ok(
+  $$update checkpaper.goals set user_id = '22222222-2222-4222-8222-222222222222'
+    where id = 'aaaaaaaa-0000-4000-8000-00000000000a'$$,
+  '42501', null, 'goals: A, kendi hedefini B''ye aktaramaz');
+select throws_ok(
+  $$insert into checkpaper.devices (ad, tur) values ('sahte', 'lively')$$,
+  '42501', null, 'devices: istemci doğrudan cihaz ekleyemez');
+select throws_ok(
+  $$select anahtar_hash from checkpaper.devices$$,
+  '42501', null, 'devices: anahtar_hash okunamaz');
+select throws_ok(
+  $$update checkpaper.devices set anahtar_hash = sha256('x'::bytea)
+    where id = 'aaaaaaaa-1111-4000-8000-00000000000a'$$,
+  '42501', null, 'devices: anahtar_hash değiştirilemez');
+
+-- 16-19: A kendi verisini yönetebilir
+select lives_ok(
+  $$insert into checkpaper.goals (baslik, metrik, periyot, yon) values ('Ders', 'ders_dk', 'gunluk', 'en_az')$$,
+  'goals: A kendi hedefini ekler (user_id varsayılanı auth.uid())');
+select lives_ok(
+  $$insert into checkpaper.sessions (cihaz_id, kaynak_oturum_id, kategori, baslangic, bitis)
+    values ('aaaaaaaa-1111-4000-8000-00000000000a', 'a2', 'ders', now() - interval '5 minutes', now())$$,
+  'sessions: A kendi cihazına oturum ekler (identity sütunu ek izin istemez)');
+select lives_ok(
+  $$select id, ad, tur, kapsam, anahtar_onek, son_gorulme, iptal_edildi from checkpaper.devices$$,
+  'devices: izinli sütunlar okunur');
+select lives_ok(
+  $$update checkpaper.devices set iptal_edildi = now() where id = 'aaaaaaaa-1111-4000-8000-00000000000a'$$,
+  'devices: A kendi cihazını iptal edebilir');
+
+-- Hata vermeden etkisiz kalması gereken saldırılar (sonuçları aşağıda postgres olarak doğrulanır)
+update checkpaper.goals set baslik = 'ele geçirildi' where id = 'bbbbbbbb-0000-4000-8000-00000000000b';
+delete from checkpaper.sessions where cihaz_id = 'bbbbbbbb-1111-4000-8000-00000000000b';
+delete from checkpaper.daily_metrics where user_id = '22222222-2222-4222-8222-222222222222';
+update checkpaper.ayarlar set gun_baslangici = '00:00' where user_id = '22222222-2222-4222-8222-222222222222';
+
+-- ----------------------------------------------------------------------------
+--  20-23: B'nin verisi değişmedi
+-- ----------------------------------------------------------------------------
+reset role;
+
+select is((select baslik from checkpaper.goals where id = 'bbbbbbbb-0000-4000-8000-00000000000b'),
+  'B adım', 'goals: A, B''nin hedefini güncelleyemedi');
+select is((select count(*) from checkpaper.sessions where user_id = '22222222-2222-4222-8222-222222222222'),
+  1::bigint, 'sessions: A, B''nin oturumunu silemedi');
+select is((select count(*) from checkpaper.daily_metrics where user_id = '22222222-2222-4222-8222-222222222222'),
+  1::bigint, 'daily_metrics: A, B''nin metriğini silemedi');
+select is((select gun_baslangici from checkpaper.ayarlar where user_id = '22222222-2222-4222-8222-222222222222'),
+  '04:00'::time, 'ayarlar: A, B''nin ayarını değiştiremedi');
+
+-- ----------------------------------------------------------------------------
+--  24-25: anon şemaya hiç erişemez
+-- ----------------------------------------------------------------------------
+set local role anon;
+set local "request.jwt.claims" to '{"role":"anon"}';
+
+select throws_ok($$select * from checkpaper.goals$$, '42501', null, 'anon: goals okunamaz');
+select throws_ok($$select id from checkpaper.devices$$, '42501', null, 'anon: devices okunamaz');
+
+reset role;
+select * from finish();
+rollback;
