@@ -35,7 +35,7 @@ kendiliğinden tikleyen (üstünü çizen) bir sistem:
 - Hevy: şimdilik panelden tek tıkla manuel işaretleme (ör. "Push 1 yapıldı"). Pro alınırsa API eklenir.
 - Adım ve uyku: **Health Connect** (Android yardımcı). Google Health API / Google OAuth kullanılmaz.
 - Chess Coach'a Supabase eklenmeyecek; satranç süresi Heatmap'in site tespitiyle ölçülür.
-- Repo açık kaynak (**GPL-3.0**), adı `checkpaper`, panel `https://mswindler-mert.github.io/checkpaper/`.
+- Repo açık kaynak (**GPL-3.0**), adı `checkpaper`, panel ayrı origin izolasyonu için **Cloudflare Pages** (`*.pages.dev`) üzerinde yayınlanır.
   Hiçbir anahtar, token veya kişisel veri repoya girmez.
 - **Gün sınırı ayarlanabilir, varsayılan 04:00.** Gece 00:00-04:00 arasındaki oturumlar (ders, satranç,
   sosyal medya) önceki güne yazılır. Heatmap'te de aynı ayar (`gun_baslangici`) kullanılır, iki proje aynı günü sayar.
@@ -55,7 +55,7 @@ kendiliğinden tikleyen (üstünü çizen) bir sistem:
                                    |                (cihaz anahtarı + Edge Function)
                     +--------------+--------------+
                     |                             |
-         Web panel (GitHub Pages)     Arkaplan (Lively yerel paketi)
+         Web panel (Cloudflare Pages)  Arkaplan (Lively yerel paketi)
          hedef ekle/düzenle,          kartlar, ilerleme, zincir
          manuel tik                   (salt okunur, cihaz anahtarı)
 ```
@@ -65,7 +65,7 @@ kendiliğinden tikleyen (üstünü çizen) bir sistem:
 | Bileşen | Teknoloji | Görev |
 |---|---|---|
 | `packages/core` | TypeScript, bağımlılıksız saf fonksiyonlar, import'lar `.ts` uzantılı (Deno uyumu) | Gün anahtarı, aralık birleşimi, hedef değerlendirme, zincir/kalkan, "yolunda mısın" hesabı. Panel, arkaplan ve Edge Functions aynı kodu kullanır. |
-| `apps/panel` | React + TypeScript + Vite + Tailwind (Chess Coach ile aynı yığın) | Hedef CRUD, manuel tik, geçmiş, ayarlar, cihaz anahtarları. GitHub Pages'te yayınlanır, telefonda da açılır (PWA). |
+| `apps/panel` | React + TypeScript + Vite + Tailwind (Chess Coach ile aynı yığın) | Hedef CRUD, manuel tik, geçmiş, ayarlar, cihaz anahtarları. Cloudflare Pages'te (`*.pages.dev`, ayrı origin) yayınlanır, telefonda da açılır (PWA). |
 | `apps/wallpaper` | Ayrı küçük Vite build (`base: './'`) | Lively'de çalışan salt okunur arkaplan. **Lively yerel paketi** olarak dağıtılır (GitHub Releases'te zip: `index.html` + `LivelyInfo.json` + `LivelyProperties.json`). Son durumu önbelleğe alır, internet yokken onu gösterir. |
 | `supabase/` | Postgres (`checkpaper` şeması), RLS, Edge Functions (Deno/TS), pg_cron, migration'lar, pgTAP testleri | Veri, yetki, entegrasyonlar, veri alım uçları. |
 | Heatmap senkronu | Heatmap reposunda (Python), `bulut.py` genişletilir | İsteğe bağlı, **ayrı açık onay ayarıyla**. Aynı Supabase projesine kullanıcının kendi JWT'siyle `checkpaper.sessions`'a yazar. Sadece başlangıç, bitiş, kategori ve **izin listesindeki** alan adları (instagram.com, x.com, Chess Coach…) gider; diğer siteler yalnızca kategori olarak gider. **Pencere başlıkları ve tam URL asla gönderilmez.** |
@@ -107,7 +107,7 @@ Her tabloda `user_id` (varsayılan `auth.uid()`) ve sahiplik RLS'i vardır. Ayr�
 - `ayarlar`: user_id (PK), gun_baslangici (04:00), uyanik_baslangic (08:00), uyanik_bitis (24:00),
   gece_baslangici (23:00), saat_dilimi (`Europe/Istanbul`)
 - `goals`: id, baslik, metrik, periyot (`gunluk` / `haftalik`), yon (`en_az` / `en_cok`),
-  sira, arkaplanda_goster, aktif
+  sira, arkaplanda_goster, bitis_tarihi (durdurulan hedefin son geçerli günü; geçmiş halkalar korunur; kimlik alanları `metrik`, `periyot`, `yon` sonradan değiştirilemez)
 - `goal_versions`: goal_id, gecerli_baslangic, tam_esik, bronz_esik, aktif_gunler (ISO 1-7).
   Eşik değişikliği yeni sürüm açar; her gün o gün geçerli sürümle değerlendirilir, geçmiş bozulmaz.
 - `sessions`: cihaz_id, kaynak_oturum_id (tekrar koruması: `unique(cihaz_id, kaynak_oturum_id)`, upsert),
@@ -116,7 +116,7 @@ Her tabloda `user_id` (varsayılan `auth.uid()`) ve sahiplik RLS'i vardır. Ayr�
 - `daily_metrics`: tarih, metrik, kaynak (`health_connect` / `hevy` / `chess_com`), deger
 - `manual_marks`: goal_id, tarih, deger, not
 - `devices`: ad, tur (`heatmap` / `android` / `lively`), kapsam, anahtar_onek, anahtar_hash, son_gorulme, iptal_edildi.
-  İptal tek yönlüdür: `iptal_edildi` sunucu saatiyle yazılır, sonra değiştirilemez ve boşaltılamaz.
+  İptal tek yönlüdür: `iptal_edildi` sunucu saatiyle yazılır, sonra değiştirilemez ve boşaltılamaz. Geçmiş oturumların kaskadla silinmemesi için istemciden cihaz silme (`delete`) kapalıdır; yalnızca iptal edilir.
 - `izinli_uygulamalar`: `sessions.uygulama` için izin listesi (yabancı anahtar). Kullanıcı verisi olmadığı için
   `user_id` kuralının tek istisnasıdır; istemci rolleri erişemez, yeni uygulama migration'la eklenir.
   `sessions.kaynak_oturum_id` yalnızca UUID ya da hex hash olabilir.
@@ -146,9 +146,12 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
 - **Gümüş kalkan:** kesintisiz her 7 tam halka 1 kalkan kazandırır. Bronz ve kalkan günü tam sayılmaz,
   7'lik bloğu sıfırlar. Hak hiçbir zaman 2'yi aşmaz: hak 2 iken kazanılan kalkan boşa gider
   (kronolojik hesap: kazanınca `hak = min(2, hak + 1)`, kullanınca `hak = hak - 1`).
-  Kullanma şartı: hak >= 1, dün halkasız, evvelsi gün halkalı (tam, bronz veya kalkan). Sadece dün kapatılabilir.
-  **Kalkan otomatik kullanılır**; `core` zincir çıktısı kalkanın kullanıldığı günü de döndürür ve arkaplanda
-  küçük bir "kalkan kullanıldı" notu gösterilir.
+  Kullanma şartı (kronolojik hesap): bir önceki (nötr olmayan) gün halkalıysa (tam, bronz veya kalkan) ve elde
+  hak varsa (`hak >= 1`), boş geçen gün otomatik olarak kalkanla kapatılır; elde hak olduğu sürece art arda
+  boş günler de (ör. `hak = 2` iken iki gün üst üste) otomatik kapanır. Zincir kırılmışken veya henüz hiç
+  başlamamışken gelen boş günler kalkan harcamaz.
+  **Kalkan otomatik kullanılır**; `core` zincir çıktısı kalkanın kullanıldığı günleri de döndürür ve dün kalkan
+  kullanıldıysa arkaplanda küçük bir "kalkan kullanıldı" notu gösterilir.
 - **Kilometre taşları:** Başlangıç (0-6), Haftalık Zincir (7-13), Gümüş Zincir (14-29),
   Altın Zincir (30-59), Efsane Zincir (60+). Sıradaki hedef: 60-99 için 100, sonra 365.
 - Haftalık hedefler için ayrı hafta zinciri.
@@ -186,8 +189,7 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
 - **M0 — Kurulum:** repo, monorepo yapısı (npm workspaces), `checkpaper` şeması + RLS + pgTAP testleri, Auth
   (e-posta + şifre girişi), GitHub Actions (test + RLS testi + GitHub Pages deploy), `.env.example`, README iskeleti,
   `core`'un Edge Function'da çalıştığını doğrulayan `ping` fonksiyonu. **M0 doğrulaması bitince `ping` kaldırılacak.**
-- **M1 öncesi yapılacak:** panel ayrı bir origin'e taşınacak (özel alan adı / alt alan adı); şu an diğer
-  GitHub Pages siteleriyle aynı origin'i paylaşıyor. Supabase Auth'ta Site URL ve Redirect URL'leri buna göre güncellenir.
+- **M1 öncesi yapılacak:** panel diğer GitHub Pages siteleriyle aynı origin'i paylaşmamak için Cloudflare Pages'e (`*.pages.dev`, `base: '/'`) taşınır. Supabase Auth'ta Site URL ve Redirect URL'leri (Heatmap yönlendirmeleri korunarak) buna göre güncellenir.
 - **M1 — Panel + arkaplan (manuel veriyle):** hedef CRUD, manuel tik, cihaz anahtarı RPC'si, arkaplan sayfası
   Lively'de çalışıyor, tam ekranda durduğu doğrulandı. `packages/core` içinde hedef değerlendirme ve
   **zincir/kalkan/kilometre taşı hesabı** + testler. Wallpaper zip'ini GitHub Releases'e koyan iş.
@@ -233,8 +235,14 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
 
 ### Kapanan kararlar
 - Supabase: Heatmap'in projesi paylaşılır, `checkpaper` şeması.
-- Hevy: manuel tikle başlanır.
-- Başlangıç hedefleri (M1 seed'i):
+- Hevy: manuel tikle başlanır; spor kartındaki rutin döngüsü (Push/Pull/Bacak) M3'e bırakıldı, M1'de serbest `manual_marks.not` alanı kullanılır.
+- Panel barındırma ve origin izolasyonu: GitHub Pages yerine **Cloudflare Pages** (`*.pages.dev`, `base: '/'`).
+- Sürümleme ve hedef yaşam döngüsü: eşik değişikliği bugünden (`gecerli_baslangic = bugün`) geçerlidir, aynı gün ikinci değişiklik aynı satırı günceller, geçmiş tarihli sürüm açılmaz. Haftalık hedef kapanmış haftada pazar günkü, devam eden haftada bugünkü sürümle değerlendirilir. `goals.aktif` yerine `goals.bitis_tarihi` kullanılır; `metrik`, `periyot`, `yon` kilitlidir.
+- Veri olmayan gün: hem `en_az` hem `en_cok` hedeflerde veri yoksa sonuç `yok` sayılır.
+- Zincir ve kalkan ayrıntıları: nötr günler kronolojik hesapta atlanır (7'lik tam halka bloğunu ve önceki halkalı gün bağını bozmaz). Elde kalkan hakkı oldukça ardışık boş günler otomatik kapanır; zincir kırıldığında elde kalan kalkan hakkı sıfırlanmaz. Devam eden gün ("bugün") halkalıysa uzunluğa geçici eklenir, halkasızsa zinciri kırmaz ve kalkan harcamaz (`en_cok` hedefler gün kapanana dek `kesin: false`). Haftalık zincir M1'de kalkansız ve unvansız yalnızca uzunluktur; hafta ortasında oluşturulan haftalık hedefin ilk kısmi haftası tutarsa sayılır, tutmazsa `notr` olur. 365 sonrası kilometre taşları 365'in katlarıdır (`730`, `1095`…).
+- Lively sunucu adresi: self-host uyumu için `LivelyProperties.json`'da `sunucuAdresi` alanı bulunur (boşsa build'deki `VITE_SUPABASE_URL` kullanılır).
+- Panel mimarisi ve saat pencereleri: sunucu durumu için TanStack Query + bağımlılıksız hash router; saat ayarları mantıksal güne göre yorumlanır (`24:00` kabul edilir, `gece_baslangici >= 12:00`, `uyanik_baslangic <> uyanik_bitis`).
+- Başlangıç hedefleri (veritabanına pasif yazılmaz, panelde seçilebilir şablon olarak sunulur):
   - 10.000 adım (bronz 5.000)
   - Haftada 4 antrenman (bronz 3)
   - 3,5 saat ders (bronz 30 dk)

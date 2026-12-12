@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 
+import type { Database } from './db/sema.ts'
+
 const url = import.meta.env.VITE_SUPABASE_URL?.trim() ?? ''
 const anahtar = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ?? ''
 
@@ -11,7 +13,7 @@ const anahtar = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ?? ''
  */
 export const supabase =
   url && anahtar
-    ? createClient(url, anahtar, {
+    ? createClient<Database, 'checkpaper'>(url, anahtar, {
         db: { schema: 'checkpaper' },
         auth: { persistSession: true, autoRefreshToken: true },
       })

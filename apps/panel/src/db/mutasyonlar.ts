@@ -1,0 +1,211 @@
+import {
+  ayarlariDogrula,
+  esikleriDogrula,
+  type Ayarlar,
+  type GunAnahtari,
+  type Periyot,
+  type Yon,
+} from '@checkpaper/core'
+
+import { istemciAl } from './sorgular.ts'
+
+async function oturumKullaniciIdAl(): Promise<string> {
+  const { data, error } = await istemciAl().auth.getSession()
+  if (error) throw error
+  const id = data.session?.user.id
+  if (!id) throw new Error('Aktif kullanıcı oturumu bulunamadı.')
+  return id
+}
+
+export async function ayarlariKaydet(ayarlar: Ayarlar): Promise<void> {
+  const dogrulamaHatasi = ayarlariDogrula(ayarlar)
+  if (dogrulamaHatasi) throw new Error(dogrulamaHatasi)
+
+  const userId = await oturumKullaniciIdAl()
+  const { error } = await istemciAl().from('ayarlar').upsert(
+    {
+      user_id: userId,
+      gun_baslangici: ayarlar.gunBaslangici,
+      uyanik_baslangic: ayarlar.uyanikBaslangic,
+      uyanik_bitis: ayarlar.uyanikBitis,
+      gece_baslangici: ayarlar.geceBaslangici,
+      saat_dilimi: ayarlar.saatDilimi,
+    },
+    { onConflict: 'user_id' },
+  )
+  if (error) throw error
+}
+
+export interface YeniHedefGirdisi {
+  baslik: string
+  metrik: string
+  periyot: Periyot
+  yon: Yon
+  tamEsik: number
+  bronzEsik: number | null
+  aktifGunler: readonly number[]
+  gecerliBaslangic: GunAnahtari
+  sira: number
+  arkaplandaGoster: boolean
+}
+
+export async function hedefOlustur(girdi: YeniHedefGirdisi): Promise<string> {
+  const esikHatasi = esikleriDogrula(girdi.yon, girdi.tamEsik, girdi.bronzEsik)
+  if (esikHatasi) throw new Error(esikHatasi)
+
+  const { data, error } = await istemciAl().rpc('hedef_olustur', {
+    p_baslik: girdi.baslik.trim(),
+    p_metrik: girdi.metrik,
+    p_periyot: girdi.periyot,
+    p_yon: girdi.yon,
+    p_tam_esik: girdi.tamEsik,
+    p_bronz_esik: girdi.bronzEsik,
+    p_aktif_gunler: [...girdi.aktifGunler],
+    p_gecerli_baslangic: girdi.gecerliBaslangic,
+    p_sira: girdi.sira,
+    p_arkaplanda_goster: girdi.arkaplandaGoster,
+  })
+
+  if (error) throw error
+  return data
+}
+
+export interface HedefGuncellemeAlanlari {
+  baslik?: string
+  sira?: number
+  arkaplandaGoster?: boolean
+  bitisTarihi?: GunAnahtari | null
+}
+
+/** Yalnızca izinli kimlik dışı sütunları (`baslik, sira, arkaplanda_goster, bitis_tarihi`) günceller (K5). */
+export async function hedefGuncelle(
+  hedefId: string,
+  alanlar: HedefGuncellemeAlanlari,
+): Promise<void> {
+  const guncelleme: {
+    baslik?: string
+    sira?: number
+    arkaplanda_goster?: boolean
+    bitis_tarihi?: string | null
+  } = {}
+
+  if (alanlar.baslik !== undefined) guncelleme.baslik = alanlar.baslik.trim()
+  if (alanlar.sira !== undefined) guncelleme.sira = alanlar.sira
+  if (alanlar.arkaplandaGoster !== undefined) {
+    guncelleme.arkaplanda_goster = alanlar.arkaplandaGoster
+  }
+  if (alanlar.bitisTarihi !== undefined) guncelleme.bitis_tarihi = alanlar.bitisTarihi
+
+  const { error } = await istemciAl().from('goals').update(guncelleme).eq('id', hedefId)
+  if (error) throw error
+}
+
+export interface HedefSurumKayitGirdisi {
+  hedefId: string
+  yon: Yon
+  gecerliBaslangic: GunAnahtari
+  tamEsik: number
+  bronzEsik: number | null
+  aktifGunler: readonly number[]
+}
+
+/**
+ * Bugünden geçerli olmak üzere yeni eşik sürümü açar; aynı gün ikinci değişiklikte aynı satırı günceller (K2).
+ */
+export async function hedefSurumuKaydet(girdi: HedefSurumKayitGirdisi): Promise<void> {
+  const esikHatasi = esikleriDogrula(girdi.yon, girdi.tamEsik, girdi.bronzEsik)
+  if (esikHatasi) throw new Error(esikHatasi)
+
+  const { error } = await istemciAl()
+    .from('goal_versions')
+    .upsert(
+      {
+        goal_id: girdi.hedefId,
+        gecerli_baslangic: girdi.gecerliBaslangic,
+        tam_esik: girdi.tamEsik,
+        bronz_esik: girdi.bronzEsik,
+        aktif_gunler: [...girdi.aktifGunler],
+      },
+      { onConflict: 'goal_id,gecerli_baslangic' },
+    )
+  if (error) throw error
+}
+
+/** Yeni sıralamadaki hedeflere 10'ar aralıklı sıra numarası atar (yalnızca değişen satırları günceller). */
+export async function hedefleriYenidenSirala(
+  yeniSiraliHedefler: readonly { id: string; sira: number }[],
+): Promise<void> {
+  for (let i = 0; i < yeniSiraliHedefler.length; i += 1) {
+    const hedef = yeniSiraliHedefler[i]
+    const beklenenSira = (i + 1) * 10
+    if (hedef && hedef.sira !== beklenenSira) {
+      await hedefGuncelle(hedef.id, { sira: beklenenSira })
+    }
+  }
+}
+
+export async function hedefKaliciSil(hedefId: string): Promise<void> {
+  const { error } = await istemciAl().from('goals').delete().eq('id', hedefId)
+  if (error) throw error
+}
+
+export interface ManuelIsaretGirdisi {
+  hedefId: string
+  tarih: GunAnahtari
+  deger: number
+  not?: string
+}
+
+export async function manuelIsaretKaydet(girdi: ManuelIsaretGirdisi): Promise<void> {
+  if (!Number.isFinite(girdi.deger) || girdi.deger < 0) {
+    throw new Error('Değer sıfır veya pozitif bir sayı olmalıdır.')
+  }
+  const { error } = await istemciAl()
+    .from('manual_marks')
+    .upsert(
+      {
+        goal_id: girdi.hedefId,
+        tarih: girdi.tarih,
+        deger: girdi.deger,
+        not: (girdi.not ?? '').trim(),
+      },
+      { onConflict: 'goal_id,tarih' },
+    )
+  if (error) throw error
+}
+
+export async function manuelIsaretSil(girdi: {
+  hedefId: string
+  tarih: GunAnahtari
+}): Promise<void> {
+  const { error } = await istemciAl()
+    .from('manual_marks')
+    .delete()
+    .eq('goal_id', girdi.hedefId)
+    .eq('tarih', girdi.tarih)
+  if (error) throw error
+}
+
+export type CihazTuru = 'lively' | 'android' | 'heatmap'
+
+export async function cihazOlustur(girdi: {
+  ad: string
+  tur: CihazTuru
+}): Promise<{ cihazId: string; anahtar: string | null }> {
+  const { data, error } = await istemciAl().rpc('cihaz_olustur', {
+    p_ad: girdi.ad.trim(),
+    p_tur: girdi.tur,
+  })
+  if (error) throw error
+  const ilk = data[0]
+  if (!ilk) throw new Error('Cihaz oluşturulamadı.')
+  return { cihazId: ilk.cihaz_id, anahtar: ilk.anahtar }
+}
+
+export async function cihazIptalEt(cihazId: string): Promise<void> {
+  const { error } = await istemciAl()
+    .from('devices')
+    .update({ iptal_edildi: new Date().toISOString() })
+    .eq('id', cihazId)
+  if (error) throw error
+}

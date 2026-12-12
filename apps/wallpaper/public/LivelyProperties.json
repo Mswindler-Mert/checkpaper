@@ -3,5 +3,10 @@
     "type": "textbox",
     "value": "",
     "text": "Cihaz anahtari (panelden olusturulur)"
+  },
+  "sunucuAdresi": {
+    "type": "textbox",
+    "value": "",
+    "text": "Sunucu adresi (bos = varsayilan; kendi Supabase projen icin: https://<proje-ref>.supabase.co)"
   }
 }

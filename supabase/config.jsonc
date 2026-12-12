@@ -76,7 +76,7 @@
 
     "seed": {
       // If enabled, seeds the database after migrations during a db reset.
-      "enabled": true,
+      "enabled": false,
       // Specifies an ordered list of seed files to load during db reset.
       // Supports glob patterns relative to supabase directory: "./seeds/*.sql"
       "sql_paths": ["./seed.sql"]
@@ -451,7 +451,9 @@
 
   "functions": {
     // Saglik testi: core'un Deno'da calistigini dogrular, veri dondurmez. JWT gerekmez.
-    "ping": { "verify_jwt": false }
+    "ping": { "verify_jwt": false },
+    // Lively arkaplani icin salt okunur uc. Yetki JWT'de degil, cihaz anahtarindadir (x-checkpaper-anahtar).
+    "arkaplan": { "verify_jwt": false }
   },
 
   "edge_runtime": {

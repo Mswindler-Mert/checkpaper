@@ -1,0 +1,164 @@
+import { describe, expect, it } from 'vitest'
+
+import { apiVerisiniGirdiyeCevir } from './donustur.ts'
+import { sonrakiBeklemeMs, YOKLAMA_ARALIGI_MS } from './geriCekilme.ts'
+import { arkaplanVerisiGetir, uctanAdresiOlustur } from './istemci.ts'
+import { anahtardanOnek, onbellekOku, onbellekSil, onbellekYaz } from './onbellek.ts'
+
+const ANAHTAR = `ck_0123abcd_${'b'.repeat(64)}`
+
+const ornekVeri = {
+  ayarlar: {
+    gun_baslangici: '04:00',
+    uyanik_baslangic: '08:00',
+    uyanik_bitis: '24:00',
+    gece_baslangici: '23:00',
+    saat_dilimi: 'Europe/Istanbul',
+  },
+  goals: [
+    {
+      id: 'g1',
+      baslik: 'Adım',
+      metrik: 'adim',
+      periyot: 'gunluk',
+      yon: 'en_az',
+      sira: 10,
+      arkaplanda_goster: true,
+      bitis_tarihi: null,
+    },
+  ],
+  goal_versions: [
+    {
+      id: 'v1',
+      goal_id: 'g1',
+      gecerli_baslangic: '2026-12-01',
+      tam_esik: 10000,
+      bronz_esik: 5000,
+      aktif_gunler: [1, 2, 3, 4, 5, 6, 7],
+    },
+  ],
+  manual_marks: [{ id: 'm1', goal_id: 'g1', tarih: '2026-12-12', deger: 7340, not: '' }],
+  daily_metrics: [],
+}
+
+describe('apiVerisiniGirdiyeCevir', () => {
+  it('snake_case yaniti core girdisine cevirir', () => {
+    const girdi = apiVerisiniGirdiyeCevir(ornekVeri)
+    expect(girdi.ayarlar.uyanikBitis).toBe('24:00')
+    expect(girdi.hedefler[0]).toMatchObject({ id: 'g1', arkaplandaGoster: true, bitisTarihi: null })
+    expect(girdi.surumler[0]).toMatchObject({ hedefId: 'g1', tamEsik: 10000, bronzEsik: 5000 })
+    expect(girdi.isaretler[0]?.deger).toBe(7340)
+  })
+
+  it('ayarlar satiri yoksa (null) varsayilan ayarlari kullanir', () => {
+    expect(apiVerisiniGirdiyeCevir({ ...ornekVeri, ayarlar: null }).ayarlar.gunBaslangici).toBe(
+      '04:00',
+    )
+  })
+
+  it('bozuk bicimde hata firlatir (cagiran onbellege duser)', () => {
+    expect(() => apiVerisiniGirdiyeCevir(null)).toThrow(TypeError)
+    expect(() => apiVerisiniGirdiyeCevir({ ...ornekVeri, goals: 'x' })).toThrow(TypeError)
+    expect(() =>
+      apiVerisiniGirdiyeCevir({
+        ...ornekVeri,
+        manual_marks: [{ goal_id: 'g1', tarih: '2026-02-30', deger: 1 }],
+      }),
+    ).toThrow(RangeError)
+  })
+})
+
+describe('geri cekilme', () => {
+  it('basarida 5 dk, ardisik hatalarda 1-2-5-15-30 dk ve sonra 30 dk dondurur', () => {
+    expect(sonrakiBeklemeMs(0)).toBe(YOKLAMA_ARALIGI_MS)
+    expect([1, 2, 3, 4, 5, 6, 20].map((n) => sonrakiBeklemeMs(n) / 60_000)).toEqual([
+      1, 2, 5, 15, 30, 30, 30,
+    ])
+  })
+})
+
+describe('uctanAdresiOlustur', () => {
+  it('https adresini normallestirir; http yalnizca localhost icin, gecersizleri reddeder', () => {
+    expect(uctanAdresiOlustur('https://abc.supabase.co/')).toBe(
+      'https://abc.supabase.co/functions/v1/arkaplan',
+    )
+    expect(uctanAdresiOlustur('http://localhost:54321')).toBe(
+      'http://localhost:54321/functions/v1/arkaplan',
+    )
+    expect(uctanAdresiOlustur('http://abc.supabase.co')).toBeNull()
+    expect(uctanAdresiOlustur('abc.supabase.co')).toBeNull()
+    expect(uctanAdresiOlustur('  ')).toBeNull()
+  })
+})
+
+describe('arkaplanVerisiGetir', () => {
+  const uc = 'https://abc.supabase.co/functions/v1/arkaplan'
+  const yanit =
+    (govde: unknown, status = 200) =>
+    () =>
+      Promise.resolve(new Response(JSON.stringify(govde), { status }))
+
+  it('anahtari yalnizca baslikta gonderir (URL temiz)', async () => {
+    let gorulenUrl = ''
+    let gorulenBaslik: string | null = null
+    const sonuc = await arkaplanVerisiGetir(uc, ANAHTAR, (url, init) => {
+      gorulenUrl = String(url)
+      gorulenBaslik = new Headers(init?.headers).get('x-checkpaper-anahtar')
+      return Promise.resolve(
+        new Response(JSON.stringify({ surum: 1, sunucuZamani: 'z', veri: ornekVeri })),
+      )
+    })
+    expect(sonuc.tur).toBe('tamam')
+    expect(gorulenUrl).toBe(uc)
+    expect(gorulenUrl).not.toContain('ck_')
+    expect(gorulenBaslik).toBe(ANAHTAR)
+  })
+
+  it('401 -> yetkisiz; 5xx, ag hatasi ve bozuk govde -> hata', async () => {
+    expect(await arkaplanVerisiGetir(uc, ANAHTAR, yanit({ hata: 'yetkisiz' }, 401))).toEqual({
+      tur: 'yetkisiz',
+    })
+    expect(await arkaplanVerisiGetir(uc, ANAHTAR, yanit({}, 500))).toEqual({ tur: 'hata' })
+    expect(await arkaplanVerisiGetir(uc, ANAHTAR, () => Promise.reject(new Error('ag')))).toEqual({
+      tur: 'hata',
+    })
+    expect(await arkaplanVerisiGetir(uc, ANAHTAR, yanit({ surum: 2 }))).toEqual({ tur: 'hata' })
+  })
+})
+
+describe('onbellek', () => {
+  function sahteDepo() {
+    const m = new Map<string, string>()
+    return {
+      m,
+      depo: {
+        getItem: (k: string) => m.get(k) ?? null,
+        setItem: (k: string, v: string) => void m.set(k, v),
+        removeItem: (k: string) => void m.delete(k),
+      } as unknown as Storage,
+    }
+  }
+
+  it('yalnizca yaniti saklar; cihaz anahtari ne adda ne degerde bulunur', () => {
+    const { m, depo } = sahteDepo()
+    const onek = anahtardanOnek(ANAHTAR)
+    expect(onek).toBe('ck_0123abcd')
+
+    onbellekYaz(onek, { alindi: 1, sunucuZamani: 'z', veri: ornekVeri }, depo)
+    for (const [k, v] of m) {
+      expect(k).not.toContain('b'.repeat(64))
+      expect(v).not.toContain('b'.repeat(64))
+    }
+    expect(onbellekOku(onek, depo)?.alindi).toBe(1)
+
+    onbellekSil(onek, depo)
+    expect(onbellekOku(onek, depo)).toBeNull()
+  })
+
+  it('bozuk kaydi veya depo yoksa null doner', () => {
+    const { m, depo } = sahteDepo()
+    m.set('checkpaper:arkaplan:v1:ck_0123abcd', '{bozuk')
+    expect(onbellekOku('ck_0123abcd', depo)).toBeNull()
+    expect(onbellekOku('ck_0123abcd', null)).toBeNull()
+  })
+})

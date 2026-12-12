@@ -1,0 +1,45 @@
+name: Wallpaper Release
+
+on:
+  push:
+    tags:
+      - 'wallpaper-v*'
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w @checkpaper/wallpaper
+        env:
+          # Varsayilan sunucu adresi; self-host kullanicilar Lively Customise menusunden degistirebilir.
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      - name: Package Lively wallpaper zip
+        run: |
+          set -euo pipefail
+          for dosya in index.html LivelyInfo.json LivelyProperties.json; do
+            test -f "apps/wallpaper/dist/$dosya"
+          done
+          (cd apps/wallpaper/dist && zip -r ../../../checkpaper-wallpaper.zip index.html LivelyInfo.json LivelyProperties.json)
+          unzip -l checkpaper-wallpaper.zip
+          if unzip -Z1 checkpaper-wallpaper.zip | grep -Eq '(\.env|\.map$)'; then
+            echo "::error::Zip icinde beklenmeyen .env veya .map dosyasi bulundu."
+            exit 1
+          fi
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" checkpaper-wallpaper.zip \
+            --title "Checkpaper Wallpaper $GITHUB_REF_NAME" \
+            --generate-notes
