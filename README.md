@@ -56,8 +56,8 @@ Her kullanıcı kendi ücretsiz Supabase projesini kullanır.
    ```powershell
    npx supabase login
    npx supabase link --project-ref <proje-ref>
-   npx supabase db push --dry-run
-   npx supabase db push
+   npx supabase db push --remote --dry-run
+   npx supabase db push --remote
    ```
 5. Supabase panelinde **Project Settings → Data API → Exposed schemas** alanına `checkpaper` ekle
    (şema oluşturulduktan **sonra**).

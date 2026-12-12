@@ -121,7 +121,7 @@ Her tabloda `user_id` (varsayılan `auth.uid()`) ve sahiplik RLS'i vardır. Ayr�
   `user_id` kuralının tek istisnasıdır; istemci rolleri erişemez, yeni uygulama migration'la eklenir.
   `sessions.kaynak_oturum_id` yalnızca UUID ya da hex hash olabilir.
 - Şemadaki fonksiyonların EXECUTE izni varsayılan olarak kapalıdır; panelin çağıracakları için açıkça `grant` yazılır.
-- İlk `db push`'a kadar ilk migration düzenlenebilir; push'tan sonra her değişiklik yeni bir migration'dır.
+- İlk `db push --remote`'a kadar ilk migration düzenlenebilir; push'tan sonra her değişiklik yeni bir migration'dır.
 
 Metrik örnekleri: `adim`, `uyku_dk`, `ders_dk`, `satranc_dk`, `antrenman_sayisi`,
 `sosyal_dk` (kategori toplamı), `instagram_dk`, `sosyal_gece_dk` (23:00 sonrası).
@@ -222,7 +222,7 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
 - Minimum veri: buluta sadece hedef hesabı için gereken alanlar gider (kategori, izin listesindeki site alan adı,
   uygulama adı, zaman). Pencere başlıkları, tam URL'ler ve sayfa içerikleri gitmez.
 - **Paylaşılan Supabase projesi kuralı:** `supabase migration repair`, `supabase db reset`, `supabase db pull` ve
-  `supabase config push` asla çalıştırılmaz (`config.jsonc` yalnızca yerel geliştirme içindir). `db push`'tan önce her zaman `db push --dry-run` çalıştırılır; çıktıda Heatmap'e ait uzak
+  `supabase config push` asla çalıştırılmaz (`config.jsonc` yalnızca yerel geliştirme içindir). `db push` varsayılan olarak yerel veritabanını hedeflediğinden uzak proje için `--remote` zorunludur; `db push --remote`'tan önce her zaman `db push --remote --dry-run` çalıştırılır; çıktıda Heatmap'e ait uzak
   migration'lar ya da beklenmeyen bir şey görülürse durulur ve kullanıcıya sorulur.
   Exposed schemas'a `checkpaper` ancak şema oluşturulduktan sonra eklenir.
 - Belirsiz bir tasarım kararında tahmin yürütme, sor.
