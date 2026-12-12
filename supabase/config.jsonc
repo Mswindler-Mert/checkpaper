@@ -451,7 +451,9 @@
 
   "functions": {
     // Saglik testi: core'un Deno'da calistigini dogrular, veri dondurmez. JWT gerekmez.
-    "ping": { "verify_jwt": false }
+    "ping": { "verify_jwt": false },
+    // Lively arkaplani icin salt okunur uc. Yetki JWT'de degil, cihaz anahtarindadir (x-checkpaper-anahtar).
+    "arkaplan": { "verify_jwt": false }
   },
 
   "edge_runtime": {
