@@ -1,0 +1,7 @@
+{
+  "cihazAnahtari": {
+    "type": "textbox",
+    "value": "",
+    "text": "Cihaz anahtari (panelden olusturulur)"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "AppVersion": "2.0.0.0",
+  "Title": "Checkpaper",
+  "Thumbnail": null,
+  "Preview": null,
+  "Desc": "Gunluk ve haftalik hedefler, ilerleme ve zincir (salt okunur).",
+  "Author": "Mswindler-Mert",
+  "License": "GPL-3.0-or-later",
+  "Contact": "https://github.com/Mswindler-Mert/checkpaper",
+  "Type": 1,
+  "FileName": "index.html",
+  "Arguments": null,
+  "IsAbsolutePath": false
+}
