@@ -5,6 +5,9 @@ import { useDurumOzeti } from './kancalar/useDurumOzeti.ts'
 import { useGirdi } from './kancalar/useGirdi.ts'
 import { OturumSaglayici } from './oturum/OturumSaglayici.tsx'
 import { AyarlarSayfasi } from './sayfalar/AyarlarSayfasi.tsx'
+import { BugunSayfasi } from './sayfalar/BugunSayfasi.tsx'
+import { CihazlarSayfasi } from './sayfalar/CihazlarSayfasi.tsx'
+import { GecmisSayfasi } from './sayfalar/GecmisSayfasi.tsx'
 import { HedeflerSayfasi } from './sayfalar/HedeflerSayfasi.tsx'
 import { supabase } from './supabase.ts'
 import { useSayfaYolu } from './yonlendirme.ts'
@@ -57,20 +60,9 @@ function PanelIcerigi() {
           {aktifYol === 'hedefler' && (
             <HedeflerSayfasi hedefler={girdi.hedefler} surumler={girdi.surumler} bugun={bugun} />
           )}
-          {aktifYol === 'bugun' && (
-            <p className="text-sm text-zinc-400">
-              Bugün ({ozet.bugun}): {ozet.gunlukKartlar.length} günlük,{' '}
-              {ozet.haftalikKartlar.length} haftalık aktif hedef.
-            </p>
-          )}
-          {aktifYol === 'gecmis' && (
-            <p className="text-sm text-zinc-400">
-              Günlük zincir: {ozet.zincir.uzunluk} gün ({ozet.zincir.unvan}).
-            </p>
-          )}
-          {aktifYol === 'cihazlar' && (
-            <p className="text-sm text-zinc-400">Cihaz yönetimi yükleniyor…</p>
-          )}
+          {aktifYol === 'bugun' && <BugunSayfasi ozet={ozet} />}
+          {aktifYol === 'gecmis' && <GecmisSayfasi girdi={girdi} ozet={ozet} bugun={bugun} />}
+          {aktifYol === 'cihazlar' && <CihazlarSayfasi />}
         </>
       )}
     </Kabuk>
