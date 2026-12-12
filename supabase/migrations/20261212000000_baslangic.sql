@@ -33,7 +33,8 @@ create table checkpaper.ayarlar (
   uyanik_baslangic time not null default '08:00',
   uyanik_bitis     time not null default '24:00',
   gece_baslangici  time not null default '23:00',
-  saat_dilimi      text not null default 'Europe/Istanbul' check (char_length(saat_dilimi) between 1 and 64),
+  -- Şimdilik tek desteklenen saat dilimi; başka değerler core'da test edilince genişletilir.
+  saat_dilimi      text not null default 'Europe/Istanbul' check (saat_dilimi = 'Europe/Istanbul'),
   guncellendi      timestamptz not null default now()
 );
 

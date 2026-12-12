@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(38);
+select plan(39);
 
 -- ----------------------------------------------------------------------------
 --  Hazırlık (postgres rolüyle, RLS dışında): A ve B kullanıcıları, her tabloda birer satır
@@ -102,6 +102,11 @@ select lives_ok(
     values ('aaaaaaaa-1111-4000-8000-00000000000a', 'a2a2a2a2-0000-4000-8000-000000000002', 'ders',
             now() - interval '5 minutes', now())$$,
   'sessions: A kendi cihazına oturum ekler (identity sütunu ek izin istemez)');
+
+select throws_ok(
+  $$update checkpaper.ayarlar set saat_dilimi = 'Mars/Olympus'
+    where user_id = '11111111-1111-4111-8111-111111111111'$$,
+  '23514', null, 'ayarlar: desteklenmeyen saat dilimi reddedilir');
 
 -- Oturumlar yalnızca izinli uygulama adı ve UUID/hash biçiminde kimlik taşır
 select lives_ok(
