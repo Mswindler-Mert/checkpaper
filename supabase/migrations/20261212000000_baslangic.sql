@@ -21,8 +21,8 @@ grant usage on schema checkpaper to authenticated, service_role;
 -- Fonksiyonlar varsayılan olarak kimseye açık değildir (PostgreSQL normalde EXECUTE'u PUBLIC'e verir).
 -- Panelin çağıracağı her fonksiyon için ayrıca `grant execute ... to authenticated` yazılır.
 -- Not: bu ayar yalnızca bu migration'ı çalıştıran rolün (Supabase'de postgres) fonksiyonlarına uygulanır.
-alter default privileges in schema checkpaper revoke execute on functions from public, anon, authenticated;
-alter default privileges in schema checkpaper grant execute on functions to service_role;
+alter default privileges for role postgres revoke execute on functions from public;
+alter default privileges for role postgres in schema checkpaper grant execute on functions to service_role;
 
 -- ----------------------------------------------------------------------------
 --  Ayarlar (kullanıcı başına tek satır)
