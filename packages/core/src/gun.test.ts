@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { gunAnahtari, gunBaslangiciDakika } from './gun.ts'
+import {
+  BICIMLEYICI_ONBELLEK_SINIRI,
+  bicimleyiciOnbellekBoyutu,
+  gunAnahtari,
+  gunBaslangiciDakika,
+} from './gun.ts'
 
 // Europe/Istanbul 2016'dan beri sabit UTC+3: İstanbul saati = UTC + 3 saat.
 const an = (utc: string) => new Date(utc)
@@ -88,5 +93,24 @@ describe('gunBaslangiciDakika', () => {
     expect(gunBaslangiciDakika('00:00')).toBe(0)
     expect(gunBaslangiciDakika('04:00')).toBe(240)
     expect(gunBaslangiciDakika('11:59')).toBe(719)
+  })
+})
+
+describe('biçimleyici önbelleği', () => {
+  it('sınırı aşmaz ve çıkarılan saat dilimi yeniden doğru hesaplanır', () => {
+    const dilimler = Intl.supportedValuesOf('timeZone').slice(0, BICIMLEYICI_ONBELLEK_SINIRI * 3)
+    for (const dilim of dilimler) gunAnahtari(an('2026-12-12T12:00:00Z'), '04:00', dilim)
+    expect(bicimleyiciOnbellekBoyutu()).toBe(BICIMLEYICI_ONBELLEK_SINIRI)
+
+    expect(gunAnahtari(an('2026-12-12T00:59:00Z'), '04:00', 'Europe/Istanbul')).toBe('2026-12-11')
+    expect(bicimleyiciOnbellekBoyutu()).toBe(BICIMLEYICI_ONBELLEK_SINIRI)
+  })
+
+  it('geçersiz saat dilimi önbelleğe girmez', () => {
+    const once = bicimleyiciOnbellekBoyutu()
+    expect(() => gunAnahtari(an('2026-12-12T12:00:00Z'), '04:00', 'Gecersiz/Dilim')).toThrow(
+      RangeError,
+    )
+    expect(bicimleyiciOnbellekBoyutu()).toBe(once)
   })
 })

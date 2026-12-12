@@ -37,11 +37,22 @@ interface YerelParcalar {
   dakika: number
 }
 
+/** Önbellekte tutulan en fazla biçimleyici sayısı; dolunca en uzun süredir kullanılmayan çıkar. */
+export const BICIMLEYICI_ONBELLEK_SINIRI = 16
+
 const bicimleyiciler = new Map<string, Intl.DateTimeFormat>()
+
+/** Yalnızca testler için: önbellekteki biçimleyici sayısı. */
+export function bicimleyiciOnbellekBoyutu(): number {
+  return bicimleyiciler.size
+}
 
 function bicimleyici(saatDilimi: string): Intl.DateTimeFormat {
   let b = bicimleyiciler.get(saatDilimi)
-  if (!b) {
+  if (b) {
+    // Map ekleme sırasını korur: sona taşımak "en son kullanılan" demek.
+    bicimleyiciler.delete(saatDilimi)
+  } else {
     b = new Intl.DateTimeFormat('en-US', {
       timeZone: saatDilimi,
       year: 'numeric',
@@ -51,8 +62,12 @@ function bicimleyici(saatDilimi: string): Intl.DateTimeFormat {
       minute: 'numeric',
       hourCycle: 'h23',
     })
-    bicimleyiciler.set(saatDilimi, b)
+    if (bicimleyiciler.size >= BICIMLEYICI_ONBELLEK_SINIRI) {
+      const enEski = bicimleyiciler.keys().next()
+      if (!enEski.done) bicimleyiciler.delete(enEski.value)
+    }
   }
+  bicimleyiciler.set(saatDilimi, b)
   return b
 }
 
