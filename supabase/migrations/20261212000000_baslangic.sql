@@ -18,6 +18,12 @@ revoke all on schema checkpaper from public;
 revoke all on schema checkpaper from anon;
 grant usage on schema checkpaper to authenticated, service_role;
 
+-- Fonksiyonlar varsayılan olarak kimseye açık değildir (PostgreSQL normalde EXECUTE'u PUBLIC'e verir).
+-- Panelin çağıracağı her fonksiyon için ayrıca `grant execute ... to authenticated` yazılır.
+-- Not: bu ayar yalnızca bu migration'ı çalıştıran rolün (Supabase'de postgres) fonksiyonlarına uygulanır.
+alter default privileges in schema checkpaper revoke execute on functions from public, anon, authenticated;
+alter default privileges in schema checkpaper grant execute on functions to service_role;
+
 -- ----------------------------------------------------------------------------
 --  Ayarlar (kullanıcı başına tek satır)
 -- ----------------------------------------------------------------------------
@@ -148,6 +154,7 @@ create index manual_marks_user_tarih_idx on checkpaper.manual_marks (user_id, ta
 -- (Tablo düzeyinde SELECT kalırsa devices.anahtar_hash'in sütun kısıtı anlamsızlaşır.)
 revoke all on all tables in schema checkpaper from public, anon, authenticated;
 revoke all on all sequences in schema checkpaper from public, anon, authenticated;
+revoke execute on all functions in schema checkpaper from public, anon, authenticated;
 
 -- service_role (Edge Functions) her şeye erişir; RLS'i zaten atlar.
 grant all on all tables in schema checkpaper to service_role;

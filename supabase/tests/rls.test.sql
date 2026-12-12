@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(25);
+select plan(29);
 
 -- ----------------------------------------------------------------------------
 --  Hazırlık (postgres rolüyle, RLS dışında): A ve B kullanıcıları, her tabloda birer satır
@@ -138,5 +138,28 @@ select throws_ok($$select * from checkpaper.goals$$, '42501', null, 'anon: goals
 select throws_ok($$select id from checkpaper.devices$$, '42501', null, 'anon: devices okunamaz');
 
 reset role;
+
+-- ----------------------------------------------------------------------------
+--  Fonksiyon izinleri: şemadaki hiçbir fonksiyon istemci rollerine açık değil
+-- ----------------------------------------------------------------------------
+select is_empty(
+  $$select p.oid::regprocedure::text
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'checkpaper'
+       and (has_function_privilege('public', p.oid, 'EXECUTE')
+            or has_function_privilege('anon', p.oid, 'EXECUTE')
+            or has_function_privilege('authenticated', p.oid, 'EXECUTE'))$$,
+  'fonksiyonlar: public, anon ve authenticated hiçbir checkpaper fonksiyonunu çalıştıramaz');
+
+-- Varsayılan yetkiler: sonradan eklenen fonksiyon da kapalı doğar (işlem sonunda geri alınır)
+create function checkpaper.test_yeni_fonksiyon() returns integer language sql as 'select 1';
+
+select ok(not has_function_privilege('authenticated', 'checkpaper.test_yeni_fonksiyon()', 'EXECUTE'),
+  'fonksiyonlar: yeni fonksiyonu authenticated çalıştıramaz');
+select ok(not has_function_privilege('anon', 'checkpaper.test_yeni_fonksiyon()', 'EXECUTE'),
+  'fonksiyonlar: yeni fonksiyonu anon çalıştıramaz');
+select ok(has_function_privilege('service_role', 'checkpaper.test_yeni_fonksiyon()', 'EXECUTE'),
+  'fonksiyonlar: yeni fonksiyonu service_role çalıştırabilir');
+
 select * from finish();
 rollback;
