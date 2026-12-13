@@ -298,6 +298,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      android_metrik_yaz: {
+        Args: {
+          p_anahtar: string
+          p_satirlar: Json
+        }
+        Returns: number
+      }
+      android_oturum_yaz: {
+        Args: {
+          p_anahtar: string
+          p_oturumlar: Json
+        }
+        Returns: number
+      }
       cekici_tetikle: {
         Args: never
         Returns: number

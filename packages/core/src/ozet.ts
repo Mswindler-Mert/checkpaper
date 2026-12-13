@@ -1,3 +1,4 @@
+import { acilisSayilari } from './acilis.ts'
 import { siradakiAntrenman, type SiradakiAntrenman } from './antrenman.ts'
 import {
   cozumDegerlendir,
@@ -10,9 +11,10 @@ import { bugun, gunAraligi, haftaBaslangici, type GunAnahtari } from './gun.ts'
 import { gunHalkasi, type HamHalka } from './halka.ts'
 import { haftalikGecerliSurum, haftaZinciriHesapla, type HaftaZinciriSonucu } from './hafta.ts'
 import { kilometreTasi, type KilometreUnvani } from './kilometre.ts'
-import { metrikBirimEtiketi } from './metrikler.ts'
+import { metrikBirimEtiketi, oturumMetrikKurali } from './metrikler.ts'
 import { gecerliSurum, hedefAktifMi, ilkGecerliBaslangic } from './surum.ts'
 import type { Girdi, Halka, Hedef, Periyot, Sonuc, Yon } from './tipler.ts'
+import { androidPaketAdi } from './uygulamalar.ts'
 import { zincirHesapla } from './zincir.ts'
 
 export interface Kart {
@@ -34,6 +36,11 @@ export interface Kart {
   manuel: boolean
   bugunManuel: boolean
   not: string
+  /**
+   * Yalnızca günlük, tek uygulamalı oturum metriklerinde (ör. Instagram) ve o uygulamanın Android
+   * oturumları varsa dolu: o mantıksal günün açılış sayısı.
+   */
+  acilisSayisi?: number | undefined
 }
 
 export interface DurumOzeti {
@@ -56,6 +63,33 @@ export interface DurumOzeti {
   haftaZinciri: HaftaZinciriSonucu
   /** Son bilinen antrenman türünden türetilen Push/Pull/Bacak sırası; bilinen antrenman yoksa `null`. */
   siradakiAntrenman: SiradakiAntrenman | null
+}
+
+// Dizin başına, paket adına göre gün -> açılış sayısı. Geçmiş ekranı her gün için kart hesapladığından
+// oturumlar her seferinde yeniden taranmaz.
+const ACILIS_ONBELLEGI = new WeakMap<GirdiDizini, Map<string, Map<GunAnahtari, number>>>()
+
+function kartAcilisSayisi(
+  metrik: string,
+  gun: GunAnahtari,
+  dizin: GirdiDizini,
+): number | undefined {
+  const paket = androidPaketAdi(oturumMetrikKurali(metrik)?.kanonikUygulama)
+  if (paket === null) return undefined
+
+  let paketler = ACILIS_ONBELLEGI.get(dizin)
+  if (!paketler) {
+    paketler = new Map()
+    ACILIS_ONBELLEGI.set(dizin, paketler)
+  }
+  let gunler = paketler.get(paket)
+  if (!gunler) {
+    gunler = acilisSayilari(dizin.girdi.oturumlar ?? [], paket, dizin.girdi.ayarlar)
+    paketler.set(paket, gunler)
+  }
+  // Uygulamanın hiç Android oturumu yoksa (yalnızca Heatmap kullanan) "0 açılış" göstermek yanıltıcı olur.
+  if (gunler.size === 0) return undefined
+  return gunler.get(gun) ?? 0
 }
 
 function hedefSirala(a: Hedef, b: Hedef): number {
@@ -87,6 +121,7 @@ export function gunlukKartlariHesapla(
     const cozum = gunDegerCozumu(hedef, gun, dizin)
     const sonuc = cozumDegerlendir(hedef.yon, surum, cozum)
     const kesin = gun < bugunGunu || hedef.yon !== 'en_cok'
+    const acilis = kartAcilisSayisi(hedef.metrik, gun, dizin)
 
     kartlar.push({
       hedefId: hedef.id,
@@ -107,6 +142,7 @@ export function gunlukKartlariHesapla(
       manuel: cozum.manuel,
       bugunManuel: cozum.manuel,
       not: cozum.not,
+      ...(acilis !== undefined ? { acilisSayisi: acilis } : {}),
     })
   }
   return kartlar

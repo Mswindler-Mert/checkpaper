@@ -4,7 +4,7 @@ Günlük ve haftalık hedeflerini masaüstü arkaplanında gösteren, verileri k
 kendiliğinden tikleyen (üstünü çizen) bir sistem. Arkaplan [Lively Wallpaper](https://www.rocksdanister.com/lively/)
 ile çalışır, hedefler telefondan da açılan bir web panelinden yönetilir; bütün cihazlar aynı veriyi görür.
 
-> **Durum:** M3 (M1 paneli ve Lively arkaplanına ek olarak Chess.com / Hevy `cekici` Edge Function'ı ve "sıradaki antrenman" veri katmanı).
+> **Durum:** M5a (M1-M4 panel ve arkaplan, Chess.com / Hevy `cekici` ve Android yardımcının ilk sürümü: uygulama oturumları ve açılış sayısı; Health Connect ve bildirimler M5b).
 
 <!-- Ekran görüntüsü: M4 sonrası eklenecek -->
 
@@ -14,7 +14,7 @@ ile çalışır, hedefler telefondan da açılan bir web panelinden yönetilir; 
 - Zincir ve kalkan: tam ve bronz halkalar, 7 kesintisiz tam günde kazanılan ve boş günleri otomatik kapatan gümüş kalkan (en çok 2 hak), kilometre taşları, ayrı haftalık zincir.
 - Salt okunur Lively arkaplanı: tek dosyalık yerel paket, cihaz anahtarıyla okuma, çevrimdışı önbellek ve gün dönümünde otomatik yeniden hesaplama.
 - Veri kaynakları: ders ve satranç süresi ([Heatmap](https://github.com/Mswindler-Mert/Heatmap) oturumları), Chess.com oyun sayısı (`satranc_oyun`, herkese açık API), antrenman (manuel tik veya Hevy Pro API, "sıradaki antrenman" Push → Pull → Bacak).
-- Planlanan (M5): adım ve uyku (Health Connect), sosyal medya süresi (Android + Heatmap, aralık birleşimiyle çift sayma yok).
+- Android yardımcı (M5a): Instagram, X, TikTok ve YouTube için uygulama oturumları ve açılış sayısı (UsageStats), Heatmap oturumlarıyla aralık birleşimi (çift sayma yok). Planlanan (M5b): adım ve uyku (Health Connect), limit bildirimi.
 
 ## Mimari
 
@@ -28,12 +28,13 @@ ile çalışır, hedefler telefondan da açılan bir web panelinden yönetilir; 
  Web panel (Cloudflare Pages)   Arkaplan (Lively paketi)
 ```
 
-| Klasör           | İçerik                                                                 |
-| ---------------- | ---------------------------------------------------------------------- |
-| `packages/core`  | Bağımlılıksız hesaplama çekirdeği (tarayıcı, Node ve Deno'da aynı kod) |
-| `apps/panel`     | React + Vite + Tailwind + TanStack Query web paneli (`base: '/'`)      |
-| `apps/wallpaper` | Lively için tek dosyalık arkaplan sayfası (`vite-plugin-singlefile`)   |
-| `supabase/`      | Migration'lar, pgTAP testleri, Edge Functions (`arkaplan`, `cekici`)   |
+| Klasör           | İçerik                                                                        |
+| ---------------- | ----------------------------------------------------------------------------- |
+| `packages/core`  | Bağımlılıksız hesaplama çekirdeği (tarayıcı, Node ve Deno'da aynı kod)        |
+| `apps/panel`     | React + Vite + Tailwind + TanStack Query web paneli (`base: '/'`)             |
+| `apps/wallpaper` | Lively için tek dosyalık arkaplan sayfası (`vite-plugin-singlefile`)          |
+| `supabase/`      | Migration'lar, pgTAP testleri, Edge Functions (`arkaplan`, `cekici`, `cihaz`) |
+| `android/`       | Kotlin Android yardımcı (UsageStats oturumları, WorkManager eşitleme)         |
 
 ## Gizlilik
 
@@ -41,6 +42,7 @@ ile çalışır, hedefler telefondan da açılan bir web panelinden yönetilir; 
   başlangıç-bitiş zamanı ve günlük toplamlar.
 - Pencere başlıkları, tam URL'ler ve sayfa içerikleri **asla** gönderilmez.
 - Her tablo satır düzeyinde güvenlikle (RLS) korunur: herkes yalnızca kendi verisini görür.
+- Android yardımcı yalnızca izin listesindeki dört uygulamanın (Instagram, X, TikTok, YouTube) ön plan zamanlarını okur; başka uygulama, içerik veya pencere bilgisi okunmaz. Cihaz anahtarı Android Keystore ile şifreli saklanır.
 - Lively cihaz anahtarı yalnızca istek başlığında (`x-checkpaper-anahtar`) gönderilir; URL'ye, loglara veya çevrimdışı önbelleğe yazılmaz.
 
 ## Kendi Checkpaper'ını kur
@@ -100,13 +102,20 @@ Her kullanıcı kendi ücretsiz Supabase projesini ve Cloudflare Pages dağıtı
 - Panelde **Cihazlar** sekmesinden `Lively arkaplan` türünde bir cihaz oluştur ve tek sefer gösterilen anahtarı kopyala.
 - Lively'de arkaplana sağ tık → **Customise** → **Cihaz anahtarı** alanına yapıştır. Kendi Supabase projeni kullanıyorsan **Sunucu adresi** alanına `https://<proje-ref>.supabase.co` adresini gir.
 
+11. **Android yardımcı (telefon ve tablet, M5a):**
+    1. `cihaz` fonksiyonunu dağıt (migration'dan sonra): `npx supabase functions deploy cihaz --no-verify-jwt`.
+    2. Panelde **Cihazlar** sekmesinden her cihaz için `Android yardımcı` türünde ayrı bir cihaz oluştur ve anahtarı kopyala.
+    3. GitHub **Actions → Android** çalıştırmasının `checkpaper-android-debug-apk` çıktısını indirip kur
+       (bkz. [android/README.md](android/README.md): imza için keystore secret'ları).
+    4. Uygulamada Supabase proje adresini ve anahtarı yapıştır, **Kullanım erişimini** aç, Samsung pil kısıtlamasını kapat.
+
 ## Geliştirme
 
 ```powershell
 npm ci
 npm run dev:panel        # http://localhost:5173/
 npm run dev:wallpaper
-npm test                 # Vitest (core, panel, arkaplan handler)
+npm test                 # Vitest (core, panel, arkaplan ve cihaz handler)
 npm run lint
 npm run typecheck
 npm run format:check
@@ -115,6 +124,8 @@ npm run build
 
 RLS ve veritabanı testleri (`supabase/tests`) Docker gerektirir ve CI'da çalışır; Docker varsa yerelde:
 `npx supabase db start` ve `npm run db:test`.
+
+Android testleri ve APK derlemesi yerelde Android SDK gerektirmez, GitHub Actions'ta (`android.yml`) çalışır.
 
 ## Lisans
 

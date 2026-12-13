@@ -58,6 +58,9 @@ export function HedefKarti({
               manuel
             </span>
           )}
+          {kart.acilisSayisi !== undefined && (
+            <span className="text-xs text-zinc-500">{kart.acilisSayisi} açılış</span>
+          )}
         </div>
         <span className="flex items-center gap-1.5">
           {tempo && tempoStili && !ustuCizili && (

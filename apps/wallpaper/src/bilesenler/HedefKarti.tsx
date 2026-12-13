@@ -46,13 +46,18 @@ export function HedefKarti({
         className={`absolute top-2 bottom-2 left-0 w-[0.22rem] rounded-r-full ${stil.serit}`}
       />
       <div className="flex items-baseline justify-between gap-3">
-        <span
-          data-cizili={ustuCizili}
-          className={`ustu-cizili truncate text-[1.05rem] font-medium ${
-            ustuCizili ? 'text-zinc-500' : 'text-zinc-100'
-          }`}
-        >
-          {kart.baslik}
+        <span className="flex min-w-0 items-baseline gap-2">
+          <span
+            data-cizili={ustuCizili}
+            className={`ustu-cizili truncate text-[1.05rem] font-medium ${
+              ustuCizili ? 'text-zinc-500' : 'text-zinc-100'
+            }`}
+          >
+            {kart.baslik}
+          </span>
+          {kart.acilisSayisi !== undefined && (
+            <span className="shrink-0 text-[0.7rem] text-zinc-500">{kart.acilisSayisi} açılış</span>
+          )}
         </span>
         <span className="shrink-0 font-mono text-[0.85rem] text-zinc-300">
           {kartDegeriBicimlendir(kart)} / {karsilastirma} {sayi(kart.tamEsik)} {kart.birim}

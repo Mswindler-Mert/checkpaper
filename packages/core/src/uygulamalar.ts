@@ -46,6 +46,19 @@ const KANONIK_ESLEME: Readonly<Record<IzinliUygulama, string>> = Object.freeze({
   'youtube.com': 'youtube.com',
 })
 
+/**
+ * Kanonik uygulama adının Android paket adı (ör. `instagram.com` -> `com.instagram.android`);
+ * Android karşılığı olmayan uygulamalar için `null`.
+ */
+export function androidPaketAdi(kanonik: string | null | undefined): string | null {
+  if (kanonik === null || kanonik === undefined) return null
+  const temiz = kanonik.trim().toLowerCase()
+  for (const uygulama of IZINLI_UYGULAMALAR) {
+    if (uygulama.startsWith('com.') && KANONIK_ESLEME[uygulama] === temiz) return uygulama
+  }
+  return null
+}
+
 /** Verilen uygulama adının `checkpaper.izinli_uygulamalar` listesinde olup olmadığını döndürür. */
 export function izinliUygulamaMi(uygulama: string): uygulama is IzinliUygulama {
   return IZINLI_KUME.has(uygulama)

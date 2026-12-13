@@ -1,0 +1,94 @@
+name: Android
+
+# Android yardimci (android/): birim testleri + lint + debug APK. Yerelde Android SDK gerekmez; derleme burada yapilir.
+# APK, calistirmanin "Artifacts" bolumunden indirilir. Supabase secret'i kullanilmaz.
+#
+# Imza: ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS ve ANDROID_KEY_PASSWORD
+# secret'larinin dordu de tanimliysa kendi keystore'unla imzalanir (guncellemeler birbirinin ustune kurulur);
+# degilse (ve fork PR'larinda) standart debug imzasina duser, is kirilmaz.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'packages/core/src/uygulamalar.ts'
+      - '.github/workflows/android.yml'
+  pull_request:
+    paths:
+      - 'android/**'
+      - 'packages/core/src/uygulamalar.ts'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          # Gradle wrapper dosyalari repoda yok (ikili jar uretilemedi); surum burada sabitlenir.
+          gradle-version: '8.10.2'
+
+      - name: Android SDK lisanslarini kabul et
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Keystore hazirla (yoksa debug imzasina dus)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/checkpaper.jks"
+            echo "CHECKPAPER_KEYSTORE_PATH=$RUNNER_TEMP/checkpaper.jks" >> "$GITHUB_ENV"
+            echo "::notice::Kendi keystore'unla imzalanacak."
+          else
+            echo "::notice::Keystore secret'lari tanimli degil: standart debug imzasi kullaniliyor (her calismada farkli imza; APK'lar birbirinin ustune kurulamaz)."
+          fi
+
+      - name: Birim testleri ve lint
+        working-directory: android
+        run: gradle --no-daemon --stacktrace testDebugUnitTest lintDebug
+
+      - name: Debug APK
+        working-directory: android
+        env:
+          CHECKPAPER_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          CHECKPAPER_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          CHECKPAPER_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle --no-daemon --stacktrace assembleDebug
+
+      - name: Test ve lint raporlari
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-raporlar
+          path: |
+            android/app/build/reports/
+            android/app/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checkpaper-android-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30

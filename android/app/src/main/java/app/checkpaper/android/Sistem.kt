@@ -1,0 +1,124 @@
+package app.checkpaper.android
+
+import android.Manifest
+import android.app.AppOpsManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.PowerManager
+import android.os.Process
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.PeriodicWorkRequest
+import androidx.work.WorkManager
+import androidx.work.Worker
+import androidx.work.WorkerParameters
+import java.util.concurrent.TimeUnit
+
+/** Kullanım erişimi (UsageStats) izni durumu. İzin yalnızca Ayarlar'dan açılabilir. */
+object KullanimIzni {
+    // AppOpsManager.OPSTR_GET_USAGE_STATS sabitinin değeri; API 28'de genel sabit olmadığından düz metin.
+    private const val ISLEM_KULLANIM_ISTATISTIGI = "android:get_usage_stats"
+
+    @Suppress("DEPRECATION")
+    fun verilmisMi(context: Context): Boolean {
+        val islemler = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
+        val mod = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            islemler.unsafeCheckOpNoThrow(
+                ISLEM_KULLANIM_ISTATISTIGI,
+                Process.myUid(),
+                context.packageName,
+            )
+        } else {
+            islemler.checkOpNoThrow(
+                ISLEM_KULLANIM_ISTATISTIGI,
+                Process.myUid(),
+                context.packageName,
+            )
+        }
+        if (mod == AppOpsManager.MODE_DEFAULT) {
+            return context.checkCallingOrSelfPermission(Manifest.permission.PACKAGE_USAGE_STATS) ==
+                PackageManager.PERMISSION_GRANTED
+        }
+        return mod == AppOpsManager.MODE_ALLOWED
+    }
+}
+
+/** Pil optimizasyonu muafiyeti: durum okunur, ayar ekranı sistem kısayoluyla açılır. */
+object PilKisitlamasi {
+    fun kisitsizMi(context: Context): Boolean {
+        val guc = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+        return guc.isIgnoringBatteryOptimizations(context.packageName)
+    }
+}
+
+/** `HttpURLConnection` ile sade POST (ek HTTP kütüphanesi yok). */
+class HttpEsitlemeIstemcisi : EsitlemeIstemcisi {
+    @Throws(IOException::class)
+    override fun gonder(adres: String, anahtar: String, govde: String): SunucuYaniti {
+        val baglanti = URL(adres).openConnection() as HttpURLConnection
+        try {
+            baglanti.requestMethod = "POST"
+            baglanti.connectTimeout = 15_000
+            baglanti.readTimeout = 20_000
+            baglanti.instanceFollowRedirects = false
+            baglanti.doOutput = true
+            baglanti.setRequestProperty("content-type", "application/json; charset=utf-8")
+            baglanti.setRequestProperty("x-checkpaper-anahtar", anahtar)
+            baglanti.outputStream.use { it.write(govde.toByteArray(Charsets.UTF_8)) }
+
+            val kod = baglanti.responseCode
+            val akis = if (kod in 200..299) baglanti.inputStream else baglanti.errorStream
+            val metin = akis?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            return SunucuYaniti(kod, metin.take(2_000))
+        } finally {
+            baglanti.disconnect()
+        }
+    }
+}
+
+/** WorkManager zamanlaması ve ortak "şimdi eşitle" girişi. */
+object EsitlemeYonetici {
+    private const val IS_ADI = "checkpaper_periyodik_esitleme"
+
+    /** 15 dakikada bir (WorkManager'ın alt sınırı), ağ varken. Zaten planlıysa dokunmaz (KEEP). */
+    fun planla(context: Context) {
+        val kisit = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+        val istek = PeriodicWorkRequest.Builder(EsitlemeIsi::class.java, 15, TimeUnit.MINUTES)
+            .setConstraints(kisit)
+            .build()
+        WorkManager.getInstance(context.applicationContext)
+            .enqueueUniquePeriodicWork(IS_ADI, ExistingPeriodicWorkPolicy.KEEP, istek)
+    }
+
+    fun planiKaldir(context: Context) {
+        WorkManager.getInstance(context.applicationContext).cancelUniqueWork(IS_ADI)
+    }
+
+    /** Eşleşmemişse `null`. Ağ çağrısı yapar: ana iş parçacığında çağrılmamalı. */
+    fun calistir(context: Context): EsitlemeSonucu? {
+        val depo = Depo(context)
+        val adres = depo.sunucuAdresi
+        val anahtar = depo.anahtar
+        if (adres == null || anahtar == null) return null
+        val esitleyici = Esitleyici(
+            kaynak = UsageOlayKaynagi(context),
+            istemci = HttpEsitlemeIstemcisi(),
+            depo = depo,
+            izinVarMi = { KullanimIzni.verilmisMi(context) },
+        )
+        return esitleyici.esitle(adres, anahtar, System.currentTimeMillis())
+    }
+}
+
+class EsitlemeIsi(context: Context, parametreler: WorkerParameters) : Worker(context, parametreler) {
+    override fun doWork(): Result {
+        // Sonuç Depo'ya yazılır (ana ekran okur). Periyodik iş her durumda 15 dk sonra yeniden çalışır.
+        EsitlemeYonetici.calistir(applicationContext)
+        return Result.success()
+    }
+}

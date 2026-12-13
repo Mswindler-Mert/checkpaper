@@ -146,8 +146,8 @@ select lives_ok(
 
 select is(
   (select kapsam from checkpaper.devices where id = current_setting('test.android_id')::uuid),
-  array['oturum_yazma', 'metrik_yazma']::text[],
-  'cihaz_olustur: android cihazi yazma kapsamlarini alir');
+  array['okuma', 'oturum_yazma', 'metrik_yazma']::text[],
+  'cihaz_olustur: android cihazi okuma ve yazma kapsamlarini alir (okuma M5a ile eklendi)');
 
 select lives_ok(
   $$select set_config('test.heatmap_id', c.cihaz_id::text, true),
@@ -210,10 +210,11 @@ select ok(
       and checkpaper.cihaz_okuma_verisi(current_setting('test.lively_anahtar'))::text not like '%user_id%'),
   'cihaz_okuma_verisi: baska kullanicinin verisini ve user_id alanini sizdirmaz');
 
+-- M5a: android anahtari okuma kapsamini da tasir (M5b hedef okumasi); kapsamsiz cihaz testi m5.test.sql'dedir.
 select is(
-  checkpaper.cihaz_okuma_verisi(current_setting('test.android_anahtar')),
-  null::jsonb,
-  'cihaz_okuma_verisi: okuma kapsami olmayan android anahtari null dondurur');
+  checkpaper.cihaz_okuma_verisi(current_setting('test.android_anahtar')) is not null,
+  true,
+  'cihaz_okuma_verisi: okuma kapsamli android anahtari okuyabilir (M5a)');
 
 -- Cihaz iptal edildikten sonra okuma reddedilir ve bozuk/yanlis anahtarlar null doner
 reset role;

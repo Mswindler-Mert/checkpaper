@@ -9,7 +9,7 @@ import { cihazlariGetir, SORGU_ANAHTARLARI } from '../db/sorgular.ts'
 
 const TUR_ETIKETLERI: Record<CihazTuru, string> = {
   lively: 'Lively arkaplan (salt okunur)',
-  android: 'Android yardımcı (M5)',
+  android: 'Android yardımcı (telefon / tablet)',
   heatmap: 'Heatmap (anahtarsız, kullanıcı oturumuyla yazar)',
 }
 
@@ -79,8 +79,10 @@ export function CihazlarSayfasi() {
       <div>
         <h2 className="text-lg font-semibold text-zinc-100">Cihazlar</h2>
         <p className="text-sm text-zinc-400">
-          Lively arkaplanı ve ileride Android yardımcı için cihaz anahtarı üretirsin. Anahtar
-          yalnızca oluşturulurken bir kez gösterilir.
+          Lively arkaplanı ve Android yardımcı için cihaz anahtarı üretirsin. Anahtar yalnızca
+          oluşturulurken bir kez gösterilir. Android yardımcıda bu anahtarı ve Supabase proje
+          adresini (örn. https://abc.supabase.co) Checkpaper uygulamasının eşleştirme alanına
+          yapıştır; telefon ve tablet için ayrı cihaz oluştur.
         </p>
       </div>
 

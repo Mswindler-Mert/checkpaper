@@ -18,6 +18,15 @@ supabase/.branches
 # Lively paket ciktilari
 *.zip
 
+# Android (Gradle ciktilari ve imza anahtarlari; keystore asla repoya girmez)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/captures/
+*.jks
+*.keystore
+
 # Editor
 .vscode/*
 !.vscode/extensions.json

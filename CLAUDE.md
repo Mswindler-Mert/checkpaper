@@ -199,8 +199,12 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
   Aralık birleşimi + testler.
 - **M3 — Hevy ve Chess.com:** (Hevy Pro alınırsa) Edge Functions + pg_cron ile 15 dakikada bir çekme.
 - **M4 — Görsellik (tamamlandı):** yıllık ızgara, "yolunda mısın", animasyonlar, kutlama efekti, sıradaki antrenman gösterimi.
-- **M5 — Android yardımcı:** UsageStatsManager ile oturumlar, Health Connect aggregate ile adım/uyku, gönderim,
-  açılış sayısı, gece kuralı, %80 bildirimi.
+- **M5 — Android yardımcı**, iki alt faz:
+  - **M5a (yapıldı):** `cihaz` Edge Function + `android_oturum_yaz` / `android_metrik_yaz` RPC'leri, `android/`
+    Kotlin iskeleti, cihaz anahtarı eşleştirme, UsageStats oturumları, açılış sayısı (`core/acilis.ts`), WorkManager
+    arka plan eşitleme, `android.yml` CI (test + lint + APK).
+  - **M5b:** Health Connect aggregate ile adım/uyku (`android_metrik_yaz` hazır), "Sağlık verisi gönder" ayarı,
+    %80 limit bildirimi, gece kuralı doğrulaması (hesap zaten `core`'da, ek veri gerekmez).
 - **M6 — Cila:** haftalık özet kartı (Instagram story boyutu), telefon widget'ı.
 
 ## 9. Fikir listesi (şimdilik yapılmayacak)
@@ -256,6 +260,21 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
 - Sıradaki antrenman: `core` `siradakiAntrenman` Push → Pull → Bacak → Push döngüsünü son bilinen türden türetir (Hevy tür
   metrikleri ve `antrenman_sayisi` hedefinin manuel işaret notu; o gün manuel işaret Hevy'yi geçersiz kılar; son 42 gün).
   `durumOzeti().siradakiAntrenman` olarak gelir; arkaplan ve panel antrenman kartında M4'te gösterildi.
+- M5a Android gönderimi: tek uç `supabase/functions/cihaz` (`verify_jwt = false`, `x-checkpaper-anahtar`, POST, en çok 200 oturum +
+  100 metrik satırı, 64 KiB). Doğrulama + yazma tek SQL fonksiyonunda (`checkpaper.android_oturum_yaz` / `android_metrik_yaz`, yalnızca
+  `service_role`); anahtar geçersiz/iptal/kapsamsızsa `null` (401). Başarıda `devices.son_gorulme` güncellenir. Android anahtarı
+  kapsamları: `okuma` (M5b hedef okuma), `oturum_yazma`, `metrik_yazma`. Oturum kimliği `sha256("paket|başlangıç ms")` (upsert),
+  izin listesinde olmayan uygulama adı `null` yazılır. Adım/uyku (`health_connect`, yalnızca `adim` ve `uyku_dk`) aynı gün için
+  `greatest(eski, yeni)` ile yazılır; "Sağlık verisi gönder" ayarı her cihazda varsayılan kapalı (telefonda elle açılır).
+- Android oturum kuralları: ön plan olaylarından oturum; aynı uygulamanın ≤5 sn aralıklı oturumları birleşir (etkinlik geçişi
+  "yeni açılış" sayılmaz), <1 sn atılır, tek oturum en çok 6 saat. YouTube `diger` kategorisiyle gider (yalnızca `youtube_dk`,
+  sosyal toplamı şişirmez); Instagram, X, TikTok `sosyal`. Açılış sayısı = o uygulamanın Android paket adıyla gelen oturum sayısı
+  (başlangıcının mantıksal günü); yalnızca Android oturumu olan kullanıcıda gösterilir. İlk eşitleme son 36 saati, sonrakiler son
+  başarılı eşitlemeden 2 saat öncesini tarar (en çok 3 gün). Android `minSdk 28`, `targetSdk 35`; arka plan WorkManager 15 dk +
+  `BOOT_COMPLETED` + uygulama açılışı + elle eşitleme (kalıcı bildirimli servis yok). Anahtar Android Keystore (AES-GCM) ile saklanır.
+- Android CI/imza: yerelde SDK gerekmez; `android.yml` birim test + lint + debug APK artifact üretir. Keystore secret'ları
+  (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) tanımlı değilse standart debug
+  imzasına düşer. Gradle wrapper repoda yok (sürüm workflow'da sabit).
 - Lively sunucu adresi: self-host uyumu için `LivelyProperties.json`'da `sunucuAdresi` alanı bulunur (boşsa build'deki `VITE_SUPABASE_URL` kullanılır).
 - Panel mimarisi ve saat pencereleri: sunucu durumu için TanStack Query + bağımlılıksız hash router; saat ayarları mantıksal güne göre yorumlanır (`24:00` kabul edilir, `gece_baslangici >= 12:00`, `uyanik_baslangic <> uyanik_bitis`).
 - Başlangıç hedefleri (veritabanına pasif yazılmaz, panelde seçilebilir şablon olarak sunulur):

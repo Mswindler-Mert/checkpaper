@@ -41,9 +41,12 @@ export {
   type Yon,
 } from './tipler.ts'
 
+export { acilisSayilari, acilisSayisi } from './acilis.ts'
+
 export {
   IZINLI_UYGULAMALAR,
   UYGULAMA_AD_DESENI,
+  androidPaketAdi,
   izinliUygulamaMi,
   kanonikUygulama,
   type IzinliUygulama,

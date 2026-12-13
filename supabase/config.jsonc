@@ -454,7 +454,10 @@
     "arkaplan": { "verify_jwt": false },
     // Zamanlanmis cekici (Chess.com / Hevy). pg_cron'dan gelir; yetki JWT'de degil, CEKICI_CRON_SECRET
     // ile dogrulanan x-checkpaper-cron basligindadir.
-    "cekici": { "verify_jwt": false }
+    "cekici": { "verify_jwt": false },
+    // Android yardimcinin oturum/metrik gonderim ucu. Yetki JWT'de degil, cihaz anahtarindadir
+    // (x-checkpaper-anahtar).
+    "cihaz": { "verify_jwt": false }
   },
 
   "edge_runtime": {
