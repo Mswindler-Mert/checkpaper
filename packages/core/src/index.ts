@@ -17,6 +17,7 @@ export {
   haftaSonu,
   isoHaftaGunu,
   sonrakiGunSiniri,
+  yerelDakika,
   type GunAnahtari,
 } from './gun.ts'
 
@@ -121,14 +122,17 @@ export {
 export { durumOzeti, gunlukKartlariHesapla, type DurumOzeti, type Kart } from './ozet.ts'
 
 export {
+  ANTRENMAN_ETIKETLERI,
   ANTRENMAN_GERI_BAKIS_GUN,
   ANTRENMAN_TURLERI,
   ANTRENMAN_TUR_METRIKLERI,
   antrenmanTuruCoz,
   siradakiAntrenman,
+  siradakiAntrenmanMetni,
   sonrakiAntrenmanTuru,
   type AntrenmanTuru,
   type SiradakiAntrenman,
+  type SiradakiAntrenmanMetni,
 } from './antrenman.ts'
 
 export {
@@ -150,3 +154,32 @@ export {
   type SenkronPenceresi,
   type SenkronSatiri,
 } from './kaynaklar.ts'
+
+export {
+  EN_COK_UYARI_ORANI,
+  TEMPO_TOLERANS,
+  TEMPO_YETISME_CARPANI,
+  gunIlerlemesi,
+  tempoEtiketi,
+  tempoHesapla,
+  type TempoDurumu,
+  type TempoKarti,
+  type TempoSonucu,
+} from './tempo.ts'
+
+export {
+  IZGARA_HAFTA_SAYISI,
+  yillikIzgara,
+  type IzgaraAyEtiketi,
+  type IzgaraDurumu,
+  type IzgaraGunu,
+  type YillikIzgara,
+} from './izgara.ts'
+
+export {
+  kartTamamlandiMi,
+  tamamlanmaAnligi,
+  tamamlanmaFarki,
+  type TamamlanmaAnligi,
+  type TamamlanmaFarki,
+} from './kutlama.ts'

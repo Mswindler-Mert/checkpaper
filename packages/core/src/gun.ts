@@ -96,6 +96,14 @@ function yerelParcalar(zaman: Date, saatDilimi: string): YerelParcalar {
   return { yil: year, ay: month, gun: day, dakika: hour * 60 + minute }
 }
 
+/** Bir anın saat dilimindeki duvar saati dakikasını (`0..1439`) döndürür. */
+export function yerelDakika(zaman: Date, saatDilimi: string = VARSAYILAN_SAAT_DILIMI): number {
+  if (Number.isNaN(zaman.getTime())) {
+    throw new RangeError('Geçersiz zaman')
+  }
+  return yerelParcalar(zaman, saatDilimi).dakika
+}
+
 function ikiHane(sayi: number): string {
   return String(sayi).padStart(2, '0')
 }

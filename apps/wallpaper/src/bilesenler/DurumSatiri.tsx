@@ -35,8 +35,8 @@ export function DurumSatiri({
   const uyari = durum === 'yetkisiz' || durum === 'cevrimdisi'
 
   return (
-    <div className="flex flex-col gap-1 text-[11px]">
-      <p className={uyari ? 'text-amber-300' : 'text-zinc-500'}>{mesaj}</p>
+    <div className="flex shrink-0 flex-col gap-1 text-[0.72rem]">
+      <p className={uyari ? 'text-amber-300' : 'text-zinc-400'}>{mesaj}</p>
       {saatSapmasi && (
         <p className="text-amber-300">Cihaz saati sunucu saatinden 5 dk'dan fazla farklı.</p>
       )}

@@ -1,1 +1,151 @@
 @import 'tailwindcss';
+
+/*
+ * Lively'de sürekli açık kalacağı için yalnızca `transform` / `opacity` kullanılır: sürekli (sonsuz)
+ * animasyon, canvas, backdrop-filter ya da ağır filtre yoktur. Her animasyon bir kez oynar ve durur.
+ *
+ * Yazı ve boşluklar rem tabanlıdır; kök boyut ekrana göre ölçeklenir:
+ * 1920x1080 -> ~18,5px, 2560x1440 -> ~24,6px (orana göre aynı görünüm), alt/üst sınır 14-30px.
+ */
+:root {
+  font-size: clamp(14px, min(100vw / 104, 100vh / 58), 30px);
+  /* Windows görev çubuğu (48 px) ve boşluk için alt pay; ekran büyüdükçe artar. */
+  --alt-pay: max(4.5rem, 7vh);
+}
+
+/* İlerleme çubuğu: açılışta soldan dolar, değer değişince yumuşakça kayar. */
+.ilerleme-dolgu {
+  transform-origin: left center;
+  transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: dolum 1100ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes dolum {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Kartlar açılışta sırayla hafifçe yukarı kayarak belirir. */
+.kart-giris {
+  animation: giris 520ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--sira, 0) * 55ms);
+}
+
+@keyframes giris {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem);
+  }
+}
+
+/* Tamamlanan hedefin üstü soldan sağa çizilir (açılışta zaten tamamsa animasyon oynamaz). */
+.ustu-cizili {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.ustu-cizili::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 56%;
+  height: 0.09rem;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1) 150ms;
+}
+
+.ustu-cizili[data-cizili='true']::after {
+  transform: scaleX(1);
+}
+
+/* Kutlama: kart üzerinde zümrüt bir parlama ve dışarı saçılan küçük parçacıklar (bir kez, ~1,6 sn). */
+.kutlama-katman {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.kutlama-parlama {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(52 211 153 / 0.22);
+  animation: parlama 1300ms ease-out both;
+}
+
+@keyframes parlama {
+  0% {
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.kutlama-parca {
+  position: absolute;
+  right: 1.4rem;
+  top: 50%;
+  width: 0.38rem;
+  height: 0.38rem;
+  margin-top: -0.19rem;
+  border-radius: 9999px;
+  background: rgb(52 211 153);
+  animation: parca 1400ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.kutlama-parca:nth-child(3n + 2) {
+  background: rgb(56 189 248);
+}
+
+.kutlama-parca:nth-child(3n) {
+  background: rgb(251 191 36);
+}
+
+@keyframes parca {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.35);
+  }
+}
+
+/* Küçük "pop": tamamlanan nokta ve gün rozeti. */
+.pop {
+  animation: pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ilerleme-dolgu,
+  .ustu-cizili::after {
+    transition: none;
+    animation: none;
+  }
+
+  .kart-giris,
+  .pop {
+    animation: none;
+  }
+
+  .kutlama-katman {
+    display: none;
+  }
+}

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   antrenmanTuruCoz,
   siradakiAntrenman,
+  siradakiAntrenmanMetni,
   sonrakiAntrenmanTuru,
   ANTRENMAN_GERI_BAKIS_GUN,
 } from './antrenman.ts'
@@ -242,5 +243,35 @@ describe('siradakiAntrenman', () => {
       son: { tur: 'pull', tarih: g('2026-12-15') },
     })
     expect(ozet.haftalikKartlar[0]?.deger).toBe(2)
+  })
+})
+
+describe('siradakiAntrenmanMetni', () => {
+  const sira = (
+    tur: 'push' | 'pull' | 'bacak',
+    siradaki: 'push' | 'pull' | 'bacak',
+    tarih: string,
+  ) => ({
+    siradaki,
+    son: { tur, tarih: g(tarih) },
+  })
+
+  it('bilinen antrenman yoksa null doner', () => {
+    expect(siradakiAntrenmanMetni(null, g('2026-12-15'))).toBeNull()
+  })
+
+  it('siradaki ve son antrenmani Turkce etiketle verir', () => {
+    expect(siradakiAntrenmanMetni(sira('push', 'pull', '2026-12-14'), g('2026-12-15'))).toEqual({
+      siradaki: 'Pull',
+      ayrinti: 'Son: Push · dün',
+    })
+    expect(siradakiAntrenmanMetni(sira('pull', 'bacak', '2026-12-15'), g('2026-12-15'))).toEqual({
+      siradaki: 'Bacak',
+      ayrinti: 'Son: Pull · bugün',
+    })
+    expect(siradakiAntrenmanMetni(sira('bacak', 'push', '2026-12-10'), g('2026-12-15'))).toEqual({
+      siradaki: 'Push',
+      ayrinti: 'Son: Bacak · 5 gün önce',
+    })
   })
 })

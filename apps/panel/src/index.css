@@ -1,1 +1,21 @@
 @import 'tailwindcss';
+
+/* İlerleme çubuğu: `transform` ile çizilir; açılışta soldan dolar, değer değişince kayar. */
+.ilerleme-dolgu {
+  transform-origin: left center;
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: dolum 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes dolum {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ilerleme-dolgu {
+    transition: none;
+    animation: none;
+  }
+}

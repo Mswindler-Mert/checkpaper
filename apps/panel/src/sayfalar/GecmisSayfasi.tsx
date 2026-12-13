@@ -18,6 +18,7 @@ import { HataKutusu } from '../bilesenler/HataKutusu.tsx'
 import { HedefKarti } from '../bilesenler/HedefKarti.tsx'
 import { ManuelGiris } from '../bilesenler/ManuelGiris.tsx'
 import { Modal } from '../bilesenler/Modal.tsx'
+import { YillikIzgara } from '../bilesenler/YillikIzgara.tsx'
 import { ZincirOzeti } from '../bilesenler/ZincirOzeti.tsx'
 import { useIsaretMutasyonlari } from '../kancalar/useIsaretMutasyonlari.ts'
 
@@ -49,6 +50,7 @@ export function GecmisSayfasi({
   return (
     <section className="flex flex-col gap-5">
       <ZincirOzeti ozet={ozet} />
+      <YillikIzgara ozet={ozet} gunSec={setSecilenGun} />
       <HataKutusu hata={hata} />
 
       <div className="flex flex-col gap-2">

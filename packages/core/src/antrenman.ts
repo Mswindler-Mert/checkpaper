@@ -1,4 +1,4 @@
-import { gunEkle, type GunAnahtari } from './gun.ts'
+import { gunEkle, gunFarki, type GunAnahtari } from './gun.ts'
 import type { Girdi } from './tipler.ts'
 
 /** Antrenman döngüsü: Push → Pull → Bacak → Push... */
@@ -117,4 +117,36 @@ export function siradakiAntrenman(girdi: Girdi, bugunGunu: GunAnahtari): Siradak
     }
   }
   return null
+}
+
+export const ANTRENMAN_ETIKETLERI: Readonly<Record<AntrenmanTuru, string>> = Object.freeze({
+  push: 'Push',
+  pull: 'Pull',
+  bacak: 'Bacak',
+})
+
+export interface SiradakiAntrenmanMetni {
+  /** Sıradaki türün etiketi: "Pull". */
+  siradaki: string
+  /** Son antrenmanın kısa özeti: "Son: Push · dün". */
+  ayrinti: string
+}
+
+function gunOnceMetni(fark: number): string {
+  if (fark <= 0) return 'bugün'
+  if (fark === 1) return 'dün'
+  return `${fark} gün önce`
+}
+
+/** Kartta gösterilecek temiz metinler; bilinen antrenman yoksa `null`. */
+export function siradakiAntrenmanMetni(
+  siradaki: SiradakiAntrenman | null,
+  bugunGunu: GunAnahtari,
+): SiradakiAntrenmanMetni | null {
+  if (siradaki === null) return null
+  const fark = gunFarki(siradaki.son.tarih, bugunGunu)
+  return {
+    siradaki: ANTRENMAN_ETIKETLERI[siradaki.siradaki],
+    ayrinti: `Son: ${ANTRENMAN_ETIKETLERI[siradaki.son.tur]} · ${gunOnceMetni(fark)}`,
+  }
 }

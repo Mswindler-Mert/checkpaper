@@ -60,7 +60,9 @@ function PanelIcerigi() {
           {aktifYol === 'hedefler' && (
             <HedeflerSayfasi hedefler={girdi.hedefler} surumler={girdi.surumler} bugun={bugun} />
           )}
-          {aktifYol === 'bugun' && <BugunSayfasi ozet={ozet} />}
+          {aktifYol === 'bugun' && (
+            <BugunSayfasi ozet={ozet} ayarlar={girdi.ayarlar} simdi={simdi} />
+          )}
           {aktifYol === 'gecmis' && <GecmisSayfasi girdi={girdi} ozet={ozet} bugun={bugun} />}
           {aktifYol === 'cihazlar' && <CihazlarSayfasi />}
         </>

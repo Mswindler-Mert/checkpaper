@@ -198,7 +198,7 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
 - **M2 — Heatmap senkronu:** Heatmap'e isteğe bağlı bulut modülü; ders, satranç ve PC sosyal medya oturumları.
   Aralık birleşimi + testler.
 - **M3 — Hevy ve Chess.com:** (Hevy Pro alınırsa) Edge Functions + pg_cron ile 15 dakikada bir çekme.
-- **M4 — Görsellik:** yıllık ızgara, "yolunda mısın", animasyonlar, kutlama efekti.
+- **M4 — Görsellik (tamamlandı):** yıllık ızgara, "yolunda mısın", animasyonlar, kutlama efekti, sıradaki antrenman gösterimi.
 - **M5 — Android yardımcı:** UsageStatsManager ile oturumlar, Health Connect aggregate ile adım/uyku, gönderim,
   açılış sayısı, gece kuralı, %80 bildirimi.
 - **M6 — Cila:** haftalık özet kartı (Instagram story boyutu), telefon widget'ı.
@@ -255,7 +255,7 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
   `antrenman_sayisi` günlük antrenman sayısıdır; başlıktan (`Push` / `Pull` / `Bacak`, `Leg`, `İtiş`, `Çekiş`) tür sayaçları yazılır.
 - Sıradaki antrenman: `core` `siradakiAntrenman` Push → Pull → Bacak → Push döngüsünü son bilinen türden türetir (Hevy tür
   metrikleri ve `antrenman_sayisi` hedefinin manuel işaret notu; o gün manuel işaret Hevy'yi geçersiz kılar; son 42 gün).
-  `durumOzeti().siradakiAntrenman` olarak gelir; arkaplan/panel kartında gösterimi M4'e bırakıldı.
+  `durumOzeti().siradakiAntrenman` olarak gelir; arkaplan ve panel antrenman kartında M4'te gösterildi.
 - Lively sunucu adresi: self-host uyumu için `LivelyProperties.json`'da `sunucuAdresi` alanı bulunur (boşsa build'deki `VITE_SUPABASE_URL` kullanılır).
 - Panel mimarisi ve saat pencereleri: sunucu durumu için TanStack Query + bağımlılıksız hash router; saat ayarları mantıksal güne göre yorumlanır (`24:00` kabul edilir, `gece_baslangici >= 12:00`, `uyanik_baslangic <> uyanik_bitis`).
 - Başlangıç hedefleri (veritabanına pasif yazılmaz, panelde seçilebilir şablon olarak sunulur):
@@ -265,3 +265,5 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
   - 30 dk satranç (bronz 10 dk)
   - Sosyal medya toplamı en çok 60 dk (bronz 90 dk)
   - 23:00 sonrası sosyal medya 0 dk (bronz 10 dk)
+- Tempo ("yolunda mısın", `core/tempo.ts`): `en_az` hedefte beklenen ilerleme uyanık saatlere (haftalıkta 7 güne) doğrusal yayılır; beklenenin %10'u kadar pay yeşil sayılır, kalan sürede gereken hız planlanan hızın 2 katını aşarsa kırmızı ("yetişmez"), değilse turuncu. `en_cok` hedefte limitin %80'i turuncu, aşım kırmızı. Eşikler `tempo.ts` başındaki sabitlerdedir; haftalık hedefte hafta her zaman 7 gün sayılır (ortada açılan hedefin kısmi haftası ayrıca ayarlanmaz).
+- Görsellik ilkeleri: arkaplanda yalnızca `transform`/`opacity` ile tek seferlik CSS geçişleri kullanılır (sonsuz animasyon, canvas, `backdrop-filter` yok), `prefers-reduced-motion` desteklenir. Kutlama yalnızca aynı mantıksal günde tamamlanma geçişinde tetiklenir; açılışta ve gün dönümünde çıkmaz (`core/kutlama.ts`). Yıllık ızgara `zincir.gunDurumlari`ndan üretilir (`core/izgara.ts`, 53 hafta).
