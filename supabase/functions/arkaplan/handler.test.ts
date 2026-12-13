@@ -68,8 +68,18 @@ describe('arkaplan ucu', () => {
     expect(await bilinmeyen.text()).toBe(await bicimsiz.text())
   })
 
-  it('gecerli anahtarda 200, surum, sunucu zamani ve no-store ile ham veriyi dondurur', async () => {
-    const veri = { goals: [] }
+  it('gecerli anahtarda 200, surum, sunucu zamani ve no-store ile ham veriyi (M2 sessions dahil) dondurur', async () => {
+    const veri = {
+      goals: [],
+      sessions: [
+        {
+          kategori: 'ders',
+          uygulama: null,
+          baslangic: '2026-12-12T10:00:00Z',
+          bitis: '2026-12-12T11:00:00Z',
+        },
+      ],
+    }
     const yanit = await arkaplanIstegiIsle(
       istek(GECERLI),
       bagimliliklar((anahtar) => {

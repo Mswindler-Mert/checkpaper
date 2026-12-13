@@ -1,4 +1,11 @@
-import type { Ayarlar, GunlukMetrik, Hedef, HedefSurumu, ManuelIsaret } from '@checkpaper/core'
+import type {
+  Ayarlar,
+  GunlukMetrik,
+  Hedef,
+  HedefSurumu,
+  ManuelIsaret,
+  Oturum,
+} from '@checkpaper/core'
 
 import { supabase } from '../supabase.ts'
 import {
@@ -6,6 +13,7 @@ import {
   hedefSatiriniDonustur,
   isaretSatiriniDonustur,
   metrikSatiriniDonustur,
+  oturumSatiriniDonustur,
   surumSatiriniDonustur,
   type CihazSatiri,
   type HedefSatiri,
@@ -20,6 +28,7 @@ export const SORGU_ANAHTARLARI = {
   hedefler: ['hedefler'] as const,
   isaretler: ['isaretler'] as const,
   metrikler: ['metrikler'] as const,
+  oturumlar: (pencereBaslangicIso: string) => ['oturumlar', pencereBaslangicIso] as const,
   cihazlar: ['cihazlar'] as const,
 }
 
@@ -117,6 +126,39 @@ export async function tumMetrikleriGetir(): Promise<GunlukMetrik[]> {
     const sayfa = data ?? []
     for (const satir of sayfa) {
       sonuc.push(metrikSatiriniDonustur(satir))
+    }
+
+    if (sayfa.length < SAYFA_BOYUTU || (count !== null && sonuc.length >= count)) {
+      break
+    }
+    baslangic += SAYFA_BOYUTU
+  }
+
+  return sonuc
+}
+
+/**
+ * Verilen pencere başlangıcından sonra biten (`bitis > pencereBaslangicIso`, K6) tüm oturumları
+ * 1000 satırlık sayfalar halinde yalnızca hesap için gereken 4 sütunla çeker.
+ */
+export async function tumOturumlariGetir(pencereBaslangicIso: string): Promise<Oturum[]> {
+  const istemci = istemciAl()
+  const sonuc: Oturum[] = []
+  let baslangic = 0
+
+  for (;;) {
+    const { data, count, error } = await istemci
+      .from('sessions')
+      .select('kategori, uygulama, baslangic, bitis', { count: 'exact' })
+      .gt('bitis', pencereBaslangicIso)
+      .order('baslangic', { ascending: true })
+      .order('id', { ascending: true })
+      .range(baslangic, baslangic + SAYFA_BOYUTU - 1)
+
+    if (error) throw error
+    const sayfa = data ?? []
+    for (const satir of sayfa) {
+      sonuc.push(oturumSatiriniDonustur(satir))
     }
 
     if (sayfa.length < SAYFA_BOYUTU || (count !== null && sonuc.length >= count)) {

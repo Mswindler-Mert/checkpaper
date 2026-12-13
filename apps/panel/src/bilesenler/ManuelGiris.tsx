@@ -28,7 +28,13 @@ export function ManuelGiris({
   birim: string
 }) {
   const { kaydet, sil } = useIsaretMutasyonlari()
-  const [metin, setMetin] = useState(deger === undefined ? '' : String(deger))
+  const baslangicMetni =
+    deger === undefined
+      ? ''
+      : !manuelMi && birim === 'dk' && !Number.isInteger(deger)
+        ? String(Math.round(deger * 10) / 10)
+        : String(deger)
+  const [metin, setMetin] = useState(baslangicMetni)
   const [hata, setHata] = useState<string | null>(null)
 
   const tikMi = metrikBilgisi(metrik)?.birim === 'evet'

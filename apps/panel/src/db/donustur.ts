@@ -6,6 +6,8 @@ import {
   type Hedef,
   type HedefSurumu,
   type ManuelIsaret,
+  type Oturum,
+  type OturumKategorisi,
   type Periyot,
   type Yon,
 } from '@checkpaper/core'
@@ -18,6 +20,10 @@ export type HedefSatiri = Tablolar['goals']['Row']
 export type HedefSurumuSatiri = Tablolar['goal_versions']['Row']
 export type ManuelIsaretSatiri = Tablolar['manual_marks']['Row']
 export type GunlukMetrikSatiri = Tablolar['daily_metrics']['Row']
+export type OturumSatiri = Pick<
+  Tablolar['sessions']['Row'],
+  'kategori' | 'uygulama' | 'baslangic' | 'bitis'
+>
 export type CihazSatiri = Omit<Tablolar['devices']['Row'], 'anahtar_hash'>
 
 /** PostgreSQL `HH:MM:SS` (`24:00:00` dahil) zaman metnini `HH:MM` biçimine indirger. */
@@ -99,5 +105,26 @@ export function metrikSatiriniDonustur(satir: GunlukMetrikSatiri): GunlukMetrik 
     metrik: satir.metrik,
     kaynak: satir.kaynak,
     deger: Number(satir.deger),
+  }
+}
+
+function oturumKategorisiDogrula(deger: string): OturumKategorisi {
+  if (deger === 'ders' || deger === 'satranc' || deger === 'sosyal' || deger === 'diger') {
+    return deger
+  }
+  throw new RangeError(`Geçersiz oturum kategorisi: "${deger}"`)
+}
+
+export function oturumSatiriniDonustur(satir: OturumSatiri): Oturum {
+  const baslangicMs = Date.parse(satir.baslangic)
+  const bitisMs = Date.parse(satir.bitis)
+  if (Number.isNaN(baslangicMs) || Number.isNaN(bitisMs) || bitisMs < baslangicMs) {
+    throw new RangeError('Geçersiz oturum zaman aralığı')
+  }
+  return {
+    kategori: oturumKategorisiDogrula(satir.kategori),
+    uygulama: satir.uygulama,
+    baslangicMs,
+    bitisMs,
   }
 }

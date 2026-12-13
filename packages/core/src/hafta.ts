@@ -1,5 +1,4 @@
-import { dizinAl, haftaDegeri, type GirdiDizini } from './deger.ts'
-import { esikDegerlendir } from './degerlendirme.ts'
+import { cozumDegerlendir, dizinAl, haftaDegerCozumu, type GirdiDizini } from './deger.ts'
 import { gunEkle, haftaBaslangici, haftaSonu, type GunAnahtari } from './gun.ts'
 import type { HamHalka } from './halka.ts'
 import { gecerliSurum, hedefAktifMi, ilkGecerliBaslangic } from './surum.ts'
@@ -52,7 +51,7 @@ export function haftaHalkasi(
     const surum = haftalikGecerliSurum(hedef, surumler, haftaPazartesi, bugunGunu)
     if (surum === undefined) continue
 
-    const sonuc = esikDegerlendir(hedef.yon, surum, haftaDegeri(hedef, haftaPazartesi, dizin))
+    const sonuc = cozumDegerlendir(hedef.yon, surum, haftaDegerCozumu(hedef, haftaPazartesi, dizin))
     const ilkBaslangic = ilkGecerliBaslangic(surumler)
     const kismiIlkHafta = ilkBaslangic !== undefined && ilkBaslangic > haftaPazartesi
 

@@ -1,6 +1,14 @@
-import { gunEkle, type GunAnahtari } from './gun.ts'
-import { metrikBilgisi } from './metrikler.ts'
-import type { Girdi, GunlukMetrik, Hedef, HedefSurumu, ManuelIsaret } from './tipler.ts'
+import { esikDegerlendir, esikDegerlendirMs } from './degerlendirme.ts'
+import { gecePenceresiMs, gunEkle, type GunAnahtari } from './gun.ts'
+import { metrikBilgisi, metrikBirimEtiketi, oturumMetrikKurali } from './metrikler.ts'
+import {
+  DAKIKA_MS,
+  gunlukOturumSuresiMs,
+  oturumlariGunlereDilimle,
+  type GunlukOturumDilimi,
+  type ZamanAraligi,
+} from './oturum.ts'
+import type { Girdi, GunlukMetrik, Hedef, HedefSurumu, ManuelIsaret, Sonuc, Yon } from './tipler.ts'
 
 export interface GirdiDizini {
   readonly __dizin: true
@@ -8,6 +16,9 @@ export interface GirdiDizini {
   readonly surumlerHedefeGore: ReadonlyMap<string, readonly HedefSurumu[]>
   readonly isaretAnahtaraGore: ReadonlyMap<string, ManuelIsaret>
   readonly metriklerGunVeMetrigeGore: ReadonlyMap<string, readonly GunlukMetrik[]>
+  readonly oturumlarGuneGore: ReadonlyMap<GunAnahtari, readonly GunlukOturumDilimi[]>
+  readonly gecePencereOnbellegi: Map<GunAnahtari, ZamanAraligi>
+  readonly oturumSureOnbellegi: Map<string, number>
 }
 
 function hedefGunBirlesikAnahtar(hedefId: string, gun: GunAnahtari): string {
@@ -16,6 +27,10 @@ function hedefGunBirlesikAnahtar(hedefId: string, gun: GunAnahtari): string {
 
 function metrikGunBirlesikAnahtar(metrik: string, gun: GunAnahtari): string {
   return `${metrik}\u0000${gun}`
+}
+
+function dakikaMetrigiMi(metrik: string): boolean {
+  return metrikBirimEtiketi(metrik) === 'dk'
 }
 
 export function girdiDiziniMi(deger: Girdi | GirdiDizini): deger is GirdiDizini {
@@ -50,12 +65,17 @@ export function dizinOlustur(girdi: Girdi): GirdiDizini {
     }
   }
 
+  const oturumlarGuneGore = oturumlariGunlereDilimle(girdi.oturumlar ?? [], girdi.ayarlar)
+
   return {
     __dizin: true,
     girdi,
     surumlerHedefeGore,
     isaretAnahtaraGore,
     metriklerGunVeMetrigeGore,
+    oturumlarGuneGore,
+    gecePencereOnbellegi: new Map<GunAnahtari, ZamanAraligi>(),
+    oturumSureOnbellegi: new Map<string, number>(),
   }
 }
 
@@ -92,13 +112,46 @@ export function oncelikliMetrikDegeri(
 
 export interface GunDegerCozumu {
   deger: number | undefined
+  sureMs?: number | undefined
   manuel: boolean
   not: string
 }
 
+function dizindenOturumSuresiMs(
+  metrik: string,
+  gun: GunAnahtari,
+  dizin: GirdiDizini,
+): number | undefined {
+  const kural = oturumMetrikKurali(metrik)
+  if (!kural) return undefined
+
+  const dilimler = dizin.oturumlarGuneGore.get(gun)
+  if (!dilimler) return undefined
+
+  const anahtar = metrikGunBirlesikAnahtar(metrik, gun)
+  const onbellekte = dizin.oturumSureOnbellegi.get(anahtar)
+  if (onbellekte !== undefined) return onbellekte
+
+  let gecePenceresi: ZamanAraligi | undefined
+  if (kural.pencere === 'gece') {
+    gecePenceresi = dizin.gecePencereOnbellegi.get(gun)
+    if (!gecePenceresi) {
+      gecePenceresi = gecePenceresiMs(gun, dizin.girdi.ayarlar)
+      dizin.gecePencereOnbellegi.set(gun, gecePenceresi)
+    }
+  }
+
+  const sureMs = gunlukOturumSuresiMs(dilimler, kural, gun, dizin.girdi.ayarlar, gecePenceresi)
+  dizin.oturumSureOnbellegi.set(anahtar, sureMs)
+  return sureMs
+}
+
 /**
  * Bir hedefin tek bir gün için değerini çözer.
- * O gün için manuel işaret varsa otomatik değeri tamamen geçersiz kılar (çift sayım olmaz).
+ * 1. O gün için manuel işaret varsa otomatik değeri tamamen geçersiz kılar (çift sayım olmaz).
+ * 2. Oturum tabanlı metrikte o mantıksal güne ait herhangi bir kategoriden oturum telemetrisi varsa
+ *    aralık birleşimiyle `toplamMs` hesaplanır (eşleşen aralık yoksa `0` döner; o günde hiç oturum yoksa `undefined`, K1).
+ * 3. `daily_metrics` tablosundan kaynak önceliğine göre değer seçilir.
  */
 export function gunDegerCozumu(
   hedef: Pick<Hedef, 'id' | 'metrik'>,
@@ -106,15 +159,33 @@ export function gunDegerCozumu(
   kaynak: Girdi | GirdiDizini,
 ): GunDegerCozumu {
   const dizin = dizinAl(kaynak)
+  const dkMi = dakikaMetrigiMi(hedef.metrik)
   const manuel = dizin.isaretAnahtaraGore.get(hedefGunBirlesikAnahtar(hedef.id, gun))
   if (manuel !== undefined) {
-    return { deger: manuel.deger, manuel: true, not: manuel.not }
+    return {
+      deger: manuel.deger,
+      ...(dkMi ? { sureMs: Math.round(manuel.deger * DAKIKA_MS) } : {}),
+      manuel: true,
+      not: manuel.not,
+    }
+  }
+
+  const oturumMs = dizindenOturumSuresiMs(hedef.metrik, gun, dizin)
+  if (oturumMs !== undefined) {
+    return {
+      deger: oturumMs / DAKIKA_MS,
+      sureMs: oturumMs,
+      manuel: false,
+      not: '',
+    }
   }
 
   const adaylar =
     dizin.metriklerGunVeMetrigeGore.get(metrikGunBirlesikAnahtar(hedef.metrik, gun)) ?? []
+  const deger = oncelikliMetrikDegeri(hedef.metrik, adaylar)
   return {
-    deger: oncelikliMetrikDegeri(hedef.metrik, adaylar),
+    deger,
+    ...(deger !== undefined && dkMi ? { sureMs: Math.round(deger * DAKIKA_MS) } : {}),
     manuel: false,
     not: '',
   }
@@ -131,11 +202,13 @@ export function gunDegeri(
 
 export interface HaftaDegerCozumu {
   deger: number | undefined
+  sureMs?: number | undefined
   manuel: boolean
 }
 
 /**
  * Haftanın 7 gününün (`haftaPazartesi`..`pazar`) günlük değerlerini toplar.
+ * Dakika metriklerinde kayan nokta sürüklenmesini önlemek için tam sayı `toplamMs` üzerinden toplar (K5).
  * Her gün kendi manuel geçersiz kılmasıyla çözülür; 7 günün hiçbirinde veri yoksa `undefined` döner.
  */
 export function haftaDegerCozumu(
@@ -144,7 +217,9 @@ export function haftaDegerCozumu(
   kaynak: Girdi | GirdiDizini,
 ): HaftaDegerCozumu {
   const dizin = dizinAl(kaynak)
+  const dkMi = dakikaMetrigiMi(hedef.metrik)
   let toplam = 0
+  let toplamMs = 0
   let veriVar = false
   let manuelVar = false
 
@@ -152,7 +227,11 @@ export function haftaDegerCozumu(
     const gun = gunEkle(haftaPazartesi, i)
     const cozum = gunDegerCozumu(hedef, gun, dizin)
     if (cozum.deger !== undefined) {
-      toplam += cozum.deger
+      if (dkMi) {
+        toplamMs += cozum.sureMs ?? Math.round(cozum.deger * DAKIKA_MS)
+      } else {
+        toplam += cozum.deger
+      }
       veriVar = true
     }
     if (cozum.manuel) {
@@ -160,8 +239,20 @@ export function haftaDegerCozumu(
     }
   }
 
+  if (!veriVar) {
+    return { deger: undefined, manuel: manuelVar }
+  }
+
+  if (dkMi) {
+    return {
+      deger: toplamMs / DAKIKA_MS,
+      sureMs: toplamMs,
+      manuel: manuelVar,
+    }
+  }
+
   return {
-    deger: veriVar ? toplam : undefined,
+    deger: toplam,
     manuel: manuelVar,
   }
 }
@@ -172,4 +263,20 @@ export function haftaDegeri(
   kaynak: Girdi | GirdiDizini,
 ): number | undefined {
   return haftaDegerCozumu(hedef, haftaPazartesi, kaynak).deger
+}
+
+/**
+ * Çözülmüş bir gün veya hafta değerini değerlendirir:
+ * `sureMs` mevcutsa K5 gereği tam sayı milisaniye eşiğiyle, değilse doğrudan sayısal eşikle karşılaştırır.
+ */
+export function cozumDegerlendir(
+  yon: Yon,
+  surum: Pick<HedefSurumu, 'tamEsik' | 'bronzEsik'>,
+  cozum: { deger: number | undefined; sureMs?: number | undefined },
+): Sonuc {
+  if (cozum.deger === undefined) return 'yok'
+  if (cozum.sureMs !== undefined) {
+    return esikDegerlendirMs(yon, surum, cozum.sureMs)
+  }
+  return esikDegerlendir(yon, surum, cozum.deger)
 }

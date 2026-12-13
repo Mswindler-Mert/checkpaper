@@ -1,5 +1,10 @@
-import { dizinAl, gunDegerCozumu, haftaDegerCozumu, type GirdiDizini } from './deger.ts'
-import { esikDegerlendir } from './degerlendirme.ts'
+import {
+  cozumDegerlendir,
+  dizinAl,
+  gunDegerCozumu,
+  haftaDegerCozumu,
+  type GirdiDizini,
+} from './deger.ts'
 import { bugun, gunAraligi, haftaBaslangici, type GunAnahtari } from './gun.ts'
 import { gunHalkasi, type HamHalka } from './halka.ts'
 import { haftalikGecerliSurum, haftaZinciriHesapla, type HaftaZinciriSonucu } from './hafta.ts'
@@ -19,6 +24,7 @@ export interface Kart {
   sira: number
   arkaplandaGoster: boolean
   deger: number | undefined
+  sureMs?: number | undefined
   bugunkuKatki: number | undefined
   tamEsik: number
   bronzEsik: number | null
@@ -76,7 +82,7 @@ export function gunlukKartlariHesapla(
     if (!hedefAktifMi(hedef, surum, gun)) continue
 
     const cozum = gunDegerCozumu(hedef, gun, dizin)
-    const sonuc = esikDegerlendir(hedef.yon, surum, cozum.deger)
+    const sonuc = cozumDegerlendir(hedef.yon, surum, cozum)
     const kesin = gun < bugunGunu || hedef.yon !== 'en_cok'
 
     kartlar.push({
@@ -89,6 +95,7 @@ export function gunlukKartlariHesapla(
       sira: hedef.sira,
       arkaplandaGoster: hedef.arkaplandaGoster,
       deger: cozum.deger,
+      ...(cozum.sureMs !== undefined ? { sureMs: cozum.sureMs } : {}),
       bugunkuKatki: cozum.deger,
       tamEsik: surum.tamEsik,
       bronzEsik: surum.bronzEsik,
@@ -116,7 +123,7 @@ function haftalikKartlariHesapla(bugunGunu: GunAnahtari, dizin: GirdiDizini): Ka
 
     const haftaCozum = haftaDegerCozumu(hedef, buHafta, dizin)
     const bugunCozum = gunDegerCozumu(hedef, bugunGunu, dizin)
-    const sonuc = esikDegerlendir(hedef.yon, surum, haftaCozum.deger)
+    const sonuc = cozumDegerlendir(hedef.yon, surum, haftaCozum)
 
     kartlar.push({
       hedefId: hedef.id,
@@ -128,6 +135,7 @@ function haftalikKartlariHesapla(bugunGunu: GunAnahtari, dizin: GirdiDizini): Ka
       sira: hedef.sira,
       arkaplandaGoster: hedef.arkaplandaGoster,
       deger: haftaCozum.deger,
+      ...(haftaCozum.sureMs !== undefined ? { sureMs: haftaCozum.sureMs } : {}),
       bugunkuKatki: bugunCozum.deger,
       tamEsik: surum.tamEsik,
       bronzEsik: surum.bronzEsik,

@@ -3,6 +3,7 @@ export {
   VARSAYILAN_GUN_BASLANGICI,
   VARSAYILAN_SAAT_DILIMI,
   bugun,
+  gecePenceresiMs,
   gecerliGunMu,
   gunAnahtari,
   gunAnahtariYap,
@@ -10,6 +11,7 @@ export {
   gunBaslangiciDakika,
   gunEkle,
   gunFarki,
+  gunPenceresiMs,
   haftaAnahtari,
   haftaBaslangici,
   haftaSonu,
@@ -31,10 +33,20 @@ export {
   type HedefSurumu,
   type IsoHaftaGunu,
   type ManuelIsaret,
+  type Oturum,
+  type OturumKategorisi,
   type Periyot,
   type Sonuc,
   type Yon,
 } from './tipler.ts'
+
+export {
+  IZINLI_UYGULAMALAR,
+  UYGULAMA_AD_DESENI,
+  izinliUygulamaMi,
+  kanonikUygulama,
+  type IzinliUygulama,
+} from './uygulamalar.ts'
 
 export {
   BASLANGIC_HEDEF_SABLONLARI,
@@ -42,15 +54,30 @@ export {
   METRIK_KAYITLARI,
   metrikBilgisi,
   metrikBirimEtiketi,
+  oturumMetrikKurali,
   type BaslangicHedefSablonu,
   type MetrikBirimi,
   type MetrikTanimi,
   type OtomatikKaynakAsamasi,
+  type OturumMetrikKurali,
+  type OturumPencereTuru,
 } from './metrikler.ts'
+
+export {
+  DAKIKA_MS,
+  aralikKesisimi,
+  araliklariBirlestir,
+  birlesikSureMs,
+  gunlukOturumSuresiMs,
+  oturumlariGunlereDilimle,
+  type GunlukOturumDilimi,
+  type ZamanAraligi,
+} from './oturum.ts'
 
 export { gecerliSurum, hedefAktifMi, ilkGecerliBaslangic } from './surum.ts'
 
 export {
+  cozumDegerlendir,
   dizinAl,
   dizinOlustur,
   girdiDiziniMi,
@@ -64,7 +91,13 @@ export {
   type HaftaDegerCozumu,
 } from './deger.ts'
 
-export { esikDegerlendir, esikleriDogrula } from './degerlendirme.ts'
+export {
+  esikDegerlendir,
+  esikDegerlendirMs,
+  esikleriDogrula,
+  kartDegeriBicimlendir,
+  type KartBicimGirdisi,
+} from './degerlendirme.ts'
 
 export { gunHalkasi, type HamHalka } from './halka.ts'
 

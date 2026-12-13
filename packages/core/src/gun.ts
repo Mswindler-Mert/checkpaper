@@ -231,6 +231,97 @@ export function bugun(
 }
 
 /**
+ * Verilen takvim günündeki bir duvar saatinin (`0 <= dakika < 1440`) saat dilimine göre
+ * tam epoch milisaniyesini hesaplar. Yaz saati ileri/geri geçişlerinde duvar saati sınırını korur.
+ */
+function duvarSaatiMs(gun: GunAnahtari, dakika: number, saatDilimi: string): number {
+  const parcalar = gunParcalari(gun)
+  if (!parcalar) {
+    throw new RangeError(`Geçersiz gün anahtarı: "${gun}"`)
+  }
+  if (!Number.isInteger(dakika) || dakika < 0 || dakika >= 24 * 60) {
+    throw new RangeError(`Dakika 0..1439 aralığında tam sayı olmalı: ${dakika}`)
+  }
+
+  const hedefUtcGibi = Date.UTC(
+    parcalar.yil,
+    parcalar.ay - 1,
+    parcalar.gun,
+    Math.floor(dakika / 60),
+    dakika % 60,
+    0,
+    0,
+  )
+
+  const p1 = yerelParcalar(new Date(hedefUtcGibi), saatDilimi)
+  const sapma1 = Date.UTC(p1.yil, p1.ay - 1, p1.gun, 0, p1.dakika, 0, 0) - hedefUtcGibi
+  const aday1 = hedefUtcGibi - sapma1
+
+  const p2 = yerelParcalar(new Date(aday1), saatDilimi)
+  const sapma2 = Date.UTC(p2.yil, p2.ay - 1, p2.gun, 0, p2.dakika, 0, 0) - aday1
+  const aday2 = hedefUtcGibi - sapma2
+
+  // Standart gün ve ileri atlamada aday2 tam sınırı verir; geri atlamada kronolojik ilk geçişi seç.
+  if (aday1 !== aday2) {
+    const erken = Math.min(aday1, aday2)
+    const pErken = yerelParcalar(new Date(erken), saatDilimi)
+    if (
+      pErken.yil === parcalar.yil &&
+      pErken.ay === parcalar.ay &&
+      pErken.gun === parcalar.gun &&
+      pErken.dakika === dakika
+    ) {
+      return erken
+    }
+  }
+  return aday2
+}
+
+const GECE_SAAT_DESENI = /^([01]\d|2[0-3]):([0-5]\d)$/
+
+function geceBaslangiciDakika(geceBaslangici: string): number {
+  const eslesme = GECE_SAAT_DESENI.exec(geceBaslangici)
+  if (!eslesme) {
+    throw new RangeError(`Gece başlangıcı "HH:MM" biçiminde olmalı: "${geceBaslangici}"`)
+  }
+  const dakika = Number(eslesme[1]) * 60 + Number(eslesme[2])
+  if (dakika < EN_GEC_GUN_BASLANGICI_DK) {
+    throw new RangeError(`Gece başlangıcı en erken 12:00 olmalı: "${geceBaslangici}"`)
+  }
+  return dakika
+}
+
+/**
+ * Bir mantıksal günün `[baslangicMs, bitisMs)` tam zaman penceresini döndürür.
+ * Örneğin `2026-12-13` ve `gunBaslangici = "04:00"` için `[2026-12-13 04:00, 2026-12-14 04:00)`.
+ */
+export function gunPenceresiMs(
+  gun: GunAnahtari,
+  ayarlar: Pick<Ayarlar, 'gunBaslangici' | 'saatDilimi'>,
+): { baslangicMs: number; bitisMs: number } {
+  const sinirDk = gunBaslangiciDakika(ayarlar.gunBaslangici)
+  const baslangicMs = duvarSaatiMs(gun, sinirDk, ayarlar.saatDilimi)
+  const bitisMs = duvarSaatiMs(gunEkle(gun, 1), sinirDk, ayarlar.saatDilimi)
+  return { baslangicMs, bitisMs }
+}
+
+/**
+ * Bir mantıksal günün gece kuralı penceresini (`[geceBaslangici, ertesi gunBaslangici)`) döndürür.
+ * Örneğin `2026-12-13`, `geceBaslangici = "23:00"`, `gunBaslangici = "04:00"` için
+ * `[2026-12-13 23:00, 2026-12-14 04:00)`.
+ */
+export function gecePenceresiMs(
+  gun: GunAnahtari,
+  ayarlar: Pick<Ayarlar, 'gunBaslangici' | 'geceBaslangici' | 'saatDilimi'>,
+): { baslangicMs: number; bitisMs: number } {
+  const sinirDk = gunBaslangiciDakika(ayarlar.gunBaslangici)
+  const geceDk = geceBaslangiciDakika(ayarlar.geceBaslangici)
+  const baslangicMs = duvarSaatiMs(gun, geceDk, ayarlar.saatDilimi)
+  const bitisMs = duvarSaatiMs(gunEkle(gun, 1), sinirDk, ayarlar.saatDilimi)
+  return { baslangicMs, bitisMs }
+}
+
+/**
  * Şu andan sonraki ilk gün sınırı geçişinin tam `Date` anını döndürür.
  * Arayüzler gün dönümünde zamanlayıcı kurmak için kullanır.
  */
@@ -241,31 +332,10 @@ export function sonrakiGunSiniri(
   const mevcutGun = gunAnahtari(simdi, ayarlar.gunBaslangici, ayarlar.saatDilimi)
   const sinirDk = gunBaslangiciDakika(ayarlar.gunBaslangici)
   const hedefTakvim = gunEkle(mevcutGun, 1)
-  const parcalar = gunParcalari(hedefTakvim)
-  if (!parcalar) {
-    throw new Error(`Hesaplanan hedef gün geçersiz: "${hedefTakvim}"`)
-  }
-
-  const hedefUtcGibi = Date.UTC(
-    parcalar.yil,
-    parcalar.ay - 1,
-    parcalar.gun,
-    Math.floor(sinirDk / 60),
-    sinirDk % 60,
-    0,
-    0,
-  )
-
-  const p1 = yerelParcalar(new Date(hedefUtcGibi), ayarlar.saatDilimi)
-  const sapma1 = Date.UTC(p1.yil, p1.ay - 1, p1.gun, 0, p1.dakika, 0, 0) - hedefUtcGibi
-  const aday1 = hedefUtcGibi - sapma1
-
-  const p2 = yerelParcalar(new Date(aday1), ayarlar.saatDilimi)
-  const sapma2 = Date.UTC(p2.yil, p2.ay - 1, p2.gun, 0, p2.dakika, 0, 0) - aday1
-  const aday2 = hedefUtcGibi - sapma2
+  const aday2 = duvarSaatiMs(hedefTakvim, sinirDk, ayarlar.saatDilimi)
 
   // Yaz saati geçişlerinde (ileri/geri) olası adayları kronolojik sırayla sına.
-  const adaylar = [aday2 - 3_600_000, aday1, aday2, aday2 + 3_600_000].sort((a, b) => a - b)
+  const adaylar = [aday2 - 3_600_000, aday2, aday2 + 3_600_000].sort((a, b) => a - b)
   for (const ms of adaylar) {
     if (ms > simdi.getTime()) {
       const adayTarih = new Date(ms)

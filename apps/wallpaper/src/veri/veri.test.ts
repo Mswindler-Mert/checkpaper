@@ -1,3 +1,4 @@
+import { durumOzeti } from '@checkpaper/core'
 import { describe, expect, it } from 'vitest'
 
 import { apiVerisiniGirdiyeCevir } from './donustur.ts'
@@ -56,9 +57,81 @@ describe('apiVerisiniGirdiyeCevir', () => {
     )
   })
 
+  it('M2 sessions dizisini donusturur; eski M1 onbelleginde sessions yoksa bos dizi kabul eder', () => {
+    // M1 önbellek uyumu
+    expect(apiVerisiniGirdiyeCevir(ornekVeri).oturumlar).toEqual([])
+
+    const m2Veri = {
+      ...ornekVeri,
+      goals: [
+        {
+          id: 'g_satranc',
+          baslik: 'Satranç',
+          metrik: 'satranc_dk',
+          periyot: 'gunluk',
+          yon: 'en_az',
+          sira: 10,
+          arkaplanda_goster: true,
+          bitis_tarihi: null,
+        },
+      ],
+      goal_versions: [
+        {
+          id: 'v_satranc',
+          goal_id: 'g_satranc',
+          gecerli_baslangic: '2026-12-01',
+          tam_esik: 30,
+          bronz_esik: 10,
+          aktif_gunler: [1, 2, 3, 4, 5, 6, 7],
+        },
+      ],
+      manual_marks: [],
+      sessions: [
+        {
+          kategori: 'satranc',
+          uygulama: 'chess-coach',
+          baslangic: '2026-12-13T18:00:00Z',
+          bitis: '2026-12-13T18:35:00Z',
+        },
+      ],
+    }
+
+    const girdi = apiVerisiniGirdiyeCevir(m2Veri)
+    expect(girdi.oturumlar).toHaveLength(1)
+    const ozet = durumOzeti(girdi, new Date('2026-12-13T19:00:00Z'))
+    expect(ozet.gunlukKartlar[0]).toMatchObject({ deger: 35, sonuc: 'tam' })
+  })
+
   it('bozuk bicimde hata firlatir (cagiran onbellege duser)', () => {
     expect(() => apiVerisiniGirdiyeCevir(null)).toThrow(TypeError)
     expect(() => apiVerisiniGirdiyeCevir({ ...ornekVeri, goals: 'x' })).toThrow(TypeError)
+    expect(() => apiVerisiniGirdiyeCevir({ ...ornekVeri, sessions: 'x' })).toThrow(TypeError)
+    expect(() =>
+      apiVerisiniGirdiyeCevir({
+        ...ornekVeri,
+        sessions: [
+          {
+            kategori: 'gecersiz',
+            uygulama: null,
+            baslangic: '2026-12-13T18:00:00Z',
+            bitis: '2026-12-13T18:10:00Z',
+          },
+        ],
+      }),
+    ).toThrow(TypeError)
+    expect(() =>
+      apiVerisiniGirdiyeCevir({
+        ...ornekVeri,
+        sessions: [
+          {
+            kategori: 'ders',
+            uygulama: null,
+            baslangic: '2026-12-13T18:20:00Z',
+            bitis: '2026-12-13T18:10:00Z',
+          },
+        ],
+      }),
+    ).toThrow(RangeError)
     expect(() =>
       apiVerisiniGirdiyeCevir({
         ...ornekVeri,

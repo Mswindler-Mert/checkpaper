@@ -1,4 +1,4 @@
-import type { Kart } from '@checkpaper/core'
+import { kartDegeriBicimlendir, type Kart } from '@checkpaper/core'
 
 import { IlerlemeCubugu } from './IlerlemeCubugu.tsx'
 
@@ -23,8 +23,7 @@ export function HedefKarti({ kart }: { kart: Kart }) {
           {kart.baslik}
         </span>
         <span className="font-mono text-xs text-zinc-400">
-          {kart.deger === undefined ? '—' : sayi(kart.deger)} / {karsilastirma} {sayi(kart.tamEsik)}{' '}
-          {kart.birim}
+          {kartDegeriBicimlendir(kart)} / {karsilastirma} {sayi(kart.tamEsik)} {kart.birim}
         </span>
       </div>
       <IlerlemeCubugu

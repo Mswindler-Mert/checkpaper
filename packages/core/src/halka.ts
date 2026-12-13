@@ -1,5 +1,4 @@
-import { dizinAl, gunDegeri, type GirdiDizini } from './deger.ts'
-import { esikDegerlendir } from './degerlendirme.ts'
+import { cozumDegerlendir, dizinAl, gunDegerCozumu, type GirdiDizini } from './deger.ts'
 import type { GunAnahtari } from './gun.ts'
 import { gecerliSurum, hedefAktifMi } from './surum.ts'
 import type { Girdi, Halka } from './tipler.ts'
@@ -25,7 +24,7 @@ export function gunHalkasi(gun: GunAnahtari, kaynak: Girdi | GirdiDizini): HamHa
     if (!hedefAktifMi(hedef, surum, gun)) continue
 
     aktifHedefSayisi += 1
-    const sonuc = esikDegerlendir(hedef.yon, surum, gunDegeri(hedef, gun, dizin))
+    const sonuc = cozumDegerlendir(hedef.yon, surum, gunDegerCozumu(hedef, gun, dizin))
     if (sonuc === 'yok') return 'yok'
     if (sonuc === 'bronz') bronzVar = true
   }

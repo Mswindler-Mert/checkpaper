@@ -1,9 +1,16 @@
-import type { Periyot, Yon } from './tipler.ts'
+import type { OturumKategorisi, Periyot, Yon } from './tipler.ts'
 
 export const METRIK_DESENI = /^[a-z0-9_:.]{1,60}$/
 
 export type MetrikBirimi = 'adim' | 'dk' | 'adet' | 'evet'
 export type OtomatikKaynakAsamasi = 'm1_manuel' | 'm2_oturum' | 'm3_api' | 'm5_android'
+export type OturumPencereTuru = 'tam_gun' | 'gece'
+
+export interface OturumMetrikKurali {
+  kategori?: OturumKategorisi
+  kanonikUygulama?: string
+  pencere: OturumPencereTuru
+}
 
 export interface MetrikTanimi {
   metrik: string
@@ -15,6 +22,7 @@ export interface MetrikTanimi {
   yalnizcaTik: boolean
   /** `daily_metrics` tablosunda birden çok kaynak varsa azalan öncelik sırası. */
   kaynakOnceligi: readonly string[]
+  oturumKurali?: OturumMetrikKurali
   otomatikAsama: OtomatikKaynakAsamasi
 }
 
@@ -50,6 +58,7 @@ export const METRIK_KAYITLARI: readonly MetrikTanimi[] = Object.freeze([
     onerilenYon: 'en_az',
     yalnizcaTik: false,
     kaynakOnceligi: [],
+    oturumKurali: { kategori: 'ders', pencere: 'tam_gun' },
     otomatikAsama: 'm2_oturum',
   },
   {
@@ -61,6 +70,7 @@ export const METRIK_KAYITLARI: readonly MetrikTanimi[] = Object.freeze([
     onerilenYon: 'en_az',
     yalnizcaTik: false,
     kaynakOnceligi: ['chess_com'],
+    oturumKurali: { kategori: 'satranc', pencere: 'tam_gun' },
     otomatikAsama: 'm2_oturum',
   },
   {
@@ -72,6 +82,7 @@ export const METRIK_KAYITLARI: readonly MetrikTanimi[] = Object.freeze([
     onerilenYon: 'en_cok',
     yalnizcaTik: false,
     kaynakOnceligi: [],
+    oturumKurali: { kategori: 'sosyal', pencere: 'tam_gun' },
     otomatikAsama: 'm2_oturum',
   },
   {
@@ -83,6 +94,43 @@ export const METRIK_KAYITLARI: readonly MetrikTanimi[] = Object.freeze([
     onerilenYon: 'en_cok',
     yalnizcaTik: false,
     kaynakOnceligi: [],
+    oturumKurali: { kanonikUygulama: 'instagram.com', pencere: 'tam_gun' },
+    otomatikAsama: 'm2_oturum',
+  },
+  {
+    metrik: 'x_dk',
+    etiket: 'X (Twitter) süresi',
+    birim: 'dk',
+    birimEtiketi: 'dk',
+    onerilenPeriyot: 'gunluk',
+    onerilenYon: 'en_cok',
+    yalnizcaTik: false,
+    kaynakOnceligi: [],
+    oturumKurali: { kanonikUygulama: 'x.com', pencere: 'tam_gun' },
+    otomatikAsama: 'm2_oturum',
+  },
+  {
+    metrik: 'tiktok_dk',
+    etiket: 'TikTok süresi',
+    birim: 'dk',
+    birimEtiketi: 'dk',
+    onerilenPeriyot: 'gunluk',
+    onerilenYon: 'en_cok',
+    yalnizcaTik: false,
+    kaynakOnceligi: [],
+    oturumKurali: { kanonikUygulama: 'tiktok.com', pencere: 'tam_gun' },
+    otomatikAsama: 'm2_oturum',
+  },
+  {
+    metrik: 'youtube_dk',
+    etiket: 'YouTube süresi',
+    birim: 'dk',
+    birimEtiketi: 'dk',
+    onerilenPeriyot: 'gunluk',
+    onerilenYon: 'en_cok',
+    yalnizcaTik: false,
+    kaynakOnceligi: [],
+    oturumKurali: { kanonikUygulama: 'youtube.com', pencere: 'tam_gun' },
     otomatikAsama: 'm2_oturum',
   },
   {
@@ -94,6 +142,7 @@ export const METRIK_KAYITLARI: readonly MetrikTanimi[] = Object.freeze([
     onerilenYon: 'en_cok',
     yalnizcaTik: false,
     kaynakOnceligi: [],
+    oturumKurali: { kategori: 'sosyal', pencere: 'gece' },
     otomatikAsama: 'm2_oturum',
   },
   {
@@ -124,14 +173,29 @@ const METRIK_HARITASI = new Map<string, MetrikTanimi>(
   METRIK_KAYITLARI.map((tanim) => [tanim.metrik, tanim]),
 )
 
+/** Özel tanımlı hedef anahtarları için eşdeğer oturum kuralları (`sosyal_medya_dk` takma adı dahil). */
+const EK_OTURUM_KURALLARI: Readonly<Record<string, OturumMetrikKurali>> = Object.freeze({
+  sosyal_medya_dk: { kategori: 'sosyal', pencere: 'tam_gun' },
+  reddit_dk: { kanonikUygulama: 'reddit.com', pencere: 'tam_gun' },
+  twitch_dk: { kanonikUygulama: 'twitch.tv', pencere: 'tam_gun' },
+})
+
 /** Kayıtlı bir metriğin tanımını döndürür; bilinmeyen özel metriklerde `undefined` döner. */
 export function metrikBilgisi(metrik: string): MetrikTanimi | undefined {
   return METRIK_HARITASI.get(metrik)
 }
 
+/** Verilen metriğin oturum aralık birleşiminden hesaplanma kuralını döndürür; yoksa `undefined`. */
+export function oturumMetrikKurali(metrik: string): OturumMetrikKurali | undefined {
+  return METRIK_HARITASI.get(metrik)?.oturumKurali ?? EK_OTURUM_KURALLARI[metrik]
+}
+
 /** Kayıtlı olmayan özel metrikler için varsayılan birim etiketi. */
 export function metrikBirimEtiketi(metrik: string): string {
-  return METRIK_HARITASI.get(metrik)?.birimEtiketi ?? 'birim'
+  const kayitli = METRIK_HARITASI.get(metrik)
+  if (kayitli) return kayitli.birimEtiketi
+  if (EK_OTURUM_KURALLARI[metrik] !== undefined) return 'dk'
+  return 'birim'
 }
 
 export interface BaslangicHedefSablonu {
@@ -145,7 +209,7 @@ export interface BaslangicHedefSablonu {
   sira: number
   /**
    * Paneldeki şablon seçicisinde M1 için varsayılan işaretli gelip gelmeyeceği.
-   * K3 gereği `en_cok` sosyal medya hedefleri otomatik kaynak (M2/M5) gelene kadar varsayılan seçili değildir.
+   * K3 gereği `en_cok` sosyal medya hedefleri tüm otomatik kaynaklar (M2+M5) tamamlanana dek varsayılan seçili değildir.
    */
   m1VarsayilanSecili: boolean
 }

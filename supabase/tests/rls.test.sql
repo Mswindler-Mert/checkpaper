@@ -76,7 +76,8 @@ select throws_ok(
   '23503', null, 'manual_marks: A, B''nin hedefine tik ekleyemez');
 select throws_ok(
   $$insert into checkpaper.sessions (cihaz_id, kaynak_oturum_id, kategori, baslangic, bitis)
-    values ('bbbbbbbb-1111-4000-8000-00000000000b', 'c1c1c1c1-0000-4000-8000-000000000001', 'sosyal', now(), now())$$,
+    values ('bbbbbbbb-1111-4000-8000-00000000000b', 'c1c1c1c1-0000-4000-8000-000000000001', 'sosyal',
+            now() - interval '5 minutes', now())$$,
   '23503', null, 'sessions: A, B''nin cihazına oturum yazamaz');
 select throws_ok(
   $$update checkpaper.goals set user_id = '22222222-2222-4222-8222-222222222222'

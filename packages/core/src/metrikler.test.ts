@@ -6,6 +6,7 @@ import {
   METRIK_KAYITLARI,
   metrikBilgisi,
   metrikBirimEtiketi,
+  oturumMetrikKurali,
 } from './metrikler.ts'
 
 describe('metrik kaydı ve başlangıç hedef şablonları', () => {
@@ -17,6 +18,23 @@ describe('metrik kaydı ve başlangıç hedef şablonları', () => {
       gorulen.add(kayit.metrik)
       expect(metrikBilgisi(kayit.metrik)).toEqual(kayit)
     }
+    expect(metrikBilgisi('x_dk')?.oturumKurali).toEqual({
+      kanonikUygulama: 'x.com',
+      pencere: 'tam_gun',
+    })
+    expect(metrikBilgisi('tiktok_dk')?.oturumKurali).toEqual({
+      kanonikUygulama: 'tiktok.com',
+      pencere: 'tam_gun',
+    })
+    expect(metrikBilgisi('youtube_dk')?.oturumKurali).toEqual({
+      kanonikUygulama: 'youtube.com',
+      pencere: 'tam_gun',
+    })
+    expect(oturumMetrikKurali('sosyal_medya_dk')).toEqual({
+      kategori: 'sosyal',
+      pencere: 'tam_gun',
+    })
+    expect(metrikBirimEtiketi('sosyal_medya_dk')).toBe('dk')
   })
 
   it('bilinmeyen metrik için undefined ve varsayılan birim döndürür', () => {

@@ -1,4 +1,4 @@
-import type { GunAnahtari, Kart } from '@checkpaper/core'
+import { kartDegeriBicimlendir, type GunAnahtari, type Kart } from '@checkpaper/core'
 
 import { IlerlemeCubugu } from './IlerlemeCubugu.tsx'
 import { ManuelGiris } from './ManuelGiris.tsx'
@@ -52,8 +52,7 @@ export function HedefKarti({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-mono text-xs text-zinc-400">
-          {kart.deger === undefined ? '—' : sayi(kart.deger)} / {karsilastirma} {sayi(kart.tamEsik)}{' '}
-          {kart.birim}
+          {kartDegeriBicimlendir(kart)} / {karsilastirma} {sayi(kart.tamEsik)} {kart.birim}
           {kart.bronzEsik !== null ? ` (bronz ${sayi(kart.bronzEsik)})` : ''}
           {haftalik ? ' · bu hafta' : ''}
         </p>

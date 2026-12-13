@@ -59,10 +59,20 @@ export interface GunlukMetrik {
   deger: number
 }
 
+export type OturumKategorisi = 'ders' | 'satranc' | 'sosyal' | 'diger'
+
+export interface Oturum {
+  kategori: OturumKategorisi
+  uygulama: string | null
+  baslangicMs: number
+  bitisMs: number
+}
+
 export interface Girdi {
   ayarlar: Ayarlar
   hedefler: readonly Hedef[]
   surumler: readonly HedefSurumu[]
   isaretler: readonly ManuelIsaret[]
   metrikler: readonly GunlukMetrik[]
+  oturumlar?: readonly Oturum[]
 }

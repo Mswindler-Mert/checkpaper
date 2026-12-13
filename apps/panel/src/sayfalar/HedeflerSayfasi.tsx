@@ -199,8 +199,8 @@ export function HedeflerSayfasi({
           <h3 className="text-base font-medium text-zinc-100">Başlangıç hedef şablonları</h3>
           <p className="mt-1 text-xs text-zinc-400">
             Şimdi takip etmek istediklerini seçip tek tıkla ekleyebilirsin. Sosyal medya hedefleri
-            otomatik kaynak (M2/M5) gelene kadar varsayılan olarak işaretsizdir; istersen manuel
-            dakika girmek için şimdi de seçebilirsin.
+            mobil kaynak (M5 Android yardımcı) tamamlanana kadar varsayılan olarak işaretsizdir; PC
+            Heatmap senkronu veya manuel giriş için şimdi de seçebilirsin.
           </p>
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
             {BASLANGIC_HEDEF_SABLONLARI.map((sablon) => {

@@ -7,6 +7,7 @@ import {
   type Hedef,
   type HedefSurumu,
   type ManuelIsaret,
+  type Oturum,
 } from '@checkpaper/core'
 
 type Nesne = Record<string, unknown>
@@ -105,9 +106,38 @@ function metrigiCevir(ham: unknown): GunlukMetrik {
   }
 }
 
+function oturumuCevir(ham: unknown): Oturum {
+  const n = nesne(ham, 'sessions[]')
+  const kategori = metin(n, 'kategori')
+  if (
+    kategori !== 'ders' &&
+    kategori !== 'satranc' &&
+    kategori !== 'sosyal' &&
+    kategori !== 'diger'
+  ) {
+    throw new TypeError(`Beklenmeyen veri: kategori "${kategori}"`)
+  }
+  const hamUygulama = n['uygulama']
+  if (hamUygulama !== null && hamUygulama !== undefined && typeof hamUygulama !== 'string') {
+    throw new TypeError('Beklenmeyen veri: uygulama metin veya null olmalı')
+  }
+  const baslangicMs = Date.parse(metin(n, 'baslangic'))
+  const bitisMs = Date.parse(metin(n, 'bitis'))
+  if (Number.isNaN(baslangicMs) || Number.isNaN(bitisMs) || bitisMs < baslangicMs) {
+    throw new RangeError('Beklenmeyen veri: oturum zaman aralığı geçersiz')
+  }
+  return {
+    kategori,
+    uygulama: typeof hamUygulama === 'string' ? hamUygulama : null,
+    baslangicMs,
+    bitisMs,
+  }
+}
+
 /**
  * `cihaz_okuma_verisi` JSON'unu (`snake_case`) `core` girdisine çevirir. Biçim beklenenden farklıysa
- * `TypeError` fırlatır; çağıran bunu "hata" sayıp önbelleğe düşer.
+ * `TypeError` / `RangeError` fırlatır; çağıran bunu "hata" sayıp önbelleğe düşer.
+ * Eski M1 önbellek kayıtlarıyla geriye dönük uyum için `sessions` alanı yoksa boş dizi kabul edilir.
  */
 export function apiVerisiniGirdiyeCevir(veri: unknown): Girdi {
   const n = nesne(veri, 'veri')
@@ -117,5 +147,6 @@ export function apiVerisiniGirdiyeCevir(veri: unknown): Girdi {
     surumler: dizi(n['goal_versions'], 'goal_versions').map(surumuCevir),
     isaretler: dizi(n['manual_marks'], 'manual_marks').map(isareti),
     metrikler: dizi(n['daily_metrics'], 'daily_metrics').map(metrigiCevir),
+    oturumlar: n['sessions'] === undefined ? [] : dizi(n['sessions'], 'sessions').map(oturumuCevir),
   }
 }

@@ -4,6 +4,7 @@ import {
   ayarlarSatiriniDonustur,
   hedefSatiriniDonustur,
   ondalikSayiCoz,
+  oturumSatiriniDonustur,
   saatMetniNormallestir,
 } from './donustur.ts'
 
@@ -43,5 +44,38 @@ describe('panel DB donusturuculeri', () => {
     })
     expect(hedef.bitisTarihi).toBe('2026-12-11')
     expect(hedef.arkaplandaGoster).toBe(true)
+  })
+
+  it('oturum satirini epoch milisaniye ve dogrulanmis kategoriyle donusturur', () => {
+    const oturum = oturumSatiriniDonustur({
+      kategori: 'satranc',
+      uygulama: 'chess-coach',
+      baslangic: '2026-12-13T18:00:00Z',
+      bitis: '2026-12-13T18:30:00Z',
+    })
+    expect(oturum).toEqual({
+      kategori: 'satranc',
+      uygulama: 'chess-coach',
+      baslangicMs: Date.parse('2026-12-13T18:00:00Z'),
+      bitisMs: Date.parse('2026-12-13T18:30:00Z'),
+    })
+
+    expect(() =>
+      oturumSatiriniDonustur({
+        kategori: 'bilinmeyen',
+        uygulama: null,
+        baslangic: '2026-12-13T18:00:00Z',
+        bitis: '2026-12-13T18:30:00Z',
+      }),
+    ).toThrow(RangeError)
+
+    expect(() =>
+      oturumSatiriniDonustur({
+        kategori: 'ders',
+        uygulama: null,
+        baslangic: '2026-12-13T19:00:00Z',
+        bitis: '2026-12-13T18:30:00Z',
+      }),
+    ).toThrow(RangeError)
   })
 })
