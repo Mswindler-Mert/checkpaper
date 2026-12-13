@@ -1,3 +1,4 @@
+import { siradakiAntrenman, type SiradakiAntrenman } from './antrenman.ts'
 import {
   cozumDegerlendir,
   dizinAl,
@@ -53,6 +54,8 @@ export interface DurumOzeti {
   gunlukKartlar: Kart[]
   haftalikKartlar: Kart[]
   haftaZinciri: HaftaZinciriSonucu
+  /** Son bilinen antrenman türünden türetilen Push/Pull/Bacak sırası; bilinen antrenman yoksa `null`. */
+  siradakiAntrenman: SiradakiAntrenman | null
 }
 
 function hedefSirala(a: Hedef, b: Hedef): number {
@@ -208,5 +211,6 @@ export function durumOzeti(girdi: Girdi, simdi: Date): DurumOzeti {
     gunlukKartlar: gunlukKartlariHesapla(bugunGunu, bugunGunu, dizin),
     haftalikKartlar: haftalikKartlariHesapla(bugunGunu, dizin),
     haftaZinciri: haftaZinciriHesapla(bugunGunu, dizin),
+    siradakiAntrenman: siradakiAntrenman(girdi, bugunGunu),
   }
 }

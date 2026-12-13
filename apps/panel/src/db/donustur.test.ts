@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import {
   ayarlarSatiriniDonustur,
+  chessComKullaniciDogrula,
+  entegrasyonSatiriniDonustur,
   hedefSatiriniDonustur,
   ondalikSayiCoz,
   oturumSatiriniDonustur,
@@ -77,5 +79,25 @@ describe('panel DB donusturuculeri', () => {
         bitis: '2026-12-13T18:30:00Z',
       }),
     ).toThrow(RangeError)
+  })
+
+  it('entegrasyon satiri yoksa Chess.com bos ve Hevy kapali doner', () => {
+    expect(entegrasyonSatiriniDonustur(null)).toEqual({ chessComKullanici: '', hevyEtkin: false })
+    expect(
+      entegrasyonSatiriniDonustur({ chess_com_kullanici: 'Mert_1', hevy_etkin: true }),
+    ).toEqual({ chessComKullanici: 'Mert_1', hevyEtkin: true })
+    expect(entegrasyonSatiriniDonustur({ chess_com_kullanici: null, hevy_etkin: false })).toEqual({
+      chessComKullanici: '',
+      hevyEtkin: false,
+    })
+  })
+
+  it('Chess.com kullanici adini veritabani kisitiyla ayni kuralla dogrular', () => {
+    for (const gecerli of ['', '  ', 'abc', 'Mert_Satranc-1', 'a'.repeat(25), ' mert ']) {
+      expect(chessComKullaniciDogrula(gecerli)).toBeNull()
+    }
+    for (const gecersiz of ['ab', 'a'.repeat(26), 'mert satranc', 'mert/../x', 'mert@x', 'çay']) {
+      expect(chessComKullaniciDogrula(gecersiz)).not.toBeNull()
+    }
   })
 })

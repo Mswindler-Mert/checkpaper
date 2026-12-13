@@ -69,9 +69,21 @@ export const METRIK_KAYITLARI: readonly MetrikTanimi[] = Object.freeze([
     onerilenPeriyot: 'gunluk',
     onerilenYon: 'en_az',
     yalnizcaTik: false,
-    kaynakOnceligi: ['chess_com'],
+    // Yalnızca Heatmap oturumlarından gelir. Chess.com verisi ayrı `satranc_oyun` metriğidir (çift sayım olmaz).
+    kaynakOnceligi: [],
     oturumKurali: { kategori: 'satranc', pencere: 'tam_gun' },
     otomatikAsama: 'm2_oturum',
+  },
+  {
+    metrik: 'satranc_oyun',
+    etiket: 'Satranç oyun sayısı (Chess.com)',
+    birim: 'adet',
+    birimEtiketi: 'oyun',
+    onerilenPeriyot: 'gunluk',
+    onerilenYon: 'en_az',
+    yalnizcaTik: false,
+    kaynakOnceligi: ['chess_com'],
+    otomatikAsama: 'm3_api',
   },
   {
     metrik: 'sosyal_dk',

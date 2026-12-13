@@ -9,27 +9,33 @@ export type Database = {
     Tables: {
       ayarlar: {
         Row: {
+          chess_com_kullanici: string | null
           gece_baslangici: string
           gun_baslangici: string
           guncellendi: string
+          hevy_etkin: boolean
           saat_dilimi: string
           user_id: string
           uyanik_baslangic: string
           uyanik_bitis: string
         }
         Insert: {
+          chess_com_kullanici?: string | null
           gece_baslangici?: string
           gun_baslangici?: string
           guncellendi?: string
+          hevy_etkin?: boolean
           saat_dilimi?: string
           user_id?: string
           uyanik_baslangic?: string
           uyanik_bitis?: string
         }
         Update: {
+          chess_com_kullanici?: string | null
           gece_baslangici?: string
           gun_baslangici?: string
           guncellendi?: string
+          hevy_etkin?: boolean
           saat_dilimi?: string
           user_id?: string
           uyanik_baslangic?: string
@@ -292,6 +298,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      cekici_tetikle: {
+        Args: never
+        Returns: number
+      }
       cihaz_okuma_verisi: {
         Args: {
           p_anahtar: string
@@ -322,6 +332,18 @@ export type Database = {
           p_yon: string
         }
         Returns: string
+      }
+      metrik_esitle: {
+        Args: {
+          p_bas: string
+          p_bit: string
+          p_eksikleri_sil?: boolean
+          p_kaynak: string
+          p_metrikler: string[]
+          p_satirlar: Json
+          p_user_id: string
+        }
+        Returns: number
       }
     }
     Enums: {

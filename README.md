@@ -4,7 +4,7 @@ Günlük ve haftalık hedeflerini masaüstü arkaplanında gösteren, verileri k
 kendiliğinden tikleyen (üstünü çizen) bir sistem. Arkaplan [Lively Wallpaper](https://www.rocksdanister.com/lively/)
 ile çalışır, hedefler telefondan da açılan bir web panelinden yönetilir; bütün cihazlar aynı veriyi görür.
 
-> **Durum:** M1 (manuel veriyle çalışan web paneli, cihaz anahtarı RPC'leri, `arkaplan` Edge Function'ı ve Lively arkaplan paketi).
+> **Durum:** M3 (M1 paneli ve Lively arkaplanına ek olarak Chess.com / Hevy `cekici` Edge Function'ı ve "sıradaki antrenman" veri katmanı).
 
 <!-- Ekran görüntüsü: M4 sonrası eklenecek -->
 
@@ -13,7 +13,8 @@ ile çalışır, hedefler telefondan da açılan bir web panelinden yönetilir; 
 - Hedef yönetimi: günlük ve haftalık hedefler, tam/bronz eşik geçmişi (eski günler bozulmaz), seçilebilir başlangıç şablonları, sıralama, sonlandırma ve manuel tik/değer girişi.
 - Zincir ve kalkan: tam ve bronz halkalar, 7 kesintisiz tam günde kazanılan ve boş günleri otomatik kapatan gümüş kalkan (en çok 2 hak), kilometre taşları, ayrı haftalık zincir.
 - Salt okunur Lively arkaplanı: tek dosyalık yerel paket, cihaz anahtarıyla okuma, çevrimdışı önbellek ve gün dönümünde otomatik yeniden hesaplama.
-- Planlanan veri kaynakları (M2–M5): adım ve uyku (Health Connect), ders ve satranç süresi ([Heatmap](https://github.com/Mswindler-Mert/Heatmap)), sosyal medya süresi (Android + Heatmap, aralık birleşimiyle çift sayma yok), antrenman (manuel veya Hevy).
+- Veri kaynakları: ders ve satranç süresi ([Heatmap](https://github.com/Mswindler-Mert/Heatmap) oturumları), Chess.com oyun sayısı (`satranc_oyun`, herkese açık API), antrenman (manuel tik veya Hevy Pro API, "sıradaki antrenman" Push → Pull → Bacak).
+- Planlanan (M5): adım ve uyku (Health Connect), sosyal medya süresi (Android + Heatmap, aralık birleşimiyle çift sayma yok).
 
 ## Mimari
 
@@ -32,7 +33,7 @@ ile çalışır, hedefler telefondan da açılan bir web panelinden yönetilir; 
 | `packages/core`  | Bağımlılıksız hesaplama çekirdeği (tarayıcı, Node ve Deno'da aynı kod) |
 | `apps/panel`     | React + Vite + Tailwind + TanStack Query web paneli (`base: '/'`)      |
 | `apps/wallpaper` | Lively için tek dosyalık arkaplan sayfası (`vite-plugin-singlefile`)   |
-| `supabase/`      | Migration'lar, RLS/M1 pgTAP testleri, Edge Functions (`arkaplan`)      |
+| `supabase/`      | Migration'lar, pgTAP testleri, Edge Functions (`arkaplan`, `cekici`)   |
 
 ## Gizlilik
 
@@ -67,16 +68,37 @@ Her kullanıcı kendi ücretsiz Supabase projesini ve Cloudflare Pages dağıtı
    npx supabase functions deploy arkaplan --no-verify-jwt
    ```
    _(Not: Yeni Supabase API anahtarı modelinde fonksiyon ortamında `SUPABASE_SERVICE_ROLE_KEY` değişkeninin hazır olduğunu ilk dağıtımda doğrula.)_
-8. **Web paneli (Cloudflare Pages):**
+8. **Chess.com ve Hevy çekicisi (isteğe bağlı, M3):** `cekici` fonksiyonu 15 dakikada bir pg_cron + pg_net ile
+   tetiklenir. Hiçbir sır migration'a girmez; hepsi Supabase secrets ve Vault'ta durur.
+   1. Rastgele bir gizli değer üret (en az 16 karakter) ve fonksiyona tanıt:
+      ```powershell
+      npx supabase secrets set CEKICI_CRON_SECRET=<rastgele-gizli>
+      npx supabase functions deploy cekici --no-verify-jwt
+      ```
+   2. Aynı değeri ve fonksiyon adresini Vault'a yaz (Supabase SQL editörü, repoya girmez):
+      ```sql
+      select vault.create_secret('https://<proje-ref>.supabase.co/functions/v1/cekici', 'checkpaper_cekici_url');
+      select vault.create_secret('<CEKICI_CRON_SECRET ile aynı değer>', 'checkpaper_cekici_gizli');
+      ```
+      `checkpaper_cekici_15dk` cron işi migration ile kurulur (`select * from cron.job` ile doğrula); Vault
+      değerleri yokken işlem yapmadan atlar.
+   3. **Chess.com:** panelde **Ayarlar → Chess.com kullanıcı adı** alanını doldur. Oynanan oyun sayısı
+      `satranc_oyun` metriğine yazılır (`satranc_dk` yalnızca Heatmap oturumlarından gelir, çift sayım olmaz).
+   4. **Hevy (Pro gerekir, varsayılan kapalı):** `npx supabase secrets set HEVY_API_KEY=<anahtar> HEVY_USER_ID=<auth kullanıcı uuid>`
+      ve panelde **Ayarlar → Hevy senkronu** kutusunu aç. Paylaşılan projede yalnızca `HEVY_USER_ID` hesabı
+      için Hevy çağrılır; başka bir hesap kutuyu açsa bile veri çekilmez.
+   5. Geriye dönük doldurma (ilk kurulum): `cekici`'yi `{"geriGun": 30}` gövdesiyle bir kez elle çağır (en çok 35 gün).
+9. **Web paneli (Cloudflare Pages):**
    - Cloudflare Pages'te repoyu bağla.
    - Build command: `npm ci && npm run build -w @checkpaper/panel`
    - Build output directory: `apps/panel/dist` (`apps/panel/public/_headers` içindeki CSP ve güvenlik başlıkları otomatik uygulanır).
    - Environment variables: `VITE_SUPABASE_URL` ve `VITE_SUPABASE_PUBLISHABLE_KEY`.
    - (İsteğe bağlı) GitHub **Settings → Secrets and variables → Actions → Variables** altına da aynı iki açık değeri ekle ki CI `main` build kontrolü çalışsın.
-9. **Arkaplan (Lively Wallpaper):**
-   - GitHub Releases'ten `checkpaper-wallpaper.zip` paketini indir (ya da yerelde `npm run build -w @checkpaper/wallpaper` sonrası `apps/wallpaper/dist` içindeki üç dosyayı Lively'ye ekle).
-   - Panelde **Cihazlar** sekmesinden `Lively arkaplan` türünde bir cihaz oluştur ve tek sefer gösterilen anahtarı kopyala.
-   - Lively'de arkaplana sağ tık → **Customise** → **Cihaz anahtarı** alanına yapıştır. Kendi Supabase projeni kullanıyorsan **Sunucu adresi** alanına `https://<proje-ref>.supabase.co` adresini gir.
+10. **Arkaplan (Lively Wallpaper):**
+
+- GitHub Releases'ten `checkpaper-wallpaper.zip` paketini indir (ya da yerelde `npm run build -w @checkpaper/wallpaper` sonrası `apps/wallpaper/dist` içindeki üç dosyayı Lively'ye ekle).
+- Panelde **Cihazlar** sekmesinden `Lively arkaplan` türünde bir cihaz oluştur ve tek sefer gösterilen anahtarı kopyala.
+- Lively'de arkaplana sağ tık → **Customise** → **Cihaz anahtarı** alanına yapıştır. Kendi Supabase projeni kullanıyorsan **Sunucu adresi** alanına `https://<proje-ref>.supabase.co` adresini gir.
 
 ## Geliştirme
 
@@ -91,7 +113,7 @@ npm run format:check
 npm run build
 ```
 
-RLS ve M1 veritabanı testleri (`supabase/tests`) Docker gerektirir ve CI'da çalışır; Docker varsa yerelde:
+RLS ve veritabanı testleri (`supabase/tests`) Docker gerektirir ve CI'da çalışır; Docker varsa yerelde:
 `npx supabase db start` ve `npm run db:test`.
 
 ## Lisans

@@ -57,6 +57,37 @@ export function ayarlarSatiriniDonustur(satir: AyarlarSatiri | null): Ayarlar {
   }
 }
 
+/** Çekici entegrasyonları (Chess.com / Hevy) için ayarlar satırı alanları; çekirdek `Ayarlar`'dan ayrıdır. */
+export interface EntegrasyonAyarlari {
+  chessComKullanici: string
+  hevyEtkin: boolean
+}
+
+export const VARSAYILAN_ENTEGRASYON: Readonly<EntegrasyonAyarlari> = Object.freeze({
+  chessComKullanici: '',
+  hevyEtkin: false,
+})
+
+export function entegrasyonSatiriniDonustur(
+  satir: Pick<AyarlarSatiri, 'chess_com_kullanici' | 'hevy_etkin'> | null,
+): EntegrasyonAyarlari {
+  if (!satir) return { ...VARSAYILAN_ENTEGRASYON }
+  return {
+    chessComKullanici: satir.chess_com_kullanici ?? '',
+    hevyEtkin: satir.hevy_etkin,
+  }
+}
+
+/** Chess.com kullanıcı adı: boş (kapalı) veya 3-25 karakter harf, rakam, `_`, `-`. Geçerliyse `null` döner. */
+export function chessComKullaniciDogrula(metin: string): string | null {
+  const temiz = metin.trim()
+  if (temiz === '') return null
+  if (!/^[A-Za-z0-9_-]{3,25}$/.test(temiz)) {
+    return 'Chess.com kullanıcı adı 3-25 karakter olmalı ve yalnızca harf, rakam, "_" ve "-" içermeli.'
+  }
+  return null
+}
+
 function periyotDogrula(deger: string): Periyot {
   if (deger === 'gunluk' || deger === 'haftalik') return deger
   throw new RangeError(`Geçersiz hedef periyodu: "${deger}"`)

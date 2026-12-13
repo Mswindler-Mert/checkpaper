@@ -7,6 +7,7 @@ import {
   type Yon,
 } from '@checkpaper/core'
 
+import { chessComKullaniciDogrula, type EntegrasyonAyarlari } from './donustur.ts'
 import { istemciAl } from './sorgular.ts'
 
 async function oturumKullaniciIdAl(): Promise<string> {
@@ -33,6 +34,29 @@ export async function ayarlariKaydet(ayarlar: Ayarlar): Promise<void> {
     },
     { onConflict: 'user_id' },
   )
+  if (error) throw error
+}
+
+/**
+ * Yalnızca entegrasyon alanlarını yazar: upsert yükünde başka sütun olmadığından mevcut gün/saat
+ * ayarlarına dokunulmaz (satır yoksa diğer sütunlar varsayılanla oluşur).
+ */
+export async function entegrasyonAyarlariniKaydet(ayarlar: EntegrasyonAyarlari): Promise<void> {
+  const hata = chessComKullaniciDogrula(ayarlar.chessComKullanici)
+  if (hata) throw new Error(hata)
+
+  const userId = await oturumKullaniciIdAl()
+  const kullanici = ayarlar.chessComKullanici.trim()
+  const { error } = await istemciAl()
+    .from('ayarlar')
+    .upsert(
+      {
+        user_id: userId,
+        chess_com_kullanici: kullanici === '' ? null : kullanici,
+        hevy_etkin: ayarlar.hevyEtkin,
+      },
+      { onConflict: 'user_id' },
+    )
   if (error) throw error
 }
 

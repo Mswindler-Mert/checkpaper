@@ -97,7 +97,7 @@ kendiliğinden tikleyen (üstünü çizen) bir sistem:
 | Adım, uyku | Health Connect (Android yardımcı) | Kayıtlar tek tek toplanmaz; **aggregate API** kullanılır (`aggregate` / `aggregateGroupByPeriod`, ör. `StepsRecord.COUNT_TOTAL`, `SleepSessionRecord.SLEEP_DURATION_TOTAL`). Örtüşen kaynakları (adım: Health, telefon, Fit, Hevy, Strava; uyku: Health, Fit, Samsung Health) Health Connect kendi kaynak önceliğine göre ayıklar; öncelik listesinde **Health birinci** (telefonda ayarlanır). Buluta günlük toplam gider (`daily_metrics`, `kaynak = 'health_connect'`). |
 | Antrenman | Manuel tik; Pro alınırsa Hevy API (`api-key` başlığı) | Haftalık antrenman sayısı + son rutin (sıradaki gün: Push/Pull/Bacak). |
 | Ders/aktif süre | Heatmap senkronu | Heatmap'in kendi sınıflandırması kullanılır. |
-| Satranç çalışması | Heatmap senkronu (`mswindler-mert.github.io/Chess-Coach` alan adı = satranç) | İsteğe bağlı: Chess.com herkese açık API'den oynanan oyun sayısı. |
+| Satranç çalışması | Heatmap senkronu (`mswindler-mert.github.io/Chess-Coach` alan adı = satranç) | `satranc_dk` yalnızca Heatmap'ten gelir. Chess.com herkese açık API'den oynanan oyun sayısı ayrı `satranc_oyun` (adet) metriğine yazılır (çift sayım olmaz). |
 | Sosyal medya | Android yardımcı + Heatmap (instagram.com, x.com, tiktok.com...) | Aralık birleşimiyle toplanır. Açılış sayısı da Android olaylarından çıkar. Paket adı ↔ alan adı eşlemesi (`com.instagram.android` = `instagram.com`) `core` içinde statik listede. |
 
 ## 5. Veri modeli (`checkpaper` şeması)
@@ -105,7 +105,8 @@ kendiliğinden tikleyen (üstünü çizen) bir sistem:
 Her tabloda `user_id` (varsayılan `auth.uid()`) ve sahiplik RLS'i vardır. Ayrıntı: `supabase/migrations/`.
 
 - `ayarlar`: user_id (PK), gun_baslangici (04:00), uyanik_baslangic (08:00), uyanik_bitis (24:00),
-  gece_baslangici (23:00), saat_dilimi (`Europe/Istanbul`)
+  gece_baslangici (23:00), saat_dilimi (`Europe/Istanbul`), chess_com_kullanici (boş = kapalı),
+  hevy_etkin (varsayılan `false`)
 - `goals`: id, baslik, metrik, periyot (`gunluk` / `haftalik`), yon (`en_az` / `en_cok`),
   sira, arkaplanda_goster, bitis_tarihi (durdurulan hedefin son geçerli günü; geçmiş halkalar korunur; kimlik alanları `metrik`, `periyot`, `yon` sonradan değiştirilemez)
 - `goal_versions`: goal_id, gecerli_baslangic, tam_esik, bronz_esik, aktif_gunler (ISO 1-7).
@@ -124,7 +125,8 @@ Her tabloda `user_id` (varsayılan `auth.uid()`) ve sahiplik RLS'i vardır. Ayr�
 - İlk `db push --remote`'a kadar ilk migration düzenlenebilir; push'tan sonra her değişiklik yeni bir migration'dır.
 
 Metrik örnekleri: `adim`, `uyku_dk`, `ders_dk`, `satranc_dk`, `antrenman_sayisi`,
-`sosyal_dk` (kategori toplamı), `instagram_dk`, `sosyal_gece_dk` (23:00 sonrası).
+`sosyal_dk` (kategori toplamı), `instagram_dk`, `sosyal_gece_dk` (23:00 sonrası), `satranc_oyun` (Chess.com),
+`antrenman_push` / `antrenman_pull` / `antrenman_bacak` (Hevy başlığından çıkan tür sayacı; hedef metriği değil).
 
 ## 6. Hesaplama kuralları
 
@@ -188,7 +190,7 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
 
 - **M0 — Kurulum:** repo, monorepo yapısı (npm workspaces), `checkpaper` şeması + RLS + pgTAP testleri, Auth
   (e-posta + şifre girişi), GitHub Actions (test + RLS testi + GitHub Pages deploy), `.env.example`, README iskeleti,
-  `core`'un Edge Function'da çalıştığını doğrulayan `ping` fonksiyonu. **M0 doğrulaması bitince `ping` kaldırılacak.**
+  `core`'un Edge Function'da çalıştığını doğrulayan `ping` fonksiyonu (M3'te kaldırıldı).
 - **M1 öncesi yapılacak:** panel diğer GitHub Pages siteleriyle aynı origin'i paylaşmamak için Cloudflare Pages'e (`*.pages.dev`, `base: '/'`) taşınır. Supabase Auth'ta Site URL ve Redirect URL'leri (Heatmap yönlendirmeleri korunarak) buna göre güncellenir.
 - **M1 — Panel + arkaplan (manuel veriyle):** hedef CRUD, manuel tik, cihaz anahtarı RPC'si, arkaplan sayfası
   Lively'de çalışıyor, tam ekranda durduğu doğrulandı. `packages/core` içinde hedef değerlendirme ve
@@ -240,6 +242,20 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
 - Sürümleme ve hedef yaşam döngüsü: eşik değişikliği bugünden (`gecerli_baslangic = bugün`) geçerlidir, aynı gün ikinci değişiklik aynı satırı günceller, geçmiş tarihli sürüm açılmaz. Haftalık hedef kapanmış haftada pazar günkü, devam eden haftada bugünkü sürümle değerlendirilir. `goals.aktif` yerine `goals.bitis_tarihi` kullanılır; `metrik`, `periyot`, `yon` kilitlidir.
 - Veri olmayan gün: hem `en_az` hem `en_cok` hedeflerde veri yoksa sonuç `yok` sayılır.
 - Zincir ve kalkan ayrıntıları: nötr günler kronolojik hesapta atlanır (7'lik tam halka bloğunu ve önceki halkalı gün bağını bozmaz). Elde kalkan hakkı oldukça ardışık boş günler otomatik kapanır; zincir kırıldığında elde kalan kalkan hakkı sıfırlanmaz. Devam eden gün ("bugün") halkalıysa uzunluğa geçici eklenir, halkasızsa zinciri kırmaz ve kalkan harcamaz (`en_cok` hedefler gün kapanana dek `kesin: false`). Haftalık zincir M1'de kalkansız ve unvansız yalnızca uzunluktur; hafta ortasında oluşturulan haftalık hedefin ilk kısmi haftası tutarsa sayılır, tutmazsa `notr` olur. 365 sonrası kilometre taşları 365'in katlarıdır (`730`, `1095`…).
+- M3 çekici (Chess.com / Hevy): `supabase/functions/cekici`, pg_cron işi `checkpaper_cekici_15dk` + pg_net ile 15 dakikada bir
+  POST edilir. `x-checkpaper-cron` başlığı `CEKICI_CRON_SECRET` ile doğrulanır; URL ve gizli değer migration'a yazılmaz,
+  Vault'ta (`checkpaper_cekici_url`, `checkpaper_cekici_gizli`) durur. Yazma tek yoldan, `checkpaper.metrik_esitle`
+  (yalnızca `service_role`; kaynak ve metrik beyaz listeli, pencerede gelmeyen satırı siler) ile yapılır. Hata veya
+  eksik okumada silme yapılmaz. Pencere varsayılan 3 mantıksal gün (en çok 35, `{"geriGun": n}` ile geriye doldurma).
+- Chess.com: `ayarlar.chess_com_kullanici`; oyun, bitiş anına göre 04:00 mantıksal gününe yazılır; Chess.com aylık arşivleri
+  UTC aya göre bölündüğünden pencere başlangıcının 1 gün öncesinden başlanarak ay başında önceki ay da okunur.
+  `satranc_dk` öncelik listesinde `chess_com` yoktur.
+- Hevy: varsayılan kapalı. `HEVY_API_KEY` ve `HEVY_USER_ID` secret'ları ikisi de varsa açılır ve yalnızca
+  `user_id = HEVY_USER_ID` olan ve `hevy_etkin` açık hesap için çağrılır (paylaşılan projede başka hesap açsa bile veri çekemez).
+  `antrenman_sayisi` günlük antrenman sayısıdır; başlıktan (`Push` / `Pull` / `Bacak`, `Leg`, `İtiş`, `Çekiş`) tür sayaçları yazılır.
+- Sıradaki antrenman: `core` `siradakiAntrenman` Push → Pull → Bacak → Push döngüsünü son bilinen türden türetir (Hevy tür
+  metrikleri ve `antrenman_sayisi` hedefinin manuel işaret notu; o gün manuel işaret Hevy'yi geçersiz kılar; son 42 gün).
+  `durumOzeti().siradakiAntrenman` olarak gelir; arkaplan/panel kartında gösterimi M4'e bırakıldı.
 - Lively sunucu adresi: self-host uyumu için `LivelyProperties.json`'da `sunucuAdresi` alanı bulunur (boşsa build'deki `VITE_SUPABASE_URL` kullanılır).
 - Panel mimarisi ve saat pencereleri: sunucu durumu için TanStack Query + bağımlılıksız hash router; saat ayarları mantıksal güne göre yorumlanır (`24:00` kabul edilir, `gece_baslangici >= 12:00`, `uyanik_baslangic <> uyanik_bitis`).
 - Başlangıç hedefleri (veritabanına pasif yazılmaz, panelde seçilebilir şablon olarak sunulur):

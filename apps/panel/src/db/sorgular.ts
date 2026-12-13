@@ -10,6 +10,8 @@ import type {
 import { supabase } from '../supabase.ts'
 import {
   ayarlarSatiriniDonustur,
+  entegrasyonSatiriniDonustur,
+  type EntegrasyonAyarlari,
   hedefSatiriniDonustur,
   isaretSatiriniDonustur,
   metrikSatiriniDonustur,
@@ -25,6 +27,7 @@ const SAYFA_BOYUTU = 1000
 
 export const SORGU_ANAHTARLARI = {
   ayarlar: ['ayarlar'] as const,
+  entegrasyon: ['entegrasyon'] as const,
   hedefler: ['hedefler'] as const,
   isaretler: ['isaretler'] as const,
   metrikler: ['metrikler'] as const,
@@ -43,6 +46,15 @@ export async function ayarlariGetir(): Promise<Ayarlar> {
   const { data, error } = await istemciAl().from('ayarlar').select('*').maybeSingle()
   if (error) throw error
   return ayarlarSatiriniDonustur(data)
+}
+
+export async function entegrasyonAyarlariniGetir(): Promise<EntegrasyonAyarlari> {
+  const { data, error } = await istemciAl()
+    .from('ayarlar')
+    .select('chess_com_kullanici, hevy_etkin')
+    .maybeSingle()
+  if (error) throw error
+  return entegrasyonSatiriniDonustur(data)
 }
 
 export interface HedeflerVeSurumler {

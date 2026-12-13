@@ -2,6 +2,7 @@ import { ayarlariDogrula, type Ayarlar } from '@checkpaper/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
+import { EntegrasyonFormu } from '../bilesenler/EntegrasyonFormu.tsx'
 import { HataKutusu } from '../bilesenler/HataKutusu.tsx'
 import { hataMesajiCoz } from '../db/hatalar.ts'
 import { ayarlariKaydet } from '../db/mutasyonlar.ts'
@@ -179,6 +180,8 @@ export function AyarlarSayfasi({
           </button>
         </div>
       </form>
+
+      <EntegrasyonFormu />
     </section>
   )
 }
