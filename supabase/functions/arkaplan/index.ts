@@ -1,7 +1,7 @@
 // Lively arkaplani icin salt okunur veri ucu. Cihaz anahtari (x-checkpaper-anahtar) dogrulanir ve
 // yalnizca o cihazin sahibinin verisi dondurulur. Dogrulama + okuma tek SQL fonksiyonundadir
 // (checkpaper.cihaz_okuma_verisi); user_id TypeScript'e hic cikmaz. Hesap yapilmaz: ham veri doner.
-import { createClient } from '@supabase/supabase-js'
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'
 
 import { arkaplanIstegiIsle } from './handler.ts'
 
