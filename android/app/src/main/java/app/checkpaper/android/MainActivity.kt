@@ -1,8 +1,10 @@
 package app.checkpaper.android
 
 import android.app.Activity
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
@@ -17,8 +19,10 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import androidx.health.connect.client.PermissionController
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
@@ -39,6 +43,24 @@ class MainActivity : Activity() {
     private lateinit var esitleDugmesi: Button
     private lateinit var sonEsitleme: TextView
     private lateinit var sonHata: TextView
+    private lateinit var saglikAnahtari: Switch
+    private lateinit var saglikIzinDurumu: TextView
+    private lateinit var saglikNotu: TextView
+    private lateinit var saglikIzinDugmesi: Button
+    private lateinit var arkaPlanIzinDugmesi: Button
+    private lateinit var bildirimDurumu: TextView
+    private lateinit var bildirimNotu: TextView
+    private lateinit var bildirimDugmesi: Button
+
+    /** Health Connect izin durumu (IPC olduğundan arka planda okunur, burada önbelleklenir). */
+    @Volatile
+    private var saglikIzinleri: Set<String>? = null
+
+    @Volatile
+    private var saglikKullanilabilir = false
+
+    /** Anahtarı programatik güncellerken dinleyicinin tetiklenmemesi için. */
+    private var anahtarGuncelleniyor = false
 
     @Volatile
     private var esitleniyor = false
@@ -55,11 +77,32 @@ class MainActivity : Activity() {
             EsitlemeYonetici.planla(this)
             // Uygulama açılışında otomatik eşitleme (30 sn içinde tekrar denenmez).
             val sonDeneme = depo.sonDenemeMs
-            if (KullanimIzni.verilmisMi(this) && System.currentTimeMillis() - sonDeneme > 30_000L) {
+            if (System.currentTimeMillis() - sonDeneme > 30_000L) {
                 esitle(elle = false)
             }
         }
         guncelle()
+        saglikDurumunuYenile()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == ISTEK_SAGLIK) {
+            saglikDurumunuYenile()
+            if (depo.saglikGonder) esitle(elle = false)
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        @Suppress("DEPRECATION")
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == ISTEK_BILDIRIM) {
+            guncelle()
+            if (Bildirimci.izinVarMi(this)) esitle(elle = false)
+        }
     }
 
     // ------------------------------------------------------------------ Eylemler
@@ -93,7 +136,7 @@ class MainActivity : Activity() {
         esitleniyor = true
         guncelle()
         Thread {
-            val sonuc = EsitlemeYonetici.calistir(applicationContext)
+            val sonuc = EsitlemeYonetici.calistir(applicationContext, arkaPlan = false)
             runOnUiThread {
                 esitleniyor = false
                 if (isFinishing || isDestroyed) return@runOnUiThread
@@ -111,10 +154,64 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    // ---- Sağlık verisi (Health Connect)
+
+    private fun saglikAnahtariDegisti(acik: Boolean) {
+        if (anahtarGuncelleniyor) return
+        depo.saglikGonder = acik
+        if (acik) {
+            if (!saglikKullanilabilir) {
+                bildir("Health Connect bu cihazda kullanılamıyor (kurulu değil ya da güncellenmeli)")
+            } else if (saglikIzinleri?.containsAll(HealthConnectKaynagi.OKUMA_IZINLERI) != true) {
+                saglikIzniIste(HealthConnectKaynagi.OKUMA_IZINLERI)
+            } else {
+                esitle(elle = false)
+            }
+        }
+        guncelle()
+    }
+
+    private fun saglikIzniIste(izinler: Set<String>) {
+        try {
+            val sozlesme = PermissionController.createRequestPermissionResultContract()
+            @Suppress("DEPRECATION")
+            startActivityForResult(sozlesme.createIntent(this, izinler), ISTEK_SAGLIK)
+        } catch (e: Exception) {
+            bildir("Health Connect izin penceresi açılamadı: ${e.javaClass.simpleName}")
+        }
+    }
+
+    private fun saglikDurumunuYenile() {
+        Thread {
+            val kullanilabilir = try {
+                HealthConnectKaynagi.kullanilabilirMi(this)
+            } catch (e: Exception) {
+                false
+            }
+            val izinler = if (kullanilabilir) HealthConnectKaynagi.verilenIzinler(this) else null
+            saglikKullanilabilir = kullanilabilir
+            saglikIzinleri = izinler
+            runOnUiThread { if (!isFinishing && !isDestroyed) guncelle() }
+        }.start()
+    }
+
+    private fun bildirimIzniIste() {
+        val izinGerekli = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (izinGerekli && !(depo.bildirimIstendi && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) {
+            depo.bildirimIstendi = true
+            @Suppress("DEPRECATION")
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), ISTEK_BILDIRIM)
+            return
+        }
+        // İzin verilmiş (kanal/uygulama bazlı ayar için) ya da kalıcı reddedilmiş: sistem bildirim ayarları.
+        ayarAc(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+    }
+
     private fun ayarAc(vararg eylemler: String) {
         for (eylem in eylemler) {
             try {
-                startActivity(Intent(eylem))
+                startActivity(Intent(eylem).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
                 return
             } catch (e: ActivityNotFoundException) {
                 // sıradaki eylemi dene
@@ -162,6 +259,39 @@ class MainActivity : Activity() {
         } else {
             "Henüz başarılı eşitleme yok"
         }
+
+        val izinler = saglikIzinleri
+        val saglikIzinli = izinler?.containsAll(HealthConnectKaynagi.OKUMA_IZINLERI) == true
+        anahtarGuncelleniyor = true
+        saglikAnahtari.isChecked = depo.saglikGonder
+        anahtarGuncelleniyor = false
+        when {
+            !saglikKullanilabilir ->
+                durum(saglikIzinDurumu, false, "Health Connect bu cihazda yok ya da güncellenmeli")
+            saglikIzinli -> durum(saglikIzinDurumu, true, "Adım ve uyku okuma izni verildi")
+            else -> durum(saglikIzinDurumu, false, "Adım ve uyku okuma izni verilmedi")
+        }
+        saglikIzinDugmesi.isEnabled = saglikKullanilabilir && !saglikIzinli
+        arkaPlanIzinDugmesi.isEnabled = saglikKullanilabilir && saglikIzinli &&
+            izinler?.contains(HealthConnectKaynagi.ARKA_PLAN_IZNI) != true
+        arkaPlanIzinDugmesi.text = if (izinler?.contains(HealthConnectKaynagi.ARKA_PLAN_IZNI) == true) {
+            "Arka planda okuma izni verildi"
+        } else {
+            "Arka planda okuma iznini ver (isteğe bağlı)"
+        }
+        val saglikMetni = StringBuilder()
+        if (!depo.saglikGonder) saglikMetni.append("Kapalı: adım ve uyku gönderilmiyor.")
+        depo.saglikDurumu?.let { if (saglikMetni.isNotEmpty()) saglikMetni.append('\n'); saglikMetni.append(it) }
+        if (depo.saglikSonBasariliMs > 0L) {
+            if (saglikMetni.isNotEmpty()) saglikMetni.append('\n')
+            saglikMetni.append("Son gönderim: ${tarihMetni(depo.saglikSonBasariliMs)}")
+        }
+        saglikNotu.text = saglikMetni.toString()
+
+        val bildirimIzinli = Bildirimci.izinVarMi(this)
+        durum(bildirimDurumu, bildirimIzinli, if (bildirimIzinli) "Bildirim izni verildi" else "Bildirim izni verilmedi")
+        bildirimDugmesi.text = if (bildirimIzinli) "Bildirim ayarlarını aç" else "Bildirim izni ver"
+        bildirimNotu.text = depo.bildirimDurumu.orEmpty()
 
         val hata = depo.sonHata
         sonHata.visibility = if (hata.isNullOrEmpty()) View.GONE else View.VISIBLE
@@ -257,6 +387,44 @@ class MainActivity : Activity() {
             },
         )
 
+        kok.addView(bolum("Sağlık verisi (adım, uyku)"))
+        kok.addView(
+            aciklama(
+                "Health Connect'ten yalnızca günlük toplam adım ve uyku süresi okunur. Yalnızca telefonda aç; " +
+                    "tablette kapalı kalsın (aynı adımlar iki kez sayılmasın).",
+            ),
+        )
+        saglikAnahtari = Switch(this).apply {
+            text = "Sağlık verisi gönder"
+            isChecked = false
+            setOnCheckedChangeListener { _, acik -> saglikAnahtariDegisti(acik) }
+        }
+        kok.addView(saglikAnahtari)
+        saglikIzinDurumu = durumGorunumu()
+        kok.addView(saglikIzinDurumu)
+        saglikIzinDugmesi = dugme("Sağlık izinlerini ver") { saglikIzniIste(HealthConnectKaynagi.OKUMA_IZINLERI) }
+        kok.addView(saglikIzinDugmesi)
+        arkaPlanIzinDugmesi = dugme("Arka planda okuma iznini ver (isteğe bağlı)") {
+            saglikIzniIste(setOf(HealthConnectKaynagi.ARKA_PLAN_IZNI))
+        }
+        kok.addView(arkaPlanIzinDugmesi)
+        saglikNotu = aciklama("")
+        kok.addView(saglikNotu)
+
+        kok.addView(bolum("Limit bildirimleri"))
+        kok.addView(
+            aciklama(
+                "Sosyal medya gibi üst sınırlı hedefler limitin %80'ine ulaşınca ve aşılınca, hedef ve eşik " +
+                    "başına günde en çok bir kez bildirim gelir.",
+            ),
+        )
+        bildirimDurumu = durumGorunumu()
+        kok.addView(bildirimDurumu)
+        bildirimDugmesi = dugme("Bildirim izni ver") { bildirimIzniIste() }
+        kok.addView(bildirimDugmesi)
+        bildirimNotu = aciklama("")
+        kok.addView(bildirimNotu)
+
         kok.addView(bolum("Eşitleme"))
         esitleDugmesi = dugme("Şimdi eşitle") { esitle(elle = true) }
         kok.addView(esitleDugmesi)
@@ -309,5 +477,7 @@ class MainActivity : Activity() {
     private companion object {
         const val YESIL = "#047857"
         const val KIRMIZI = "#B91C1C"
+        const val ISTEK_SAGLIK = 4101
+        const val ISTEK_BILDIRIM = 4102
     }
 }

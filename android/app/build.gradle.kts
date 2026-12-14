@@ -19,8 +19,8 @@ android {
         applicationId = "app.checkpaper.android"
         minSdk = 28
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     signingConfigs {
@@ -66,6 +66,11 @@ kotlin {
 
 dependencies {
     implementation("androidx.work:work-runtime:2.9.1")
+    // Health Connect (adım + uyku aggregate). Okuma izni sözleşmesi androidx.activity türlerini kullanır;
+    // düz Activity ile çalıştığımız için açıkça eklenir. runBlocking için coroutines.
+    implementation("androidx.health.connect:connect-client:1.1.0")
+    implementation("androidx.activity:activity:1.9.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 
     testImplementation("junit:junit:4.13.2")
     // Birim testleri düz JVM'de koşar; android.jar içindeki org.json iskeletleri çalışmaz.

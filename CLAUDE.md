@@ -203,8 +203,9 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
   - **M5a (yapıldı):** `cihaz` Edge Function + `android_oturum_yaz` / `android_metrik_yaz` RPC'leri, `android/`
     Kotlin iskeleti, cihaz anahtarı eşleştirme, UsageStats oturumları, açılış sayısı (`core/acilis.ts`), WorkManager
     arka plan eşitleme, `android.yml` CI (test + lint + APK).
-  - **M5b:** Health Connect aggregate ile adım/uyku (`android_metrik_yaz` hazır), "Sağlık verisi gönder" ayarı,
-    %80 limit bildirimi, gece kuralı doğrulaması (hesap zaten `core`'da, ek veri gerekmez).
+  - **M5b (yapıldı):** Health Connect aggregate ile adım/uyku (`android_metrik_yaz`), "Sağlık verisi gönder" ayarı,
+    %80 / aşım limit bildirimi (`arkaplan` ucundan hedef çekme, `okuma` kapsamı), gece kuralı uçtan uca testi
+    (`core/android-gece.test.ts`). Backend değişikliği gerekmedi.
 - **M6 — Cila:** haftalık özet kartı (Instagram story boyutu), telefon widget'ı.
 
 ## 9. Fikir listesi (şimdilik yapılmayacak)
@@ -272,6 +273,21 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
   (başlangıcının mantıksal günü); yalnızca Android oturumu olan kullanıcıda gösterilir. İlk eşitleme son 36 saati, sonrakiler son
   başarılı eşitlemeden 2 saat öncesini tarar (en çok 3 gün). Android `minSdk 28`, `targetSdk 35`; arka plan WorkManager 15 dk +
   `BOOT_COMPLETED` + uygulama açılışı + elle eşitleme (kalıcı bildirimli servis yok). Anahtar Android Keystore (AES-GCM) ile saklanır.
+- M5b Health Connect: `androidx.health.connect:connect-client` aggregate (`aggregateGroupByPeriod`, günlük dilimler; kayıtlar tek tek
+  toplanmaz). Adım/uyku takvim gününe göre (cihazın yerel takvim günü, gün sınırı uygulanmaz); bugün + önceki 2 gün gönderilir,
+  sunucu `greatest` ile yazar. "Sağlık verisi gönder" varsayılan kapalı, yalnızca telefonda elle açılır. İzinler: `READ_STEPS`,
+  `READ_SLEEP`, isteğe bağlı `READ_HEALTH_DATA_IN_BACKGROUND`. Arka planda (WorkManager) yalnızca arka plan izni varsa okunur,
+  yoksa uygulama açıkken eşitlenir. Health Connect kurulu değil / izin yok / `SecurityException` durumları ana ekranda kısa
+  not olur ve UsageStats eşitlemesini asla bozmaz (sağlık ve bildirim adımları ayrı, kendi hatalarını yakalar).
+  Rationale: `IzinGerekceActivity` (`ACTION_SHOW_PERMISSIONS_RATIONALE` ve Android 14+ `VIEW_PERMISSION_USAGE`).
+- M5b limit bildirimi: Android anahtarının `okuma` kapsamıyla `arkaplan` ucundan ham veri çekilir (GET, 15 dk'lık eşitlemeyle
+  birlikte; günlük `en_cok` oturum hedefi yoksa saatte en çok bir kez). Bugünkü değer Kotlin'de `core` hesabının küçük bir
+  karşılığıyla (`HedefUyarilari.kt`: gün/gece penceresi, aralık birleşimi, manuel işaret, sürüm seçimi, tempo) bulunur; sapmayı
+  `android/app/src/test/resources/uyari_vakalari.json` fixture'ı yakalar (Kotlin testi + `apps/wallpaper/src/veri/android-uyari.test.ts`).
+  Eşikler `tempo.ts` ile aynıdır: değer >= limitin %80'i ve değer > limit. Gün + hedef + eşik başına en çok 1 bildirim (yerelde
+  saklanır, ertesi gün temizlenir); %80'i atlayıp aşıma çıkan hedef için tek (aşım) bildirim gelir; bildirim gösterilemezse
+  (izin kapalı) eşik gönderilmiş sayılmaz. Bildirim kanalı `limit_uyarilari`, Android 13+ `POST_NOTIFICATIONS`. Haftalık ve
+  `daily_metrics` tabanlı hedefler için uyarı yok.
 - Android CI/imza: yerelde SDK gerekmez; `android.yml` birim test + lint + debug APK artifact üretir. Keystore secret'ları
   (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) tanımlı değilse standart debug
   imzasına düşer. Gradle wrapper repoda yok (sürüm workflow'da sabit).

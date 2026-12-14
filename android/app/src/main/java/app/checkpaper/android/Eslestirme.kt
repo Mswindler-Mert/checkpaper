@@ -7,6 +7,7 @@ import java.net.URISyntaxException
 object Eslestirme {
     private val ANAHTAR_DESENI = Regex("^ck_[0-9a-f]{8}_[0-9a-f]{64}$")
     private const val FONKSIYON_YOLU = "/functions/v1/cihaz"
+    private const val ARKAPLAN_YOLU = "/functions/v1/arkaplan"
 
     /** Panelin "Cihazlar" sayfasında üretilen anahtar biçimi: `ck_<8 hex>_<64 hex>`. */
     fun anahtarGecerliMi(anahtar: String): Boolean = ANAHTAR_DESENI.matches(anahtar)
@@ -39,4 +40,8 @@ object Eslestirme {
             else -> null
         }
     }
+
+    /** Eşleşmiş `.../functions/v1/cihaz` adresinden salt okunur `.../functions/v1/arkaplan` adresini türetir. */
+    fun arkaplanAdresi(cihazAdresi: String): String =
+        cihazAdresi.removeSuffix(FONKSIYON_YOLU) + ARKAPLAN_YOLU
 }

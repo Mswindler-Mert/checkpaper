@@ -1,0 +1,701 @@
+[
+  {
+    "ad": "karisik oturumlar, gece penceresi ve gun siniri",
+    "simdi": "2026-12-14T21:00:00Z",
+    "veri": {
+      "ayarlar": {
+        "gun_baslangici": "04:00",
+        "uyanik_baslangic": "08:00",
+        "uyanik_bitis": "24:00",
+        "gece_baslangici": "23:00",
+        "saat_dilimi": "Europe/Istanbul"
+      },
+      "goals": [
+        {
+          "id": "g-sosyal",
+          "baslik": "g-sosyal",
+          "metrik": "sosyal_dk",
+          "periyot": "gunluk",
+          "yon": "en_cok",
+          "sira": 1,
+          "arkaplanda_goster": true,
+          "bitis_tarihi": null
+        },
+        {
+          "id": "g-gece",
+          "baslik": "g-gece",
+          "metrik": "sosyal_gece_dk",
+          "periyot": "gunluk",
+          "yon": "en_cok",
+          "sira": 1,
+          "arkaplanda_goster": true,
+          "bitis_tarihi": null
+        },
+        {
+          "id": "g-insta",
+          "baslik": "g-insta",
+          "metrik": "instagram_dk",
+          "periyot": "gunluk",
+          "yon": "en_cok",
+          "sira": 1,
+          "arkaplanda_goster": true,
+          "bitis_tarihi": null
+        },
+        {
+          "id": "g-ders",
+          "baslik": "g-ders",
+          "metrik": "ders_dk",
+          "periyot": "gunluk",
+          "yon": "en_az",
+          "sira": 1,
+          "arkaplanda_goster": true,
+          "bitis_tarihi": null
+        },
+        {
+          "id": "g-hafta",
+          "baslik": "g-hafta",
+          "metrik": "sosyal_dk",
+          "periyot": "haftalik",
+          "yon": "en_cok",
+          "sira": 1,
+          "arkaplanda_goster": true,
+          "bitis_tarihi": null
+        },
+        {
+          "id": "g-bitti",
+          "baslik": "g-bitti",
+          "metrik": "sosyal_dk",
+          "periyot": "gunluk",
+          "yon": "en_cok",
+          "sira": 1,
+          "arkaplanda_goster": true,
+          "bitis_tarihi": "2026-12-13"
+        },
+        {
+          "id": "g-pazartesi-degil",
+          "baslik": "g-pazartesi-degil",
+          "metrik": "sosyal_dk",
+          "periyot": "gunluk",
+          "yon": "en_cok",
+          "sira": 1,
+          "arkaplanda_goster": true,
+          "bitis_tarihi": null
+        }
+      ],
+      "goal_versions": [
+        {
+          "id": "v-g-sosyal-2026-12-01",
+          "goal_id": "g-sosyal",
+          "gecerli_baslangic": "2026-12-01",
+          "tam_esik": 60,
+          "bronz_esik": 90,
+          "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+        },
+        {
+          "id": "v-g-gece-2026-12-01",
+          "goal_id": "g-gece",
+          "gecerli_baslangic": "2026-12-01",
+          "tam_esik": 0,
+          "bronz_esik": 10,
+          "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+        },
+        {
+          "id": "v-g-insta-2026-12-01",
+          "goal_id": "g-insta",
+          "gecerli_baslangic": "2026-12-01",
+          "tam_esik": 30,
+          "bronz_esik": 45,
+          "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+        },
+        {
+          "id": "v-g-ders-2026-12-01",
+          "goal_id": "g-ders",
+          "gecerli_baslangic": "2026-12-01",
+          "tam_esik": 60,
+          "bronz_esik": 30,
+          "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+        },
+        {
+          "id": "v-g-hafta-2026-12-01",
+          "goal_id": "g-hafta",
+          "gecerli_baslangic": "2026-12-01",
+          "tam_esik": 300,
+          "bronz_esik": null,
+          "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+        },
+        {
+          "id": "v-g-bitti-2026-12-01",
+          "goal_id": "g-bitti",
+          "gecerli_baslangic": "2026-12-01",
+          "tam_esik": 60,
+          "bronz_esik": null,
+          "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+        },
+        {
+          "id": "v-g-pazartesi-degil-2026-12-01",
+          "goal_id": "g-pazartesi-degil",
+          "gecerli_baslangic": "2026-12-01",
+          "tam_esik": 60,
+          "bronz_esik": null,
+          "aktif_gunler": [2, 3, 4, 5, 6, 7]
+        }
+      ],
+      "manual_marks": [],
+      "daily_metrics": [],
+      "sessions": [
+        {
+          "kategori": "sosyal",
+          "uygulama": "com.instagram.android",
+          "baslangic": "2026-12-14T08:00:00+00:00",
+          "bitis": "2026-12-14T08:25:00+00:00"
+        },
+        {
+          "kategori": "sosyal",
+          "uygulama": "instagram.com",
+          "baslangic": "2026-12-14T08:20:00+00:00",
+          "bitis": "2026-12-14T08:40:00+00:00"
+        },
+        {
+          "kategori": "sosyal",
+          "uygulama": "com.twitter.android",
+          "baslangic": "2026-12-14T09:00:00+00:00",
+          "bitis": "2026-12-14T09:10:00+00:00"
+        },
+        {
+          "kategori": "diger",
+          "uygulama": "com.google.android.youtube",
+          "baslangic": "2026-12-14T10:00:00+00:00",
+          "bitis": "2026-12-14T10:30:00+00:00"
+        },
+        {
+          "kategori": "ders",
+          "uygulama": null,
+          "baslangic": "2026-12-14T10:00:00+00:00",
+          "bitis": "2026-12-14T12:00:00+00:00"
+        },
+        {
+          "kategori": "sosyal",
+          "uygulama": "com.instagram.android",
+          "baslangic": "2026-12-14T20:10:00+00:00",
+          "bitis": "2026-12-14T20:25:00+00:00"
+        },
+        {
+          "kategori": "sosyal",
+          "uygulama": "com.instagram.android",
+          "baslangic": "2026-12-14T00:30:00+00:00",
+          "bitis": "2026-12-14T00:50:00+00:00"
+        },
+        {
+          "kategori": "sosyal",
+          "uygulama": "com.instagram.android",
+          "baslangic": "2026-12-14T00:50:00+00:00",
+          "bitis": "2026-12-14T01:10:00+00:00"
+        }
+      ]
+    },
+    "beklenen": [
+      {
+        "hedefId": "g-sosyal",
+        "degerDk": 75,
+        "limitDk": 60,
+        "durum": "YETISMEZ"
+      },
+      {
+        "hedefId": "g-gece",
+        "degerDk": 15,
+        "limitDk": 0,
+        "durum": "YETISMEZ"
+      },
+      {
+        "hedefId": "g-insta",
+        "degerDk": 65,
+        "limitDk": 30,
+        "durum": "YETISMEZ"
+      }
+    ]
+  },
+  {
+    "ad": "yuzde 80 siniri dahil, 47 dk degil",
+    "simdi": "2026-12-14T21:00:00Z",
+    "veri": {
+      "ayarlar": {
+        "gun_baslangici": "04:00",
+        "uyanik_baslangic": "08:00",
+        "uyanik_bitis": "24:00",
+        "gece_baslangici": "23:00",
+        "saat_dilimi": "Europe/Istanbul"
+      },
+      "goals": [
+        {
+          "id": "g-sosyal",
+          "baslik": "g-sosyal",
+          "metrik": "sosyal_dk",
+          "periyot": "gunluk",
+          "yon": "en_cok",
+          "sira": 1,
+          "arkaplanda_goster": true,
+          "bitis_tarihi": null
+        },
+        {
+          "id": "g-insta",
+          "baslik": "g-insta",
+          "metrik": "instagram_dk",
+          "periyot": "gunluk",
+          "yon": "en_cok",
+          "sira": 1,
+          "arkaplanda_goster": true,
+          "bitis_tarihi": null
+        }
+      ],
+      "goal_versions": [
+        {
+          "id": "v-g-sosyal-2026-12-01",
+          "goal_id": "g-sosyal",
+          "gecerli_baslangic": "2026-12-01",
+          "tam_esik": 60,
+          "bronz_esik": 90,
+          "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+        },
+        {
+          "id": "v-g-insta-2026-12-01",
+          "goal_id": "g-insta",
+          "gecerli_baslangic": "2026-12-01",
+          "tam_esik": 60,
+          "bronz_esik": 90,
+          "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+        }
+      ],
+      "manual_marks": [],
+      "daily_metrics": [],
+      "sessions": [
+        {
+          "kategori": "sosyal",
+          "uygulama": "com.instagram.android",
+          "baslangic": "2026-12-14T08:00:00+00:00",
+          "bitis": "2026-12-14T08:47:00+00:00"
+        },
+        {
+          "kategori": "sosyal",
+          "uygulama": "com.twitter.android",
+          "baslangic": "2026-12-14T12:00:00+00:00",
+          "bitis": "2026-12-14T12:01:00+00:00"
+        }
+      ]
+    },
+    "beklenen": [
+      {
+        "hedefId": "g-sosyal",
+        "degerDk": 48,
+        "limitDk": 60,
+        "durum": "GERIDE"
+      },
+      {
+        "hedefId": "g-insta",
+        "degerDk": 47,
+        "limitDk": 60,
+        "durum": "YOLUNDA"
+      }
+    ]
+  },
+  {
+    "ad": "tam limit asim degildir",
+    "simdi": "2026-12-14T21:00:00Z",
+    "veri": {
+      "ayarlar": {
+        "gun_baslangici": "04:00",
+        "uyanik_baslangic": "08:00",
+        "uyanik_bitis": "24:00",
+        "gece_baslangici": "23:00",
+        "saat_dilimi": "Europe/Istanbul"
+      },
+      "goals": [
+        {
+          "id": "g-sosyal",
+          "baslik": "g-sosyal",
+          "metrik": "sosyal_dk",
+          "periyot": "gunluk",
+          "yon": "en_cok",
+          "sira": 1,
+          "arkaplanda_goster": true,
+          "bitis_tarihi": null
+        }
+      ],
+      "goal_versions": [
+        {
+          "id": "v-g-sosyal-2026-12-01",
+          "goal_id": "g-sosyal",
+          "gecerli_baslangic": "2026-12-01",
+          "tam_esik": 60,
+          "bronz_esik": 90,
+          "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+        }
+      ],
+      "manual_marks": [],
+      "daily_metrics": [],
+      "sessions": [
+        {
+          "kategori": "sosyal",
+          "uygulama": "com.instagram.android",
+          "baslangic": "2026-12-14T08:00:00+00:00",
+          "bitis": "2026-12-14T08:50:00+00:00"
+        },
+        {
+          "kategori": "sosyal",
+          "uygulama": "com.twitter.android",
+          "baslangic": "2026-12-14T12:00:00+00:00",
+          "bitis": "2026-12-14T12:10:00+00:00"
+        }
+      ]
+    },
+    "beklenen": [
+      {
+        "hedefId": "g-sosyal",
+        "degerDk": 60,
+        "limitDk": 60,
+        "durum": "GERIDE"
+      }
+    ]
+  },
+  {
+    "ad": "manuel isaret otomatik degeri gecersiz kilar",
+    "simdi": "2026-12-14T21:00:00Z",
+    "veri": {
+      "ayarlar": {
+        "gun_baslangici": "04:00",
+        "uyanik_baslangic": "08:00",
+        "uyanik_bitis": "24:00",
+        "gece_baslangici": "23:00",
+        "saat_dilimi": "Europe/Istanbul"
+      },
+      "goals": [
+        {
+          "id": "g-sosyal",
+          "baslik": "g-sosyal",
+          "metrik": "sosyal_dk",
+          "periyot": "gunluk",
+          "yon": "en_cok",
+          "sira": 1,
+          "arkaplanda_goster": true,
+          "bitis_tarihi": null
+        }
+      ],
+      "goal_versions": [
+        {
+          "id": "v-g-sosyal-2026-12-01",
+          "goal_id": "g-sosyal",
+          "gecerli_baslangic": "2026-12-01",
+          "tam_esik": 60,
+          "bronz_esik": 90,
+          "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+        }
+      ],
+      "manual_marks": [
+        {
+          "id": "m1",
+          "goal_id": "g-sosyal",
+          "tarih": "2026-12-14",
+          "deger": 20,
+          "not": ""
+        },
+        {
+          "id": "m2",
+          "goal_id": "g-sosyal",
+          "tarih": "2026-12-13",
+          "deger": 99,
+          "not": ""
+        }
+      ],
+      "daily_metrics": [],
+      "sessions": [
+        {
+          "kategori": "sosyal",
+          "uygulama": "com.instagram.android",
+          "baslangic": "2026-12-14T08:00:00+00:00",
+          "bitis": "2026-12-14T08:50:00+00:00"
+        },
+        {
+          "kategori": "sosyal",
+          "uygulama": "com.twitter.android",
+          "baslangic": "2026-12-14T12:00:00+00:00",
+          "bitis": "2026-12-14T12:25:00+00:00"
+        }
+      ]
+    },
+    "beklenen": [
+      {
+        "hedefId": "g-sosyal",
+        "degerDk": 20,
+        "limitDk": 60,
+        "durum": "YOLUNDA"
+      }
+    ]
+  },
+  {
+    "ad": "oturum yoksa olcum yok",
+    "simdi": "2026-12-14T21:00:00Z",
+    "veri": {
+      "ayarlar": {
+        "gun_baslangici": "04:00",
+        "uyanik_baslangic": "08:00",
+        "uyanik_bitis": "24:00",
+        "gece_baslangici": "23:00",
+        "saat_dilimi": "Europe/Istanbul"
+      },
+      "goals": [
+        {
+          "id": "g-sosyal",
+          "baslik": "g-sosyal",
+          "metrik": "sosyal_dk",
+          "periyot": "gunluk",
+          "yon": "en_cok",
+          "sira": 1,
+          "arkaplanda_goster": true,
+          "bitis_tarihi": null
+        }
+      ],
+      "goal_versions": [
+        {
+          "id": "v-g-sosyal-2026-12-01",
+          "goal_id": "g-sosyal",
+          "gecerli_baslangic": "2026-12-01",
+          "tam_esik": 60,
+          "bronz_esik": 90,
+          "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+        }
+      ],
+      "manual_marks": [],
+      "daily_metrics": [],
+      "sessions": []
+    },
+    "beklenen": []
+  },
+  {
+    "ad": "gecerli surum bugunku esiktir",
+    "simdi": "2026-12-14T21:00:00Z",
+    "veri": {
+      "ayarlar": {
+        "gun_baslangici": "04:00",
+        "uyanik_baslangic": "08:00",
+        "uyanik_bitis": "24:00",
+        "gece_baslangici": "23:00",
+        "saat_dilimi": "Europe/Istanbul"
+      },
+      "goals": [
+        {
+          "id": "g-sosyal",
+          "baslik": "g-sosyal",
+          "metrik": "sosyal_dk",
+          "periyot": "gunluk",
+          "yon": "en_cok",
+          "sira": 1,
+          "arkaplanda_goster": true,
+          "bitis_tarihi": null
+        }
+      ],
+      "goal_versions": [
+        {
+          "id": "v-g-sosyal-2026-12-01",
+          "goal_id": "g-sosyal",
+          "gecerli_baslangic": "2026-12-01",
+          "tam_esik": 60,
+          "bronz_esik": 90,
+          "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+        },
+        {
+          "id": "v-g-sosyal-2026-12-14",
+          "goal_id": "g-sosyal",
+          "gecerli_baslangic": "2026-12-14",
+          "tam_esik": 100,
+          "bronz_esik": 120,
+          "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+        },
+        {
+          "id": "v-g-sosyal-2026-12-20",
+          "goal_id": "g-sosyal",
+          "gecerli_baslangic": "2026-12-20",
+          "tam_esik": 10,
+          "bronz_esik": 20,
+          "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+        }
+      ],
+      "manual_marks": [],
+      "daily_metrics": [],
+      "sessions": [
+        {
+          "kategori": "sosyal",
+          "uygulama": "com.instagram.android",
+          "baslangic": "2026-12-14T08:00:00+00:00",
+          "bitis": "2026-12-14T09:10:00+00:00"
+        },
+        {
+          "kategori": "sosyal",
+          "uygulama": "com.twitter.android",
+          "baslangic": "2026-12-14T12:00:00+00:00",
+          "bitis": "2026-12-14T12:05:00+00:00"
+        }
+      ]
+    },
+    "beklenen": [
+      {
+        "hedefId": "g-sosyal",
+        "degerDk": 75,
+        "limitDk": 100,
+        "durum": "YOLUNDA"
+      }
+    ]
+  },
+  {
+    "ad": "gun sinirindan once onceki gunun gece kurali",
+    "simdi": "2026-12-14T00:30:00Z",
+    "veri": {
+      "ayarlar": {
+        "gun_baslangici": "04:00",
+        "uyanik_baslangic": "08:00",
+        "uyanik_bitis": "24:00",
+        "gece_baslangici": "23:00",
+        "saat_dilimi": "Europe/Istanbul"
+      },
+      "goals": [
+        {
+          "id": "g-sosyal",
+          "baslik": "g-sosyal",
+          "metrik": "sosyal_dk",
+          "periyot": "gunluk",
+          "yon": "en_cok",
+          "sira": 1,
+          "arkaplanda_goster": true,
+          "bitis_tarihi": null
+        },
+        {
+          "id": "g-gece",
+          "baslik": "g-gece",
+          "metrik": "sosyal_gece_dk",
+          "periyot": "gunluk",
+          "yon": "en_cok",
+          "sira": 1,
+          "arkaplanda_goster": true,
+          "bitis_tarihi": null
+        }
+      ],
+      "goal_versions": [
+        {
+          "id": "v-g-sosyal-2026-12-01",
+          "goal_id": "g-sosyal",
+          "gecerli_baslangic": "2026-12-01",
+          "tam_esik": 60,
+          "bronz_esik": 90,
+          "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+        },
+        {
+          "id": "v-g-gece-2026-12-01",
+          "goal_id": "g-gece",
+          "gecerli_baslangic": "2026-12-01",
+          "tam_esik": 0,
+          "bronz_esik": 10,
+          "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+        }
+      ],
+      "manual_marks": [],
+      "daily_metrics": [],
+      "sessions": [
+        {
+          "kategori": "sosyal",
+          "uygulama": "com.instagram.android",
+          "baslangic": "2026-12-13T19:50:00+00:00",
+          "bitis": "2026-12-13T20:20:00+00:00"
+        },
+        {
+          "kategori": "sosyal",
+          "uygulama": "com.instagram.android",
+          "baslangic": "2026-12-14T00:10:00+00:00",
+          "bitis": "2026-12-14T00:25:00+00:00"
+        },
+        {
+          "kategori": "sosyal",
+          "uygulama": "com.instagram.android",
+          "baslangic": "2026-12-14T00:50:00+00:00",
+          "bitis": "2026-12-14T01:10:00+00:00"
+        }
+      ]
+    },
+    "beklenen": [
+      {
+        "hedefId": "g-sosyal",
+        "degerDk": 55,
+        "limitDk": 60,
+        "durum": "GERIDE"
+      },
+      {
+        "hedefId": "g-gece",
+        "degerDk": 45,
+        "limitDk": 0,
+        "durum": "YETISMEZ"
+      }
+    ]
+  },
+  {
+    "ad": "bitisik oturumlar birlesir",
+    "simdi": "2026-12-14T21:00:00Z",
+    "veri": {
+      "ayarlar": {
+        "gun_baslangici": "04:00",
+        "uyanik_baslangic": "08:00",
+        "uyanik_bitis": "24:00",
+        "gece_baslangici": "23:00",
+        "saat_dilimi": "Europe/Istanbul"
+      },
+      "goals": [
+        {
+          "id": "g-sosyal",
+          "baslik": "g-sosyal",
+          "metrik": "sosyal_dk",
+          "periyot": "gunluk",
+          "yon": "en_cok",
+          "sira": 1,
+          "arkaplanda_goster": true,
+          "bitis_tarihi": null
+        }
+      ],
+      "goal_versions": [
+        {
+          "id": "v-g-sosyal-2026-12-01",
+          "goal_id": "g-sosyal",
+          "gecerli_baslangic": "2026-12-01",
+          "tam_esik": 60,
+          "bronz_esik": 90,
+          "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+        }
+      ],
+      "manual_marks": [],
+      "daily_metrics": [],
+      "sessions": [
+        {
+          "kategori": "sosyal",
+          "uygulama": "com.instagram.android",
+          "baslangic": "2026-12-14T08:00:00+00:00",
+          "bitis": "2026-12-14T08:10:00+00:00"
+        },
+        {
+          "kategori": "sosyal",
+          "uygulama": "com.twitter.android",
+          "baslangic": "2026-12-14T08:10:00+00:00",
+          "bitis": "2026-12-14T08:20:00+00:00"
+        },
+        {
+          "kategori": "sosyal",
+          "uygulama": "tiktok.com",
+          "baslangic": "2026-12-14T08:05:00+00:00",
+          "bitis": "2026-12-14T08:12:00+00:00"
+        }
+      ]
+    },
+    "beklenen": [
+      {
+        "hedefId": "g-sosyal",
+        "degerDk": 20,
+        "limitDk": 60,
+        "durum": "YOLUNDA"
+      }
+    ]
+  }
+]

@@ -1,17 +1,23 @@
-# Checkpaper Android yardımcı (M5a)
+# Checkpaper Android yardımcı (M5a + M5b)
 
 Telefon ve tablette arka planda çalışır; Instagram, X, TikTok ve YouTube'un ön plan oturumlarını
 (`UsageStatsManager`) Supabase'e gönderir. Çift sayma yoktur: cihazlar toplam dakika değil, başlangıç-bitiş
 saatli oturum gönderir; `packages/core` örtüşen aralıkları birleştirir. Gece kuralı (23:00 sonrası) ve açılış
 sayısı da aynı oturumlardan `core`'da hesaplanır, Android'in ayrıca bir şey göndermesi gerekmez.
 
-- `minSdk 28`, `targetSdk 35`, Kotlin, ek arayüz/HTTP kütüphanesi yok (yalnızca `androidx.work`).
+- `minSdk 28`, `targetSdk 35`, Kotlin, ek arayüz/HTTP kütüphanesi yok (`androidx.work` ve Health Connect istemcisi).
 - Eşitleme: WorkManager ile 15 dakikada bir (ağ varken), açılışta (`BOOT_COMPLETED`), uygulama açılınca ve
   ana ekrandaki **Şimdi eşitle** düğmesiyle. Kalıcı bildirimli servis kullanılmaz.
 - Ana ekran: eşleştirme durumu, kullanım erişimi izni + kısayol, pil kısıtlaması kısayolu, son başarılı
   eşitleme zamanı ve son hata özeti (HTTP kodu / kısa mesaj).
 - Cihaz anahtarı (`ck_…`) Android Keystore (AES-256-GCM) ile şifrelenerek saklanır; ekranda yalnızca ön eki görünür.
-- Backend: `supabase/functions/cihaz` ve `checkpaper.android_oturum_yaz` / `android_metrik_yaz` RPC'leri.
+- **Sağlık verisi (M5b):** ana ekrandaki **Sağlık verisi gönder** anahtarı varsayılan kapalıdır; yalnızca telefonda aç,
+  tablette kapalı bırak. Health Connect'ten günlük toplam adım ve uyku okunur (`aggregate`; örtüşen kaynakları Health Connect
+  kendi önceliğine göre ayıklar, **Health** birinci olmalı). Health Connect kurulu değilse, izin verilmemişse ya da arka planda
+  okuma izni yoksa ana ekranda kısa bir not görünür; kullanım oturumu eşitlemesi bundan etkilenmez.
+- **Limit bildirimleri (M5b):** `en_cok` (üst sınır) hedefler limitin %80'ine ulaşınca ve aşılınca bildirim gelir
+  (hedef + eşik başına günde en çok bir kez). Android 13+ için bildirim izni ana ekrandan verilir.
+- Backend: `supabase/functions/cihaz` (yazma) ve `arkaplan` (hedef okuma, `okuma` kapsamı) ve `checkpaper.android_oturum_yaz` / `android_metrik_yaz` RPC'leri.
 
 ## Derleme
 

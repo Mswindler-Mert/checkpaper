@@ -21,6 +21,18 @@ class EslestirmeTest {
     }
 
     @Test
+    fun arkaplanAdresiCihazAdresindenTuretilir() {
+        assertEquals(
+            "https://abc.supabase.co/functions/v1/arkaplan",
+            Eslestirme.arkaplanAdresi("https://abc.supabase.co/functions/v1/cihaz"),
+        )
+        assertEquals(
+            "https://db.ornek.com:8443/functions/v1/arkaplan",
+            Eslestirme.arkaplanAdresi("https://db.ornek.com:8443/functions/v1/cihaz"),
+        )
+    }
+
+    @Test
     fun anahtarOnegiYalnizcaOnEkiGosterir() {
         assertEquals("ck_0123abcd", Eslestirme.anahtarOnegi(anahtar))
     }

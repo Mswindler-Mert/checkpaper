@@ -4,7 +4,7 @@ Günlük ve haftalık hedeflerini masaüstü arkaplanında gösteren, verileri k
 kendiliğinden tikleyen (üstünü çizen) bir sistem. Arkaplan [Lively Wallpaper](https://www.rocksdanister.com/lively/)
 ile çalışır, hedefler telefondan da açılan bir web panelinden yönetilir; bütün cihazlar aynı veriyi görür.
 
-> **Durum:** M5a (M1-M4 panel ve arkaplan, Chess.com / Hevy `cekici` ve Android yardımcının ilk sürümü: uygulama oturumları ve açılış sayısı; Health Connect ve bildirimler M5b).
+> **Durum:** M5b (M1-M4 panel ve arkaplan, Chess.com / Hevy `cekici` ve Android yardımcı: uygulama oturumları, açılış sayısı, Health Connect adım/uyku ve limit bildirimleri).
 
 <!-- Ekran görüntüsü: M4 sonrası eklenecek -->
 
@@ -14,7 +14,7 @@ ile çalışır, hedefler telefondan da açılan bir web panelinden yönetilir; 
 - Zincir ve kalkan: tam ve bronz halkalar, 7 kesintisiz tam günde kazanılan ve boş günleri otomatik kapatan gümüş kalkan (en çok 2 hak), kilometre taşları, ayrı haftalık zincir.
 - Salt okunur Lively arkaplanı: tek dosyalık yerel paket, cihaz anahtarıyla okuma, çevrimdışı önbellek ve gün dönümünde otomatik yeniden hesaplama.
 - Veri kaynakları: ders ve satranç süresi ([Heatmap](https://github.com/Mswindler-Mert/Heatmap) oturumları), Chess.com oyun sayısı (`satranc_oyun`, herkese açık API), antrenman (manuel tik veya Hevy Pro API, "sıradaki antrenman" Push → Pull → Bacak).
-- Android yardımcı (M5a): Instagram, X, TikTok ve YouTube için uygulama oturumları ve açılış sayısı (UsageStats), Heatmap oturumlarıyla aralık birleşimi (çift sayma yok). Planlanan (M5b): adım ve uyku (Health Connect), limit bildirimi.
+- Android yardımcı (M5a): Instagram, X, TikTok ve YouTube için uygulama oturumları ve açılış sayısı (UsageStats), Heatmap oturumlarıyla aralık birleşimi (çift sayma yok). M5b: adım ve uyku (Health Connect, varsayılan kapalı), `en_cok` hedefler için %80 ve aşım bildirimi.
 
 ## Mimari
 
@@ -108,6 +108,7 @@ Her kullanıcı kendi ücretsiz Supabase projesini ve Cloudflare Pages dağıtı
     3. GitHub **Actions → Android** çalıştırmasının `checkpaper-android-debug-apk` çıktısını indirip kur
        (bkz. [android/README.md](android/README.md): imza için keystore secret'ları).
     4. Uygulamada Supabase proje adresini ve anahtarı yapıştır, **Kullanım erişimini** aç, Samsung pil kısıtlamasını kapat.
+    5. İsteğe bağlı (M5b): yalnızca telefonda **Sağlık verisi gönder** anahtarını aç ve Health Connect izinlerini ver; limit bildirimleri için bildirim iznini ver.
 
 ## Geliştirme
 

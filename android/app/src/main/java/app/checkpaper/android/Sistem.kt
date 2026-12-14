@@ -81,6 +81,43 @@ class HttpEsitlemeIstemcisi : EsitlemeIstemcisi {
     }
 }
 
+/** `arkaplan` ucundan salt okunur hedef verisini çeker (GET, `x-checkpaper-anahtar` başlığı). */
+class HttpHedefKaynagi : HedefKaynagi {
+    @Throws(IOException::class)
+    override fun cek(adres: String, anahtar: String): SunucuYaniti {
+        val baglanti = URL(adres).openConnection() as HttpURLConnection
+        try {
+            baglanti.requestMethod = "GET"
+            baglanti.connectTimeout = 15_000
+            baglanti.readTimeout = 20_000
+            baglanti.instanceFollowRedirects = false
+            baglanti.setRequestProperty("x-checkpaper-anahtar", anahtar)
+            baglanti.setRequestProperty("accept", "application/json")
+
+            val kod = baglanti.responseCode
+            val akis = if (kod in 200..299) baglanti.inputStream else baglanti.errorStream
+            val metin = akis?.bufferedReader(Charsets.UTF_8)?.use { okuyucu ->
+                // Yanıt boyutu sınırlı: en çok 8 MiB okunur (olağan yanıt yüzlerce KB).
+                val tampon = CharArray(8192)
+                val sb = StringBuilder()
+                while (sb.length < EN_FAZLA_YANIT) {
+                    val n = okuyucu.read(tampon)
+                    if (n < 0) break
+                    sb.append(tampon, 0, n)
+                }
+                sb.toString()
+            }.orEmpty()
+            return SunucuYaniti(kod, metin)
+        } finally {
+            baglanti.disconnect()
+        }
+    }
+
+    private companion object {
+        const val EN_FAZLA_YANIT = 8 * 1024 * 1024
+    }
+}
+
 /** WorkManager zamanlaması ve ortak "şimdi eşitle" girişi. */
 object EsitlemeYonetici {
     private const val IS_ADI = "checkpaper_periyodik_esitleme"
@@ -99,19 +136,48 @@ object EsitlemeYonetici {
         WorkManager.getInstance(context.applicationContext).cancelUniqueWork(IS_ADI)
     }
 
-    /** Eşleşmemişse `null`. Ağ çağrısı yapar: ana iş parçacığında çağrılmamalı. */
-    fun calistir(context: Context): EsitlemeSonucu? {
+    /**
+     * Eşleşmemişse `null`. Ağ çağrısı yapar: ana iş parçacığında çağrılmamalı.
+     * Sıra: (1) kullanım oturumları, (2) Health Connect, (3) limit bildirimleri. (2) ve (3) kendi hatalarını
+     * ana ekrandaki durum notlarına yazar ve (1)'in sonucunu asla etkilemez.
+     */
+    fun calistir(context: Context, arkaPlan: Boolean = true): EsitlemeSonucu? {
         val depo = Depo(context)
         val adres = depo.sunucuAdresi
         val anahtar = depo.anahtar
         if (adres == null || anahtar == null) return null
+        val istemci = HttpEsitlemeIstemcisi()
         val esitleyici = Esitleyici(
             kaynak = UsageOlayKaynagi(context),
-            istemci = HttpEsitlemeIstemcisi(),
+            istemci = istemci,
             depo = depo,
             izinVarMi = { KullanimIzni.verilmisMi(context) },
         )
-        return esitleyici.esitle(adres, anahtar, System.currentTimeMillis())
+        val simdi = System.currentTimeMillis()
+        val sonuc = esitleyici.esitle(adres, anahtar, simdi)
+
+        depo.saglikDurumu = guvenli("Health Connect") {
+            SaglikEsitleyici(HealthConnectKaynagi(context), istemci, depo)
+                .esitle(adres, anahtar, System.currentTimeMillis(), arkaPlan)
+        }
+        depo.bildirimDurumu = guvenli("Bildirim") {
+            if (!Bildirimci.izinVarMi(context)) {
+                "Bildirim izni kapalı"
+            } else {
+                LimitUyarilari(HttpHedefKaynagi(), depo, depo, Bildirimci.hazirla(context))
+                    .calistir(adres, anahtar, System.currentTimeMillis())
+            }
+        }
+        return sonuc
+    }
+
+    /** Yan görevlerdeki beklenmeyen istisnayı ana eşitlemeye taşımadan kısa nota çevirir. */
+    private fun guvenli(ad: String, islem: () -> String?): String? = try {
+        islem()
+    } catch (e: Exception) {
+        "$ad: ${e.javaClass.simpleName}"
+    } catch (e: LinkageError) {
+        "$ad: ${e.javaClass.simpleName}"
     }
 }
 

@@ -3,7 +3,7 @@ package app.checkpaper.android
 import android.content.Context
 
 /** Eşleştirme bilgisi ve eşitleme durumu. Anahtar şifreli, geri kalanı açık saklanır (sır değildir). */
-class Depo(context: Context) : DurumDeposu {
+class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu, UyariGecmisi {
     private val tercihler =
         context.applicationContext.getSharedPreferences(DOSYA, Context.MODE_PRIVATE)
     private val sifreleyici = AnahtarSifreleyici()
@@ -31,6 +31,57 @@ class Depo(context: Context) : DurumDeposu {
         get() = tercihler.getString(SON_HATA, null)
         set(deger) = tercihler.edit().putString(SON_HATA, deger).apply()
 
+    // ---- M5b: sağlık verisi (varsayılan kapalı; her cihazda elle açılır, tablet için kapalı kalır)
+
+    override var saglikGonder: Boolean
+        get() = tercihler.getBoolean(SAGLIK_GONDER, false)
+        set(deger) = tercihler.edit().putBoolean(SAGLIK_GONDER, deger).apply()
+
+    override var saglikSonBasariliMs: Long
+        get() = tercihler.getLong(SAGLIK_SON_BASARILI, 0L)
+        set(deger) = tercihler.edit().putLong(SAGLIK_SON_BASARILI, deger).apply()
+
+    var saglikDurumu: String?
+        get() = tercihler.getString(SAGLIK_DURUMU, null)
+        set(deger) = tercihler.edit().putString(SAGLIK_DURUMU, deger).apply()
+
+    // ---- M5b: limit bildirimleri
+
+    var bildirimDurumu: String?
+        get() = tercihler.getString(BILDIRIM_DURUMU, null)
+        set(deger) = tercihler.edit().putString(BILDIRIM_DURUMU, deger).apply()
+
+    /** Bildirim izni en az bir kez istendi mi (kalıcı red sonrası Ayarlar'a yönlendirmek için). */
+    var bildirimIstendi: Boolean
+        get() = tercihler.getBoolean(BILDIRIM_ISTENDI, false)
+        set(deger) = tercihler.edit().putBoolean(BILDIRIM_ISTENDI, deger).apply()
+
+    override var sonHedefCekmeMs: Long
+        get() = tercihler.getLong(SON_HEDEF_CEKME, 0L)
+        set(deger) = tercihler.edit().putLong(SON_HEDEF_CEKME, deger).apply()
+
+    override var hedefAdayiVar: Boolean
+        get() = tercihler.getBoolean(HEDEF_ADAYI_VAR, true)
+        set(deger) = tercihler.edit().putBoolean(HEDEF_ADAYI_VAR, deger).apply()
+
+    override fun gonderildiMi(anahtar: String): Boolean =
+        (tercihler.getStringSet(UYARI_GONDERILEN, null) ?: emptySet()).contains(anahtar)
+
+    override fun isaretle(anahtarlar: Collection<String>) {
+        if (anahtarlar.isEmpty()) return
+        val yeni = HashSet(tercihler.getStringSet(UYARI_GONDERILEN, null) ?: emptySet())
+        yeni.addAll(anahtarlar)
+        tercihler.edit().putStringSet(UYARI_GONDERILEN, yeni).apply()
+    }
+
+    override fun gunuDegistir(gun: String) {
+        val mevcut = tercihler.getStringSet(UYARI_GONDERILEN, null) ?: return
+        val bugunku = mevcut.filterTo(HashSet()) { it.startsWith("$gun|") }
+        if (bugunku.size != mevcut.size) {
+            tercihler.edit().putStringSet(UYARI_GONDERILEN, bugunku).apply()
+        }
+    }
+
     fun eslesmisMi(): Boolean = sunucuAdresi != null && anahtar != null
 
     fun eslestir(adres: String, yeniAnahtar: String) {
@@ -40,6 +91,10 @@ class Depo(context: Context) : DurumDeposu {
             .putLong(SON_BASARILI, 0L)
             .putLong(SON_DENEME, 0L)
             .remove(SON_HATA)
+            .remove(SAGLIK_DURUMU)
+            .remove(BILDIRIM_DURUMU)
+            .remove(UYARI_GONDERILEN)
+            .putLong(SON_HEDEF_CEKME, 0L)
             .apply()
     }
 
@@ -54,5 +109,13 @@ class Depo(context: Context) : DurumDeposu {
         const val SON_BASARILI = "son_basarili_ms"
         const val SON_DENEME = "son_deneme_ms"
         const val SON_HATA = "son_hata"
+        const val SAGLIK_GONDER = "saglik_gonder"
+        const val SAGLIK_SON_BASARILI = "saglik_son_basarili_ms"
+        const val SAGLIK_DURUMU = "saglik_durumu"
+        const val BILDIRIM_DURUMU = "bildirim_durumu"
+        const val BILDIRIM_ISTENDI = "bildirim_istendi"
+        const val SON_HEDEF_CEKME = "son_hedef_cekme_ms"
+        const val HEDEF_ADAYI_VAR = "hedef_adayi_var"
+        const val UYARI_GONDERILEN = "uyari_gonderilen"
     }
 }
