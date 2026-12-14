@@ -81,7 +81,14 @@ jobs:
 
       - name: Birim testleri ve lint
         working-directory: android
-        run: gradle --no-daemon --stacktrace testDebugUnitTest lintDebug
+        run: |
+          set -o pipefail
+          if ! gradle --no-daemon --stacktrace --continue testDebugUnitTest lintDebug 2>&1 | tee "$RUNNER_TEMP/test.log"; then
+            # Log indirmek oturum gerektirir; hata ozetini annotation olarak herkese acik yaz.
+            ozet=$(grep -E "^e: |error:|FAILED|What went wrong|Execution failed|Error:|Unresolved|Caused by|Test .* FAILED|AssertionError" -A2 "$RUNNER_TEMP/test.log" | head -40 | sed ':a;N;$!ba;s/\n/%0A/g')
+            echo "::error title=testler ve lint::$ozet"
+            exit 1
+          fi
 
       - name: Debug APK
         working-directory: android
