@@ -13,7 +13,7 @@ val ozelImzaVar = !keystoreYolu.isNullOrBlank() && file(keystoreYolu).isFile
 
 android {
     namespace = "app.checkpaper.android"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "app.checkpaper.android"

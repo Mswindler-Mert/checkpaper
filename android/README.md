@@ -25,7 +25,7 @@ Yerelde Android SDK gerekmez. `.github/workflows/android.yml` birim testlerini, 
 `assembleDebug`'ı çalıştırır; APK, çalıştırmanın **Artifacts** bölümünde `checkpaper-android-debug-apk` adıyla durur.
 
 Android Studio ile açmak istersen `android/` klasörünü aç (Gradle wrapper repoda yok; Studio kendisi önerir).
-Sürümler: AGP 8.7.3, Kotlin 2.1.0, Gradle 8.10.2, JDK 17.
+Sürümler: AGP 8.9.1, Kotlin 2.1.0, Gradle 8.12.1, compileSdk 36 (targetSdk 35), JDK 17.
 
 ## İmza (kendi keystore'un)
 
