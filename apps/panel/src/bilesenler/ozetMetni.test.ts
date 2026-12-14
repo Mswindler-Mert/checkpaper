@@ -1,7 +1,7 @@
 import type { HaftalikOzet } from '@checkpaper/core'
 import { describe, expect, it } from 'vitest'
 
-import { haftaAraligiMetni, ozetSatirlari } from './ozetMetni.ts'
+import { haftaAraligiMetni, ozetSatirlari, ozetSatirPlani } from './ozetMetni.ts'
 
 describe('haftaAraligiMetni', () => {
   it('aynı ay, ay değişimi ve yıl değişimi', () => {
@@ -61,5 +61,15 @@ describe('ozetSatirlari', () => {
 
   it('satır sayısı sınırlanır', () => {
     expect(ozetSatirlari(ozet, 2)).toHaveLength(2)
+  })
+
+  it('sığmayan hedefler `+N hedef` özet satırına toplanır', () => {
+    // 3 satır, 3 yuva: hepsi sığar.
+    expect(ozetSatirPlani(ozet, 3)).toMatchObject({ fazla: 0, fazlaMetni: null })
+    expect(ozetSatirPlani(ozet, 3).satirlar).toHaveLength(3)
+    // 3 satır, 2 yuva: 1 satır + `+2 hedef` (özet satırı bir yuva tutar).
+    const plan = ozetSatirPlani(ozet, 2)
+    expect(plan.satirlar.map((s) => s.baslik)).toEqual(['Antrenman'])
+    expect(plan).toMatchObject({ fazla: 2, fazlaMetni: '+2 hedef' })
   })
 })

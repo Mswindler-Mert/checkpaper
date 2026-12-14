@@ -320,4 +320,10 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
   kullanıcı pencereyi görüp reddederse zorlanmaz, not + her zaman hazır **Health Connect ayarlarını aç** düğmesi vardır. Adım/uyku
   ve arka plan okuma izinleri ayrı düğmelerle istenir. Pil kısıtlaması zorunlu uyarı değil, isteğe bağlı "anlık güncelleme" seçeneğidir.
   Android sürümü 0.3.0 (`versionCode = 3`).
+- M6.1 cila (Android 0.3.1, `versionCode = 4`; backend değişikliği yok): widget'ta güncelleme saati altta değil başlıkta, ⟳'nin solunda
+  (`Son: HH:mm`; hata/yenileme durumu da orada kısa halde); en çok 5 hedef satırı, fazlası için 4 satır + `+N hedef daha`. Ana ekran
+  `ScrollView`'a sistem çubuğu + çentik boşlukları verilir (içeriğe değil; `clipToPadding`), eşleşmiş cihazda eşleştirme formu gizli,
+  yalnızca `Anahtarı değiştir` ile açılır. Haftalık özet kartı: `ozetYerlesim.ts` (hedef sayısına göre dikey yerleşim; `ALT_BOLGE_Y = 1770`
+  altı filigrana ayrılmıştır, 7 satıra kadar sığar, fazlası `+N hedef`); sürmekte olan bugün (`HaftalikOzetGunu.devam`) kırmızı değil
+  nötr koyu zemin + çerçeveyle çizilir; önizleme genişliği `min(100%, 26rem, 78vh·9/16)`.
 - Görsellik ilkeleri: arkaplanda yalnızca `transform`/`opacity` ile tek seferlik CSS geçişleri kullanılır (sonsuz animasyon, canvas, `backdrop-filter` yok), `prefers-reduced-motion` desteklenir. Kutlama yalnızca aynı mantıksal günde tamamlanma geçişinde tetiklenir; açılışta ve gün dönümünde çıkmaz (`core/kutlama.ts`). Yıllık ızgara `zincir.gunDurumlari`ndan üretilir (`core/izgara.ts`, 53 hafta).

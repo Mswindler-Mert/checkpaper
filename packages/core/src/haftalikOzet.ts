@@ -13,6 +13,11 @@ export interface HaftalikOzetGunu {
   gun: GunAnahtari
   /** `null`: gün henüz gelmedi. Bugün halkasızsa `'yok'` döner (gün sürüyor, zinciri kırmaz). */
   halka: Halka | null
+  /**
+   * Henüz kapanmamış bugün ve halkası yok (`halka === 'yok'`): gün sürüyor, başarısız sayılmaz.
+   * Kart bu günü "boş" (kırmızı) yerine "devam ediyor" olarak çizer.
+   */
+  devam: boolean
 }
 
 export interface HaftalikGunlukHedefOzeti {
@@ -93,12 +98,13 @@ export function haftalikOzetHesapla(
   let bos = 0
   for (const gun of gunAraligi(pazartesi, pazar)) {
     if (gun > bugunGunu) {
-      gunler.push({ gun, halka: null })
+      gunler.push({ gun, halka: null, devam: false })
       continue
     }
     const halka = zincir.gunDurumlari.get(gun) ?? 'notr'
-    gunler.push({ gun, halka })
-    if (gun === bugunGunu && halka === 'yok') continue
+    const devam = gun === bugunGunu && halka === 'yok'
+    gunler.push({ gun, halka, devam })
+    if (devam) continue
     if (halka === 'tam') tam += 1
     else if (halka === 'bronz') bronz += 1
     else if (halka === 'kalkan') kalkan += 1

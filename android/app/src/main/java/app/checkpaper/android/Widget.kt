@@ -21,8 +21,14 @@ import org.json.JSONObject
 
 /** Widget metinleri ve çubuk renkleri (Android bağımsız, birim testli). */
 object WidgetMetni {
-    /** Ana ekranda en çok bu kadar hedef satırı gösterilir (layout'taki yuva sayısı). */
-    const val EN_COK_SATIR = 6
+    /** Standart 4×2 widget'a kırpılmadan sığan hedef satırı sayısı (layout'taki yuva sayısı). */
+    const val EN_COK_SATIR = 5
+
+    /** Hedef sayısı yuvaları aşarsa son yuva `+N hedef daha` notuna ayrılır: (gösterilen satır, gizlenen). */
+    fun satirPlani(toplam: Int): Pair<Int, Int> =
+        if (toplam <= EN_COK_SATIR) toplam to 0 else (EN_COK_SATIR - 1) to (toplam - (EN_COK_SATIR - 1))
+
+    fun fazlaMetni(gizlenen: Int): String = "+$gizlenen hedef daha"
 
     /** `tam`, `bronz`, `devam`, `asim`: layout'taki dört çubuk çeşidinden hangisi. */
     fun cubukTuru(kart: WidgetKarti): String {
@@ -59,9 +65,19 @@ object WidgetMetni {
         return "${kart.degerMetni} / $ek${kart.limitMetni}$birim"
     }
 
-    /** `HH:mm` biçiminde güncelleme saati metni; ör. `Güncellendi 14:32`. */
+    /** Başlıktaki küçük güncelleme saati metni; ör. `Son: 14:32`. */
     fun guncellemeMetni(hesapMs: Long, zone: ZoneId): String =
-        "Güncellendi " + DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochMilli(hesapMs).atZone(zone))
+        "Son: " + DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochMilli(hesapMs).atZone(zone))
+
+    /**
+     * Hedef satırları varken başlıktaki küçük not: hata/yenileme durumu varsa kısa hali, yoksa güncelleme saati.
+     * Böylece alt satır kalmaz ve içerik alttan kesilmez.
+     */
+    fun ustNot(durum: String?, hesapMs: Long, zone: ZoneId): String {
+        if (durum == null) return guncellemeMetni(hesapMs, zone)
+        if (durum.startsWith("Güncelleniyor")) return durum
+        return "⚠ " + durum.substringAfter(": ")
+    }
 }
 
 /** Widget için çıkan durum: hesaplanan özet ya da kısa bir not. */
@@ -134,13 +150,13 @@ class CheckpaperWidget : AppWidgetProvider() {
 
 object WidgetGoruntusu {
     private val SATIRLAR = intArrayOf(
-        R.id.w_satir0, R.id.w_satir1, R.id.w_satir2, R.id.w_satir3, R.id.w_satir4, R.id.w_satir5,
+        R.id.w_satir0, R.id.w_satir1, R.id.w_satir2, R.id.w_satir3, R.id.w_satir4,
     )
     private val BASLIKLAR = intArrayOf(
-        R.id.w_baslik0, R.id.w_baslik1, R.id.w_baslik2, R.id.w_baslik3, R.id.w_baslik4, R.id.w_baslik5,
+        R.id.w_baslik0, R.id.w_baslik1, R.id.w_baslik2, R.id.w_baslik3, R.id.w_baslik4,
     )
     private val DEGERLER = intArrayOf(
-        R.id.w_deger0, R.id.w_deger1, R.id.w_deger2, R.id.w_deger3, R.id.w_deger4, R.id.w_deger5,
+        R.id.w_deger0, R.id.w_deger1, R.id.w_deger2, R.id.w_deger3, R.id.w_deger4,
     )
     private val CUBUKLAR: Array<IntArray> = arrayOf(
         intArrayOf(R.id.w_bar0_tam, R.id.w_bar0_bronz, R.id.w_bar0_devam, R.id.w_bar0_asim),
@@ -148,7 +164,6 @@ object WidgetGoruntusu {
         intArrayOf(R.id.w_bar2_tam, R.id.w_bar2_bronz, R.id.w_bar2_devam, R.id.w_bar2_asim),
         intArrayOf(R.id.w_bar3_tam, R.id.w_bar3_bronz, R.id.w_bar3_devam, R.id.w_bar3_asim),
         intArrayOf(R.id.w_bar4_tam, R.id.w_bar4_bronz, R.id.w_bar4_devam, R.id.w_bar4_asim),
-        intArrayOf(R.id.w_bar5_tam, R.id.w_bar5_bronz, R.id.w_bar5_devam, R.id.w_bar5_asim),
     )
     private val TURLER = arrayOf("tam", "bronz", "devam", "asim")
 
@@ -185,6 +200,8 @@ object WidgetGoruntusu {
 
         for (i in SATIRLAR.indices) v.setViewVisibility(SATIRLAR[i], android.view.View.GONE)
         v.setViewVisibility(R.id.w_mesaj, android.view.View.GONE)
+        v.setViewVisibility(R.id.w_fazla, android.view.View.GONE)
+        v.setViewVisibility(R.id.w_guncelleme, android.view.View.GONE)
 
         if (!depo.eslesmisMi()) {
             v.setTextViewText(R.id.w_zincir, "Checkpaper")
@@ -203,7 +220,8 @@ object WidgetGoruntusu {
         v.setTextViewText(R.id.w_zincir, WidgetMetni.zincirMetni(ozet))
         v.setTextViewText(R.id.w_alt, WidgetMetni.altMetni(ozet))
 
-        val kartlar = ozet.kartlar.take(WidgetMetni.EN_COK_SATIR)
+        val (gosterilen, gizlenen) = WidgetMetni.satirPlani(ozet.kartlar.size)
+        val kartlar = ozet.kartlar.take(gosterilen)
         for ((i, kart) in kartlar.withIndex()) {
             v.setViewVisibility(SATIRLAR[i], android.view.View.VISIBLE)
             v.setTextViewText(BASLIKLAR[i], WidgetMetni.satirBasligi(kart))
@@ -216,13 +234,17 @@ object WidgetGoruntusu {
                 if (gorunur) v.setProgressBar(CUBUKLAR[i][k], 100, kart.oran, false)
             }
         }
-        if (kartlar.isEmpty()) mesaj(v, "Bugün için görünen günlük hedef yok.")
+        if (gizlenen > 0) {
+            v.setTextViewText(R.id.w_fazla, WidgetMetni.fazlaMetni(gizlenen))
+            v.setViewVisibility(R.id.w_fazla, android.view.View.VISIBLE)
+        }
 
-        val not = depo.widgetDurumu
-        if (not != null) {
-            mesaj(v, not)
-        } else if (kartlar.isNotEmpty()) {
-            mesaj(v, WidgetMetni.guncellemeMetni(ozet.hesapMs, ZoneId.systemDefault()))
+        if (kartlar.isEmpty()) {
+            mesaj(v, depo.widgetDurumu ?: "Bugün için görünen günlük hedef yok.")
+        } else {
+            // Güncelleme saati / durum notu en üstte, ⟳ düğmesinin solunda: altta satır kalmaz, kırpılmaz.
+            v.setTextViewText(R.id.w_guncelleme, WidgetMetni.ustNot(depo.widgetDurumu, ozet.hesapMs, ZoneId.systemDefault()))
+            v.setViewVisibility(R.id.w_guncelleme, android.view.View.VISIBLE)
         }
         return v
     }

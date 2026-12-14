@@ -56,7 +56,20 @@ class WidgetTest {
         assertEquals("Haftalık Zincir · 🛡 1 · kalkan kullanıldı", WidgetMetni.altMetni(ozet))
         assertEquals("Başlangıç", WidgetMetni.altMetni(ozet.copy(hak = 0, kalkanKullanildi = false, unvan = "Başlangıç")))
         val saat = Instant.parse("2026-12-14T11:32:00Z").toEpochMilli()
-        assertEquals("Güncellendi 14:32", WidgetMetni.guncellemeMetni(saat, ZoneId.of("Europe/Istanbul")))
+        val tz = ZoneId.of("Europe/Istanbul")
+        assertEquals("Son: 14:32", WidgetMetni.guncellemeMetni(saat, tz))
+        assertEquals("Son: 14:32", WidgetMetni.ustNot(null, saat, tz))
+        assertEquals("⚠ ağ hatası", WidgetMetni.ustNot("Güncellenemedi: ağ hatası", saat, tz))
+        assertEquals("Güncelleniyor…", WidgetMetni.ustNot("Güncelleniyor…", saat, tz))
+    }
+
+    @Test
+    fun satirPlaniFazlaHedefiOzetNotunaCevirir() {
+        assertEquals(0 to 0, WidgetMetni.satirPlani(0))
+        assertEquals(5 to 0, WidgetMetni.satirPlani(5))
+        assertEquals(4 to 2, WidgetMetni.satirPlani(6))
+        assertEquals(4 to 5, WidgetMetni.satirPlani(9))
+        assertEquals("+2 hedef daha", WidgetMetni.fazlaMetni(2))
     }
 
     @Test

@@ -98,7 +98,12 @@ export function OzetSayfasi({ girdi, bugun }: { girdi: Girdi; bugun: GunAnahtari
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-xs overflow-hidden rounded-2xl border border-zinc-800">
+      {/* Önizleme: oran (9:16) bozulmadan hem genişlikle hem de ekran yüksekliğinin %78'iyle sınırlı;
+          indirilen PNG yine tam 1080×1920. */}
+      <div
+        className="mx-auto overflow-hidden rounded-2xl border border-zinc-800"
+        style={{ width: 'min(100%, 26rem, calc(78vh * 9 / 16))' }}
+      >
         <canvas
           ref={tuval}
           width={KART_GENISLIK}

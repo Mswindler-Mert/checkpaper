@@ -89,6 +89,8 @@ describe('haftalikOzetHesapla', () => {
       'bronz',
       'tam',
     ])
+    // Geçmişte kalan boş gün kırmızı (`yok`) kalır, `devam` olmaz.
+    expect(ozet.gunler.some((x) => x.devam)).toBe(false)
     expect(ozet).toMatchObject({ tam: 4, bronz: 2, kalkan: 0, bos: 1, zincirUzunlugu: 4 })
     expect(ozet.gunlukHedefler).toEqual([
       expect.objectContaining({
@@ -109,6 +111,16 @@ describe('haftalikOzetHesapla', () => {
     const ozet = haftalikOzetHesapla(girdi(), g('2026-12-09'), g('2026-12-09'))
     expect(ozet.suHaftaMi).toBe(true)
     expect(ozet.gunler.map((x) => x.halka)).toEqual(['tam', 'bronz', 'yok', null, null, null, null])
+    // Yalnızca sürmekte olan bugün `devam`; gelecek ve geçmiş günler değil.
+    expect(ozet.gunler.map((x) => x.devam)).toEqual([
+      false,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+    ])
     expect(ozet).toMatchObject({ tam: 1, bronz: 1, kalkan: 0, bos: 0, zincirUzunlugu: 2 })
     expect(ozet.gunlukHedefler[0]).toMatchObject({ gunSayisi: 2, tamGun: 1, bronzGun: 1 })
     expect(ozet.gunlukHedefler[0]?.toplam).toBe(20000)

@@ -39,6 +39,8 @@ class MainActivity : Activity() {
     private lateinit var sunucuGirdisi: EditText
     private lateinit var anahtarGirdisi: EditText
     private lateinit var kaldirDugmesi: Button
+    private lateinit var anahtarDegistirDugmesi: Button
+    private lateinit var eslesmeFormu: LinearLayout
     private lateinit var izinDurumu: TextView
     private lateinit var pilDurumu: TextView
     private lateinit var esitleDugmesi: Button
@@ -66,6 +68,9 @@ class MainActivity : Activity() {
 
     /** İzin akışından kalan kısa yönlendirme notu (ana ekranda sağlık bölümünde gösterilir). */
     private var saglikIzinNotu: String? = null
+
+    /** Eşleşmiş cihazda "Anahtarı değiştir" ile açılan eşleştirme formu görünür mü. */
+    private var eslesmeFormuAcik = false
 
     /** Anahtarı programatik güncellerken dinleyicinin tetiklenmemesi için. */
     private var anahtarGuncelleniyor = false
@@ -129,6 +134,7 @@ class MainActivity : Activity() {
         }
         depo.eslestir(adres, anahtar)
         anahtarGirdisi.text.clear()
+        eslesmeFormuAcik = false
         EsitlemeYonetici.planla(this)
         guncelle()
         esitle(elle = true)
@@ -137,6 +143,7 @@ class MainActivity : Activity() {
     private fun eslesmeyiKaldir() {
         EsitlemeYonetici.planiKaldir(this)
         depo.eslesmeyiKaldir()
+        eslesmeFormuAcik = false
         guncelle()
     }
 
@@ -304,7 +311,13 @@ class MainActivity : Activity() {
 
             else -> durum(eslesmeDurumu, false, "Eşleşmedi")
         }
-        kaldirDugmesi.isEnabled = adres != null
+        // Eşleşmiş cihazda kompakt görünüm: form yalnızca "Anahtarı değiştir" ile açılır; eşleşme yokken hep açık.
+        val formGorunur = !eslesmis || eslesmeFormuAcik
+        eslesmeFormu.visibility = if (formGorunur) View.VISIBLE else View.GONE
+        anahtarDegistirDugmesi.visibility = if (eslesmis) View.VISIBLE else View.GONE
+        anahtarDegistirDugmesi.text = if (eslesmeFormuAcik) "Vazgeç" else "Anahtarı değiştir"
+        kaldirDugmesi.visibility = if (adres != null) View.VISIBLE else View.GONE
+        if (formGorunur && adres != null && sunucuGirdisi.text.isNullOrEmpty()) sunucuGirdisi.setText(adres)
 
         val izin = KullanimIzni.verilmisMi(this)
         durum(izinDurumu, izin, if (izin) "Kullanım erişimi verildi" else "Kullanım erişimi verilmedi")
@@ -394,19 +407,6 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             val bosluk = dp(16)
             setPadding(bosluk, bosluk, bosluk, bosluk)
-            setOnApplyWindowInsetsListener { gorunum, insets ->
-                // targetSdk 35: içerik sistem çubuklarının altına uzanır, kenar boşlukları elle eklenir.
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    val cubuk = insets.getInsets(WindowInsets.Type.systemBars())
-                    gorunum.setPadding(
-                        bosluk + cubuk.left,
-                        bosluk + cubuk.top,
-                        bosluk + cubuk.right,
-                        bosluk + cubuk.bottom,
-                    )
-                }
-                insets
-            }
         }
 
         kok.addView(baslik("Checkpaper", 26))
@@ -420,7 +420,8 @@ class MainActivity : Activity() {
         kok.addView(bolum("Eşleştirme"))
         eslesmeDurumu = durumGorunumu()
         kok.addView(eslesmeDurumu)
-        kok.addView(
+        eslesmeFormu = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        eslesmeFormu.addView(
             aciklama(
                 "Panel › Cihazlar sayfasında “Android yardımcı” türünde bir cihaz oluştur; " +
                     "anahtarı ve Supabase proje adresini buraya yapıştır. Telefon ve tablet için ayrı cihaz oluştur.",
@@ -429,14 +430,20 @@ class MainActivity : Activity() {
         sunucuGirdisi = girdi("Supabase proje adresi (https://…supabase.co)").apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
         }
-        kok.addView(sunucuGirdisi)
+        eslesmeFormu.addView(sunucuGirdisi)
         anahtarGirdisi = girdi("Cihaz anahtarı (ck_…)").apply {
             inputType = InputType.TYPE_CLASS_TEXT or
                 InputType.TYPE_TEXT_VARIATION_PASSWORD or
                 InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         }
-        kok.addView(anahtarGirdisi)
-        kok.addView(dugme("Eşleştir") { eslestir() })
+        eslesmeFormu.addView(anahtarGirdisi)
+        eslesmeFormu.addView(dugme("Eşleştir") { eslestir() })
+        kok.addView(eslesmeFormu)
+        anahtarDegistirDugmesi = dugme("Anahtarı değiştir") {
+            eslesmeFormuAcik = !eslesmeFormuAcik
+            guncelle()
+        }
+        kok.addView(anahtarDegistirDugmesi)
         kaldirDugmesi = dugme("Eşleştirmeyi kaldır") { eslesmeyiKaldir() }
         kok.addView(kaldirDugmesi)
 
@@ -516,6 +523,19 @@ class MainActivity : Activity() {
 
         return ScrollView(this).apply {
             isFillViewport = true
+            // Sistem çubuğu boşlukları ScrollView'a verilir (içeriğe değil): padding alanı kırpıldığından
+            // kaydırılan içerik üstte saat/pil çubuğunun, altta gezinme çubuğunun altına girmez.
+            clipToPadding = true
+            setOnApplyWindowInsetsListener { gorunum, insets ->
+                // targetSdk 35 (Android 15): pencere kenardan kenara çizilir, boşluklar elle eklenir.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    val cubuk = insets.getInsets(
+                        WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
+                    )
+                    gorunum.setPadding(cubuk.left, cubuk.top, cubuk.right, cubuk.bottom)
+                }
+                insets
+            }
             addView(kok)
         }
     }

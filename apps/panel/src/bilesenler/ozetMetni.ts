@@ -74,12 +74,32 @@ function haftalikSatiri(h: HaftalikHedefOzeti): OzetSatiri {
   }
 }
 
-/** Kartta gösterilecek hedef satırları (haftalık hedefler önce, en çok `sinir` satır). */
-export function ozetSatirlari(ozet: HaftalikOzet, sinir = 6): OzetSatiri[] {
+/** Tüm hedef satırları (haftalık hedefler önce); `sinir` verilirse ilk `sinir` tanesi. */
+export function ozetSatirlari(ozet: HaftalikOzet, sinir = Number.POSITIVE_INFINITY): OzetSatiri[] {
   return [
     ...ozet.haftalikHedefler.map(haftalikSatiri),
     ...ozet.gunlukHedefler.map(gunlukSatiri),
   ].slice(0, sinir)
+}
+
+export interface OzetSatirPlani {
+  satirlar: OzetSatiri[]
+  /** Sığmayıp özet satırına toplanan hedef sayısı (`+N hedef`). */
+  fazla: number
+  /** `fazla > 0` ise `+N hedef` özet satırı; yoksa `null`. */
+  fazlaMetni: string | null
+}
+
+/**
+ * Kartta gösterilecek satırlar: en çok `enCok` yuva vardır. Hedefler sığmazsa son yuva `+N hedef` özet
+ * satırına ayrılır (N = gizlenen hedef sayısı), böylece hiçbir satır alttan taşmaz.
+ */
+export function ozetSatirPlani(ozet: HaftalikOzet, enCok: number): OzetSatirPlani {
+  const hepsi = ozetSatirlari(ozet)
+  if (hepsi.length <= enCok) return { satirlar: hepsi, fazla: 0, fazlaMetni: null }
+  const goster = Math.max(0, enCok - 1)
+  const fazla = hepsi.length - goster
+  return { satirlar: hepsi.slice(0, goster), fazla, fazlaMetni: `+${fazla} hedef` }
 }
 
 export function ozetBasligi(ozet: HaftalikOzet): string {
