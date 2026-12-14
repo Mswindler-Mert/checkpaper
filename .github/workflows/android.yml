@@ -54,13 +54,26 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
+          # Secret'lara yapistirirken kalan satir sonu / bosluklar sorun cikarmasin.
+          KEYSTORE_B64=$(printf '%s' "$KEYSTORE_B64" | tr -d '\r\n ')
+          KEYSTORE_PASSWORD=$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '\r\n')
+          KEY_ALIAS=$(printf '%s' "$KEY_ALIAS" | tr -d '\r\n')
+          KEY_PASSWORD=$(printf '%s' "$KEY_PASSWORD" | tr -d '\r\n')
           if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/checkpaper.jks"
-            echo "CHECKPAPER_KEYSTORE_PATH=$RUNNER_TEMP/checkpaper.jks" >> "$GITHUB_ENV"
-            if ! cikti=$(keytool -list -keystore "$RUNNER_TEMP/checkpaper.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" 2>&1); then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/checkpaper.jks"
+            # Tanilama: degerleri degil yalnizca uzunluklari yazar.
+            echo "::notice::Tanilama: base64=${#KEYSTORE_B64} karakter, jks=$(wc -c < "$RUNNER_TEMP/checkpaper.jks") bayt, storepass=${#KEYSTORE_PASSWORD}, alias=${#KEY_ALIAS}, keypass=${#KEY_PASSWORD}"
+            export KS_PASS="$KEYSTORE_PASSWORD"
+            if ! cikti=$(keytool -list -keystore "$RUNNER_TEMP/checkpaper.jks" -storepass:env KS_PASS -alias "$KEY_ALIAS" 2>&1); then
               echo "::error::Keystore dogrulanamadi (parola, takma ad ya da base64 hatali olabilir): $(echo "$cikti" | tail -3 | tr '\n' ' ')"
               exit 1
             fi
+            {
+              echo "CHECKPAPER_KEYSTORE_PATH=$RUNNER_TEMP/checkpaper.jks"
+              echo "CHECKPAPER_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "CHECKPAPER_KEY_ALIAS=$KEY_ALIAS"
+              echo "CHECKPAPER_KEY_PASSWORD=$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
             echo "::notice::Kendi keystore'unla imzalanacak."
           else
             echo "::notice::Keystore secret'lari tanimli degil: standart debug imzasi kullaniliyor (her calismada farkli imza; APK'lar birbirinin ustune kurulamaz)."
@@ -72,10 +85,6 @@ jobs:
 
       - name: Debug APK
         working-directory: android
-        env:
-          CHECKPAPER_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          CHECKPAPER_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          CHECKPAPER_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -o pipefail
           if ! gradle --no-daemon --stacktrace assembleDebug 2>&1 | tee "$RUNNER_TEMP/assemble.log"; then
