@@ -3,7 +3,7 @@ package app.checkpaper.android
 import android.content.Context
 
 /** Eşleştirme bilgisi ve eşitleme durumu. Anahtar şifreli, geri kalanı açık saklanır (sır değildir). */
-class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu, UyariGecmisi {
+class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu, UyariGecmisi, WidgetDeposu {
     private val tercihler =
         context.applicationContext.getSharedPreferences(DOSYA, Context.MODE_PRIVATE)
     private val sifreleyici = AnahtarSifreleyici()
@@ -64,6 +64,18 @@ class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu,
         get() = tercihler.getBoolean(HEDEF_ADAYI_VAR, true)
         set(deger) = tercihler.edit().putBoolean(HEDEF_ADAYI_VAR, deger).apply()
 
+    // ---- M6: ana ekran widget'ı (hesaplanmış özet yalnızca cihazda önbellek olarak durur)
+
+    /** Son başarılı hesabın JSON'u (`WidgetOzeti.jsonMetni`); eşleştirme kalkınca silinir. */
+    override var widgetOzeti: String?
+        get() = tercihler.getString(WIDGET_OZETI, null)
+        set(deger) = tercihler.edit().putString(WIDGET_OZETI, deger).apply()
+
+    /** Widget'ta gösterilen kısa durum notu (hata / "güncelleniyor"); başarıda `null`. */
+    override var widgetDurumu: String?
+        get() = tercihler.getString(WIDGET_DURUMU, null)
+        set(deger) = tercihler.edit().putString(WIDGET_DURUMU, deger).apply()
+
     override fun gonderildiMi(anahtar: String): Boolean =
         (tercihler.getStringSet(UYARI_GONDERILEN, null) ?: emptySet()).contains(anahtar)
 
@@ -94,6 +106,8 @@ class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu,
             .remove(SAGLIK_DURUMU)
             .remove(BILDIRIM_DURUMU)
             .remove(UYARI_GONDERILEN)
+            .remove(WIDGET_OZETI)
+            .remove(WIDGET_DURUMU)
             .putLong(SON_HEDEF_CEKME, 0L)
             .apply()
     }
@@ -117,5 +131,7 @@ class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu,
         const val SON_HEDEF_CEKME = "son_hedef_cekme_ms"
         const val HEDEF_ADAYI_VAR = "hedef_adayi_var"
         const val UYARI_GONDERILEN = "uyari_gonderilen"
+        const val WIDGET_OZETI = "widget_ozeti"
+        const val WIDGET_DURUMU = "widget_durumu"
     }
 }

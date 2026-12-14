@@ -1,0 +1,1342 @@
+{
+  "veri": {
+    "ayarlar": {
+      "gun_baslangici": "04:00",
+      "uyanik_baslangic": "08:00",
+      "uyanik_bitis": "24:00",
+      "gece_baslangici": "23:00",
+      "saat_dilimi": "Europe/Istanbul"
+    },
+    "goals": [
+      {
+        "id": "g-adim",
+        "baslik": "10.000 adım",
+        "metrik": "adim",
+        "periyot": "gunluk",
+        "yon": "en_az",
+        "sira": 1,
+        "arkaplanda_goster": true,
+        "bitis_tarihi": null
+      },
+      {
+        "id": "g-ders",
+        "baslik": "3,5 saat ders",
+        "metrik": "ders_dk",
+        "periyot": "gunluk",
+        "yon": "en_az",
+        "sira": 2,
+        "arkaplanda_goster": true,
+        "bitis_tarihi": null
+      },
+      {
+        "id": "g-sosyal",
+        "baslik": "Sosyal medya",
+        "metrik": "sosyal_dk",
+        "periyot": "gunluk",
+        "yon": "en_cok",
+        "sira": 3,
+        "arkaplanda_goster": true,
+        "bitis_tarihi": null
+      },
+      {
+        "id": "g-gece",
+        "baslik": "Gece sosyal medya",
+        "metrik": "sosyal_gece_dk",
+        "periyot": "gunluk",
+        "yon": "en_cok",
+        "sira": 4,
+        "arkaplanda_goster": true,
+        "bitis_tarihi": null
+      },
+      {
+        "id": "g-manuel",
+        "baslik": "Kitap oku",
+        "metrik": "manuel",
+        "periyot": "gunluk",
+        "yon": "en_az",
+        "sira": 5,
+        "arkaplanda_goster": true,
+        "bitis_tarihi": null
+      },
+      {
+        "id": "g-uyku",
+        "baslik": "7 saat uyku",
+        "metrik": "uyku_dk",
+        "periyot": "gunluk",
+        "yon": "en_az",
+        "sira": 6,
+        "arkaplanda_goster": false,
+        "bitis_tarihi": null
+      },
+      {
+        "id": "g-spor",
+        "baslik": "Haftada 4 antrenman",
+        "metrik": "antrenman_sayisi",
+        "periyot": "haftalik",
+        "yon": "en_az",
+        "sira": 7,
+        "arkaplanda_goster": true,
+        "bitis_tarihi": null
+      },
+      {
+        "id": "g-bitti",
+        "baslik": "Eski ders",
+        "metrik": "ders_dk",
+        "periyot": "gunluk",
+        "yon": "en_az",
+        "sira": 8,
+        "arkaplanda_goster": true,
+        "bitis_tarihi": "2026-10-31"
+      }
+    ],
+    "goal_versions": [
+      {
+        "id": "v-g-adim-2026-10-06",
+        "goal_id": "g-adim",
+        "gecerli_baslangic": "2026-10-06",
+        "tam_esik": 10000,
+        "bronz_esik": 5000,
+        "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+      },
+      {
+        "id": "v-g-adim-2026-11-15",
+        "goal_id": "g-adim",
+        "gecerli_baslangic": "2026-11-15",
+        "tam_esik": 8000,
+        "bronz_esik": 4000,
+        "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+      },
+      {
+        "id": "v-g-ders-2026-10-06",
+        "goal_id": "g-ders",
+        "gecerli_baslangic": "2026-10-06",
+        "tam_esik": 120,
+        "bronz_esik": 30,
+        "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+      },
+      {
+        "id": "v-g-sosyal-2026-10-06",
+        "goal_id": "g-sosyal",
+        "gecerli_baslangic": "2026-10-06",
+        "tam_esik": 60,
+        "bronz_esik": 90,
+        "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+      },
+      {
+        "id": "v-g-gece-2026-10-06",
+        "goal_id": "g-gece",
+        "gecerli_baslangic": "2026-10-06",
+        "tam_esik": 0,
+        "bronz_esik": 10,
+        "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+      },
+      {
+        "id": "v-g-manuel-2026-10-06",
+        "goal_id": "g-manuel",
+        "gecerli_baslangic": "2026-10-06",
+        "tam_esik": 1,
+        "bronz_esik": 1,
+        "aktif_gunler": [1, 2, 3, 4, 5]
+      },
+      {
+        "id": "v-g-uyku-2026-10-06",
+        "goal_id": "g-uyku",
+        "gecerli_baslangic": "2026-10-06",
+        "tam_esik": 420,
+        "bronz_esik": 360,
+        "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+      },
+      {
+        "id": "v-g-spor-2026-10-06",
+        "goal_id": "g-spor",
+        "gecerli_baslangic": "2026-10-06",
+        "tam_esik": 4,
+        "bronz_esik": 3,
+        "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+      },
+      {
+        "id": "v-g-bitti-2026-10-06",
+        "goal_id": "g-bitti",
+        "gecerli_baslangic": "2026-10-06",
+        "tam_esik": 60,
+        "bronz_esik": 20,
+        "aktif_gunler": [1, 2, 3, 4, 5, 6, 7]
+      }
+    ],
+    "manual_marks": [
+      { "id": "m0", "goal_id": "g-manuel", "tarih": "2026-10-06", "deger": 1, "not": "" },
+      { "id": "m1", "goal_id": "g-manuel", "tarih": "2026-10-07", "deger": 1, "not": "" },
+      { "id": "m2", "goal_id": "g-manuel", "tarih": "2026-10-08", "deger": 1, "not": "" },
+      { "id": "m3", "goal_id": "g-manuel", "tarih": "2026-10-09", "deger": 1, "not": "" },
+      { "id": "m6", "goal_id": "g-manuel", "tarih": "2026-10-12", "deger": 1, "not": "" },
+      { "id": "m7", "goal_id": "g-manuel", "tarih": "2026-10-13", "deger": 1, "not": "" },
+      { "id": "m8", "goal_id": "g-manuel", "tarih": "2026-10-14", "deger": 1, "not": "" },
+      { "id": "m9", "goal_id": "g-manuel", "tarih": "2026-10-15", "deger": 1, "not": "" },
+      { "id": "m10", "goal_id": "g-manuel", "tarih": "2026-10-16", "deger": 1, "not": "" },
+      { "id": "m13", "goal_id": "g-manuel", "tarih": "2026-10-19", "deger": 1, "not": "" },
+      { "id": "m14", "goal_id": "g-manuel", "tarih": "2026-10-20", "deger": 1, "not": "" },
+      { "id": "m15", "goal_id": "g-manuel", "tarih": "2026-10-21", "deger": 1, "not": "" },
+      { "id": "m16", "goal_id": "g-manuel", "tarih": "2026-10-22", "deger": 1, "not": "" },
+      { "id": "m17", "goal_id": "g-manuel", "tarih": "2026-10-23", "deger": 1, "not": "" },
+      { "id": "m20", "goal_id": "g-manuel", "tarih": "2026-10-26", "deger": 1, "not": "" },
+      { "id": "m21", "goal_id": "g-manuel", "tarih": "2026-10-27", "deger": 1, "not": "" },
+      { "id": "m22", "goal_id": "g-manuel", "tarih": "2026-10-28", "deger": 1, "not": "" },
+      { "id": "m23", "goal_id": "g-manuel", "tarih": "2026-10-29", "deger": 1, "not": "" },
+      { "id": "m24", "goal_id": "g-manuel", "tarih": "2026-10-30", "deger": 1, "not": "" },
+      { "id": "m27", "goal_id": "g-manuel", "tarih": "2026-11-02", "deger": 1, "not": "" },
+      { "id": "m28", "goal_id": "g-manuel", "tarih": "2026-11-03", "deger": 1, "not": "" },
+      { "id": "m29", "goal_id": "g-manuel", "tarih": "2026-11-04", "deger": 1, "not": "" },
+      { "id": "m30", "goal_id": "g-manuel", "tarih": "2026-11-05", "deger": 1, "not": "" },
+      { "id": "m31", "goal_id": "g-manuel", "tarih": "2026-11-06", "deger": 1, "not": "" },
+      { "id": "m34", "goal_id": "g-manuel", "tarih": "2026-11-09", "deger": 1, "not": "" },
+      { "id": "m35", "goal_id": "g-manuel", "tarih": "2026-11-10", "deger": 1, "not": "" },
+      { "id": "m36", "goal_id": "g-manuel", "tarih": "2026-11-11", "deger": 1, "not": "" },
+      { "id": "m37", "goal_id": "g-manuel", "tarih": "2026-11-12", "deger": 1, "not": "" },
+      { "id": "m38", "goal_id": "g-manuel", "tarih": "2026-11-13", "deger": 1, "not": "" },
+      { "id": "m41", "goal_id": "g-manuel", "tarih": "2026-11-16", "deger": 1, "not": "" },
+      { "id": "m42", "goal_id": "g-manuel", "tarih": "2026-11-17", "deger": 1, "not": "" },
+      { "id": "m43", "goal_id": "g-manuel", "tarih": "2026-11-18", "deger": 1, "not": "" },
+      { "id": "m44", "goal_id": "g-manuel", "tarih": "2026-11-19", "deger": 1, "not": "" },
+      { "id": "m45", "goal_id": "g-manuel", "tarih": "2026-11-20", "deger": 1, "not": "" },
+      { "id": "m48", "goal_id": "g-manuel", "tarih": "2026-11-23", "deger": 1, "not": "" },
+      { "id": "m49", "goal_id": "g-manuel", "tarih": "2026-11-24", "deger": 1, "not": "" },
+      { "id": "m51", "goal_id": "g-manuel", "tarih": "2026-11-26", "deger": 1, "not": "" },
+      { "id": "m52", "goal_id": "g-manuel", "tarih": "2026-11-27", "deger": 1, "not": "" },
+      { "id": "m57", "goal_id": "g-manuel", "tarih": "2026-12-02", "deger": 1, "not": "" },
+      { "id": "m58", "goal_id": "g-manuel", "tarih": "2026-12-03", "deger": 1, "not": "" },
+      { "id": "m59", "goal_id": "g-manuel", "tarih": "2026-12-04", "deger": 1, "not": "" },
+      { "id": "m62", "goal_id": "g-manuel", "tarih": "2026-12-07", "deger": 1, "not": "" },
+      { "id": "m63", "goal_id": "g-manuel", "tarih": "2026-12-08", "deger": 1, "not": "" },
+      { "id": "m64", "goal_id": "g-manuel", "tarih": "2026-12-09", "deger": 1, "not": "" },
+      { "id": "m65", "goal_id": "g-manuel", "tarih": "2026-12-10", "deger": 1, "not": "" },
+      { "id": "m66", "goal_id": "g-manuel", "tarih": "2026-12-11", "deger": 1, "not": "" }
+    ],
+    "daily_metrics": [
+      { "tarih": "2026-10-06", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-06", "metrik": "adim", "kaynak": "strava_x", "deger": 99999 },
+      { "tarih": "2026-10-06", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-06", "metrik": "uyku_dk", "kaynak": "diger", "deger": 100 },
+      { "tarih": "2026-10-06", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-10-07", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-07", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-08", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-08", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-08", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-10-09", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-09", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-10", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-10", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-10", "metrik": "uyku_dk", "kaynak": "diger", "deger": 100 },
+      { "tarih": "2026-10-10", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-10-11", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-11", "metrik": "adim", "kaynak": "strava_x", "deger": 99999 },
+      { "tarih": "2026-10-11", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-12", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-12", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-12", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-10-13", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-13", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-14", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-14", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-14", "metrik": "uyku_dk", "kaynak": "diger", "deger": 100 },
+      { "tarih": "2026-10-14", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-10-15", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-15", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-16", "metrik": "adim", "kaynak": "health_connect", "deger": 6000 },
+      { "tarih": "2026-10-16", "metrik": "adim", "kaynak": "strava_x", "deger": 99999 },
+      { "tarih": "2026-10-16", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 380 },
+      { "tarih": "2026-10-16", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-10-17", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-17", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-18", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-18", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-18", "metrik": "uyku_dk", "kaynak": "diger", "deger": 100 },
+      { "tarih": "2026-10-18", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-10-19", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-19", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-20", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-20", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-20", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-10-21", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-21", "metrik": "adim", "kaynak": "strava_x", "deger": 99999 },
+      { "tarih": "2026-10-21", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-22", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-22", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-22", "metrik": "uyku_dk", "kaynak": "diger", "deger": 100 },
+      { "tarih": "2026-10-22", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-10-23", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-23", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-24", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-24", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-24", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-10-25", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-25", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-26", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-26", "metrik": "adim", "kaynak": "strava_x", "deger": 99999 },
+      { "tarih": "2026-10-26", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-26", "metrik": "uyku_dk", "kaynak": "diger", "deger": 100 },
+      { "tarih": "2026-10-26", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-10-27", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-27", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-28", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-28", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-28", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-10-29", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-29", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-30", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-10-30", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-10-30", "metrik": "uyku_dk", "kaynak": "diger", "deger": 100 },
+      { "tarih": "2026-10-30", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-10-31", "metrik": "adim", "kaynak": "health_connect", "deger": 1000 },
+      { "tarih": "2026-10-31", "metrik": "adim", "kaynak": "strava_x", "deger": 99999 },
+      { "tarih": "2026-10-31", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-01", "metrik": "adim", "kaynak": "health_connect", "deger": 1000 },
+      { "tarih": "2026-11-01", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-01", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-11-02", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-02", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-03", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-03", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-03", "metrik": "uyku_dk", "kaynak": "diger", "deger": 100 },
+      { "tarih": "2026-11-03", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-11-04", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-04", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-05", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-05", "metrik": "adim", "kaynak": "strava_x", "deger": 99999 },
+      { "tarih": "2026-11-05", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-05", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-11-06", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-06", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-07", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-07", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-07", "metrik": "uyku_dk", "kaynak": "diger", "deger": 100 },
+      { "tarih": "2026-11-07", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-11-08", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-08", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-09", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-09", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-09", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-11-10", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-10", "metrik": "adim", "kaynak": "strava_x", "deger": 99999 },
+      { "tarih": "2026-11-10", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-11", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-11", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-11", "metrik": "uyku_dk", "kaynak": "diger", "deger": 100 },
+      { "tarih": "2026-11-11", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-11-12", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-12", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-13", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-13", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-13", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-11-14", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-14", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-15", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-15", "metrik": "adim", "kaynak": "strava_x", "deger": 99999 },
+      { "tarih": "2026-11-15", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-15", "metrik": "uyku_dk", "kaynak": "diger", "deger": 100 },
+      { "tarih": "2026-11-15", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-11-16", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-16", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-17", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-17", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-17", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-11-18", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-18", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-19", "metrik": "adim", "kaynak": "health_connect", "deger": 6000 },
+      { "tarih": "2026-11-19", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-19", "metrik": "uyku_dk", "kaynak": "diger", "deger": 100 },
+      { "tarih": "2026-11-19", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-11-20", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-20", "metrik": "adim", "kaynak": "strava_x", "deger": 99999 },
+      { "tarih": "2026-11-20", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-21", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-21", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-21", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-11-22", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-22", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-23", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-23", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-23", "metrik": "uyku_dk", "kaynak": "diger", "deger": 100 },
+      { "tarih": "2026-11-23", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-11-24", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-24", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-25", "metrik": "adim", "kaynak": "health_connect", "deger": 1000 },
+      { "tarih": "2026-11-25", "metrik": "adim", "kaynak": "strava_x", "deger": 99999 },
+      { "tarih": "2026-11-25", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-25", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-11-26", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-26", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-27", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-27", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-27", "metrik": "uyku_dk", "kaynak": "diger", "deger": 100 },
+      { "tarih": "2026-11-27", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-11-28", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-28", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-29", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-11-29", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-11-29", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-11-30", "metrik": "adim", "kaynak": "health_connect", "deger": 1000 },
+      { "tarih": "2026-11-30", "metrik": "adim", "kaynak": "strava_x", "deger": 99999 },
+      { "tarih": "2026-11-30", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 200 },
+      { "tarih": "2026-12-01", "metrik": "adim", "kaynak": "health_connect", "deger": 1000 },
+      { "tarih": "2026-12-01", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-12-01", "metrik": "uyku_dk", "kaynak": "diger", "deger": 100 },
+      { "tarih": "2026-12-01", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-12-02", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-12-02", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-12-03", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-12-03", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-12-03", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-12-04", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-12-04", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-12-05", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-12-05", "metrik": "adim", "kaynak": "strava_x", "deger": 99999 },
+      { "tarih": "2026-12-05", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-12-05", "metrik": "uyku_dk", "kaynak": "diger", "deger": 100 },
+      { "tarih": "2026-12-05", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-12-06", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-12-06", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-12-07", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-12-07", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-12-07", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-12-08", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-12-08", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-12-09", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-12-09", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-12-09", "metrik": "uyku_dk", "kaynak": "diger", "deger": 100 },
+      { "tarih": "2026-12-09", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-12-10", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-12-10", "metrik": "adim", "kaynak": "strava_x", "deger": 99999 },
+      { "tarih": "2026-12-10", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-12-11", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-12-11", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-12-11", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-12-12", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-12-12", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-12-13", "metrik": "adim", "kaynak": "health_connect", "deger": 12000 },
+      { "tarih": "2026-12-13", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 },
+      { "tarih": "2026-12-13", "metrik": "uyku_dk", "kaynak": "diger", "deger": 100 },
+      { "tarih": "2026-12-13", "metrik": "antrenman_sayisi", "kaynak": "hevy", "deger": 1 },
+      { "tarih": "2026-12-14", "metrik": "adim", "kaynak": "health_connect", "deger": 3000 },
+      { "tarih": "2026-12-14", "metrik": "uyku_dk", "kaynak": "health_connect", "deger": 450 }
+    ],
+    "sessions": [
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-06T06:00:00+00:00",
+        "bitis": "2026-10-06T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-06T12:00:00+00:00",
+        "bitis": "2026-10-06T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-07T06:00:00+00:00",
+        "bitis": "2026-10-07T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-07T12:00:00+00:00",
+        "bitis": "2026-10-07T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-08T06:00:00+00:00",
+        "bitis": "2026-10-08T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-08T12:00:00+00:00",
+        "bitis": "2026-10-08T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-09T06:00:00+00:00",
+        "bitis": "2026-10-09T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-09T12:00:00+00:00",
+        "bitis": "2026-10-09T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-10T06:00:00+00:00",
+        "bitis": "2026-10-10T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-10T12:00:00+00:00",
+        "bitis": "2026-10-10T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-11T06:00:00+00:00",
+        "bitis": "2026-10-11T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-11T12:00:00+00:00",
+        "bitis": "2026-10-11T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-12T06:00:00+00:00",
+        "bitis": "2026-10-12T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-12T12:00:00+00:00",
+        "bitis": "2026-10-12T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-13T06:00:00+00:00",
+        "bitis": "2026-10-13T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-13T12:00:00+00:00",
+        "bitis": "2026-10-13T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-14T06:00:00+00:00",
+        "bitis": "2026-10-14T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-14T12:00:00+00:00",
+        "bitis": "2026-10-14T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-15T06:00:00+00:00",
+        "bitis": "2026-10-15T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-15T12:00:00+00:00",
+        "bitis": "2026-10-15T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-16T06:00:00+00:00",
+        "bitis": "2026-10-16T07:00:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-16T12:00:00+00:00",
+        "bitis": "2026-10-16T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-17T06:00:00+00:00",
+        "bitis": "2026-10-17T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-17T12:00:00+00:00",
+        "bitis": "2026-10-17T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-18T06:00:00+00:00",
+        "bitis": "2026-10-18T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-18T12:00:00+00:00",
+        "bitis": "2026-10-18T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-19T06:00:00+00:00",
+        "bitis": "2026-10-19T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-19T12:00:00+00:00",
+        "bitis": "2026-10-19T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-20T06:00:00+00:00",
+        "bitis": "2026-10-20T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-20T12:00:00+00:00",
+        "bitis": "2026-10-20T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-21T06:00:00+00:00",
+        "bitis": "2026-10-21T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-21T12:00:00+00:00",
+        "bitis": "2026-10-21T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-22T06:00:00+00:00",
+        "bitis": "2026-10-22T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-22T12:00:00+00:00",
+        "bitis": "2026-10-22T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-23T06:00:00+00:00",
+        "bitis": "2026-10-23T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-23T12:00:00+00:00",
+        "bitis": "2026-10-23T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-24T06:00:00+00:00",
+        "bitis": "2026-10-24T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-24T12:00:00+00:00",
+        "bitis": "2026-10-24T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-25T06:00:00+00:00",
+        "bitis": "2026-10-25T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-25T12:00:00+00:00",
+        "bitis": "2026-10-25T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-26T06:00:00+00:00",
+        "bitis": "2026-10-26T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-26T12:00:00+00:00",
+        "bitis": "2026-10-26T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-27T06:00:00+00:00",
+        "bitis": "2026-10-27T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-27T12:00:00+00:00",
+        "bitis": "2026-10-27T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-28T06:00:00+00:00",
+        "bitis": "2026-10-28T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-28T12:00:00+00:00",
+        "bitis": "2026-10-28T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-29T06:00:00+00:00",
+        "bitis": "2026-10-29T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-29T12:00:00+00:00",
+        "bitis": "2026-10-29T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-30T06:00:00+00:00",
+        "bitis": "2026-10-30T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-30T12:00:00+00:00",
+        "bitis": "2026-10-30T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-10-31T06:00:00+00:00",
+        "bitis": "2026-10-31T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-10-31T12:00:00+00:00",
+        "bitis": "2026-10-31T14:00:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-01T12:00:00+00:00",
+        "bitis": "2026-11-01T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-02T06:00:00+00:00",
+        "bitis": "2026-11-02T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-02T12:00:00+00:00",
+        "bitis": "2026-11-02T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-03T06:00:00+00:00",
+        "bitis": "2026-11-03T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-03T12:00:00+00:00",
+        "bitis": "2026-11-03T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-04T06:00:00+00:00",
+        "bitis": "2026-11-04T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-04T12:00:00+00:00",
+        "bitis": "2026-11-04T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-05T06:00:00+00:00",
+        "bitis": "2026-11-05T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-05T12:00:00+00:00",
+        "bitis": "2026-11-05T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-06T06:00:00+00:00",
+        "bitis": "2026-11-06T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-06T12:00:00+00:00",
+        "bitis": "2026-11-06T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-07T06:00:00+00:00",
+        "bitis": "2026-11-07T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-07T12:00:00+00:00",
+        "bitis": "2026-11-07T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-08T06:00:00+00:00",
+        "bitis": "2026-11-08T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-08T12:00:00+00:00",
+        "bitis": "2026-11-08T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-09T06:00:00+00:00",
+        "bitis": "2026-11-09T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-09T12:00:00+00:00",
+        "bitis": "2026-11-09T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-10T06:00:00+00:00",
+        "bitis": "2026-11-10T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-10T12:00:00+00:00",
+        "bitis": "2026-11-10T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-11T06:00:00+00:00",
+        "bitis": "2026-11-11T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-11T12:00:00+00:00",
+        "bitis": "2026-11-11T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-12T06:00:00+00:00",
+        "bitis": "2026-11-12T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-12T12:00:00+00:00",
+        "bitis": "2026-11-12T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-13T06:00:00+00:00",
+        "bitis": "2026-11-13T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-13T12:00:00+00:00",
+        "bitis": "2026-11-13T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-14T06:00:00+00:00",
+        "bitis": "2026-11-14T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-14T12:00:00+00:00",
+        "bitis": "2026-11-14T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-15T06:00:00+00:00",
+        "bitis": "2026-11-15T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-15T12:00:00+00:00",
+        "bitis": "2026-11-15T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-16T06:00:00+00:00",
+        "bitis": "2026-11-16T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-16T12:00:00+00:00",
+        "bitis": "2026-11-16T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-17T06:00:00+00:00",
+        "bitis": "2026-11-17T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-17T12:00:00+00:00",
+        "bitis": "2026-11-17T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-18T06:00:00+00:00",
+        "bitis": "2026-11-18T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-18T12:00:00+00:00",
+        "bitis": "2026-11-18T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-19T06:00:00+00:00",
+        "bitis": "2026-11-19T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-19T12:00:00+00:00",
+        "bitis": "2026-11-19T13:15:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.twitter.android",
+        "baslangic": "2026-11-19T20:30:00+00:00",
+        "bitis": "2026-11-19T20:35:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-20T06:00:00+00:00",
+        "bitis": "2026-11-20T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-20T12:00:00+00:00",
+        "bitis": "2026-11-20T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-21T06:00:00+00:00",
+        "bitis": "2026-11-21T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-21T12:00:00+00:00",
+        "bitis": "2026-11-21T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-22T06:00:00+00:00",
+        "bitis": "2026-11-22T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-22T12:00:00+00:00",
+        "bitis": "2026-11-22T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-23T06:00:00+00:00",
+        "bitis": "2026-11-23T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-23T12:00:00+00:00",
+        "bitis": "2026-11-23T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-24T06:00:00+00:00",
+        "bitis": "2026-11-24T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-24T12:00:00+00:00",
+        "bitis": "2026-11-24T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-25T06:00:00+00:00",
+        "bitis": "2026-11-25T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-25T12:00:00+00:00",
+        "bitis": "2026-11-25T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-26T06:00:00+00:00",
+        "bitis": "2026-11-26T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-26T12:00:00+00:00",
+        "bitis": "2026-11-26T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-27T06:00:00+00:00",
+        "bitis": "2026-11-27T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-27T12:00:00+00:00",
+        "bitis": "2026-11-27T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-28T06:00:00+00:00",
+        "bitis": "2026-11-28T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-28T12:00:00+00:00",
+        "bitis": "2026-11-28T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-29T06:00:00+00:00",
+        "bitis": "2026-11-29T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-29T12:00:00+00:00",
+        "bitis": "2026-11-29T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-11-30T06:00:00+00:00",
+        "bitis": "2026-11-30T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-11-30T12:00:00+00:00",
+        "bitis": "2026-11-30T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-12-01T06:00:00+00:00",
+        "bitis": "2026-12-01T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-12-01T12:00:00+00:00",
+        "bitis": "2026-12-01T12:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "instagram.com",
+        "baslangic": "2026-12-01T20:30:00+00:00",
+        "bitis": "2026-12-01T20:45:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-12-02T06:00:00+00:00",
+        "bitis": "2026-12-02T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-12-02T12:00:00+00:00",
+        "bitis": "2026-12-02T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-12-03T06:00:00+00:00",
+        "bitis": "2026-12-03T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-12-03T12:00:00+00:00",
+        "bitis": "2026-12-03T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-12-04T06:00:00+00:00",
+        "bitis": "2026-12-04T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-12-04T12:00:00+00:00",
+        "bitis": "2026-12-04T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-12-05T06:00:00+00:00",
+        "bitis": "2026-12-05T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-12-05T12:00:00+00:00",
+        "bitis": "2026-12-05T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-12-06T06:00:00+00:00",
+        "bitis": "2026-12-06T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-12-06T12:00:00+00:00",
+        "bitis": "2026-12-06T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-12-07T06:00:00+00:00",
+        "bitis": "2026-12-07T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-12-07T12:00:00+00:00",
+        "bitis": "2026-12-07T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-12-08T06:00:00+00:00",
+        "bitis": "2026-12-08T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-12-08T12:00:00+00:00",
+        "bitis": "2026-12-08T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-12-09T06:00:00+00:00",
+        "bitis": "2026-12-09T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-12-09T12:00:00+00:00",
+        "bitis": "2026-12-09T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-12-10T06:00:00+00:00",
+        "bitis": "2026-12-10T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-12-10T12:00:00+00:00",
+        "bitis": "2026-12-10T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-12-11T06:00:00+00:00",
+        "bitis": "2026-12-11T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-12-11T12:00:00+00:00",
+        "bitis": "2026-12-11T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-12-12T06:00:00+00:00",
+        "bitis": "2026-12-12T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-12-12T12:00:00+00:00",
+        "bitis": "2026-12-12T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-12-13T06:00:00+00:00",
+        "bitis": "2026-12-13T08:30:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-12-13T12:00:00+00:00",
+        "bitis": "2026-12-13T12:30:00+00:00"
+      },
+      {
+        "kategori": "ders",
+        "uygulama": null,
+        "baslangic": "2026-12-14T06:00:00+00:00",
+        "bitis": "2026-12-14T06:40:00+00:00"
+      },
+      {
+        "kategori": "sosyal",
+        "uygulama": "com.instagram.android",
+        "baslangic": "2026-12-14T12:00:00+00:00",
+        "bitis": "2026-12-14T12:20:00+00:00"
+      }
+    ]
+  },
+  "vakalar": [
+    {
+      "ad": "bugun surerken: kalkan kazanimi, kullanimi ve kirilma",
+      "simdi": "2026-12-14T09:00:00Z",
+      "beklenen": {
+        "zincir": 12,
+        "hak": 1,
+        "unvan": "Haftalık Zincir",
+        "kalkanKullanildi": false,
+        "kartlar": [
+          { "hedefId": "g-adim", "sonuc": "yok", "deger": 3000, "degerMetni": "3.000" },
+          { "hedefId": "g-ders", "sonuc": "bronz", "deger": 40, "degerMetni": "40" },
+          { "hedefId": "g-sosyal", "sonuc": "tam", "deger": 20, "degerMetni": "20" },
+          { "hedefId": "g-gece", "sonuc": "tam", "deger": 0, "degerMetni": "0" },
+          { "hedefId": "g-manuel", "sonuc": "yok", "deger": null, "degerMetni": "—" }
+        ]
+      }
+    },
+    {
+      "ad": "dun kalkan kullanildi (kalkan notu)",
+      "simdi": "2026-11-26T09:00:00Z",
+      "beklenen": {
+        "zincir": 52,
+        "hak": 1,
+        "unvan": "Altın Zincir",
+        "kalkanKullanildi": true,
+        "kartlar": [
+          { "hedefId": "g-adim", "sonuc": "tam", "deger": 12000, "degerMetni": "12.000" },
+          { "hedefId": "g-ders", "sonuc": "tam", "deger": 150, "degerMetni": "150" },
+          { "hedefId": "g-sosyal", "sonuc": "tam", "deger": 30, "degerMetni": "30" },
+          { "hedefId": "g-gece", "sonuc": "tam", "deger": 0, "degerMetni": "0" },
+          { "hedefId": "g-manuel", "sonuc": "tam", "deger": 1, "degerMetni": "1" }
+        ]
+      }
+    },
+    {
+      "ad": "zincir kirildi, elde hak yok",
+      "simdi": "2026-12-02T09:00:00Z",
+      "beklenen": {
+        "zincir": 1,
+        "hak": 0,
+        "unvan": "Başlangıç",
+        "kalkanKullanildi": false,
+        "kartlar": [
+          { "hedefId": "g-adim", "sonuc": "tam", "deger": 12000, "degerMetni": "12.000" },
+          { "hedefId": "g-ders", "sonuc": "tam", "deger": 150, "degerMetni": "150" },
+          { "hedefId": "g-sosyal", "sonuc": "tam", "deger": 30, "degerMetni": "30" },
+          { "hedefId": "g-gece", "sonuc": "tam", "deger": 0, "degerMetni": "0" },
+          { "hedefId": "g-manuel", "sonuc": "tam", "deger": 1, "degerMetni": "1" }
+        ]
+      }
+    },
+    {
+      "ad": "erken donem: ilk bloklar ve bronz",
+      "simdi": "2026-10-18T09:00:00Z",
+      "beklenen": {
+        "zincir": 13,
+        "hak": 1,
+        "unvan": "Haftalık Zincir",
+        "kalkanKullanildi": false,
+        "kartlar": [
+          { "hedefId": "g-adim", "sonuc": "tam", "deger": 12000, "degerMetni": "12.000" },
+          { "hedefId": "g-ders", "sonuc": "tam", "deger": 150, "degerMetni": "150" },
+          { "hedefId": "g-sosyal", "sonuc": "tam", "deger": 30, "degerMetni": "30" },
+          { "hedefId": "g-gece", "sonuc": "tam", "deger": 0, "degerMetni": "0" },
+          { "hedefId": "g-bitti", "sonuc": "tam", "deger": 150, "degerMetni": "150" }
+        ]
+      }
+    }
+  ]
+}

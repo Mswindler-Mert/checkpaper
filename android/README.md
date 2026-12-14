@@ -1,4 +1,4 @@
-# Checkpaper Android yardımcı (M5a + M5b)
+# Checkpaper Android yardımcı (M5a + M5b + M6)
 
 Telefon ve tablette arka planda çalışır; Instagram, X, TikTok ve YouTube'un ön plan oturumlarını
 (`UsageStatsManager`) Supabase'e gönderir. Çift sayma yoktur: cihazlar toplam dakika değil, başlangıç-bitiş
@@ -8,15 +8,26 @@ sayısı da aynı oturumlardan `core`'da hesaplanır, Android'in ayrıca bir şe
 - `minSdk 28`, `targetSdk 35`, Kotlin, ek arayüz/HTTP kütüphanesi yok (`androidx.work` ve Health Connect istemcisi).
 - Eşitleme: WorkManager ile 15 dakikada bir (ağ varken), açılışta (`BOOT_COMPLETED`), uygulama açılınca ve
   ana ekrandaki **Şimdi eşitle** düğmesiyle. Kalıcı bildirimli servis kullanılmaz.
-- Ana ekran: eşleştirme durumu, kullanım erişimi izni + kısayol, pil kısıtlaması kısayolu, son başarılı
-  eşitleme zamanı ve son hata özeti (HTTP kodu / kısa mesaj).
+- Ana ekran: eşleştirme durumu, kullanım erişimi izni + kısayol, isteğe bağlı pil kısıtlaması kısayolu, son başarılı
+  eşitleme zamanı ve son hata özeti (HTTP kodu / kısa mesaj). Pil kısıtlaması zorunlu değildir: yalnızca duvar kağıdı ve
+  widget'ın 15 dakikada bir anında güncellenmesini isteyenler içindir; kısıtlama açıkken veri kaybolmaz, uygulama
+  açılınca eksik oturumlar gönderilir.
 - Cihaz anahtarı (`ck_…`) Android Keystore (AES-256-GCM) ile şifrelenerek saklanır; ekranda yalnızca ön eki görünür.
 - **Sağlık verisi (M5b):** ana ekrandaki **Sağlık verisi gönder** anahtarı varsayılan kapalıdır; yalnızca telefonda aç,
   tablette kapalı bırak. Health Connect'ten günlük toplam adım ve uyku okunur (`aggregate`; örtüşen kaynakları Health Connect
   kendi önceliğine göre ayıklar, **Health** birinci olmalı). Health Connect kurulu değilse, izin verilmemişse ya da arka planda
   okuma izni yoksa ana ekranda kısa bir not görünür; kullanım oturumu eşitlemesi bundan etkilenmez.
+  Adım/uyku izni ile arka planda okuma izni ayrı düğmelerle istenir. Sistem izin penceresi açılmazsa ya da hiç görünmeden
+  boş dönerse (Health Connect, izin iki kez reddedilince pencereyi göstermez) uygulama doğrudan Health Connect ayarlarını
+  açar; **Health Connect ayarlarını aç** düğmesi her zaman hazırdır.
 - **Limit bildirimleri (M5b):** `en_cok` (üst sınır) hedefler limitin %80'ine ulaşınca ve aşılınca bildirim gelir
   (hedef + eşik başına günde en çok bir kez). Android 13+ için bildirim izni ana ekrandan verilir.
+- **Ana ekran widget'ı (M6):** ana ekrana **Widget'lar › Checkpaper** eklenir; güncel zincir uzunluğu, unvan, kalkan hakkı ve
+  bugünün görünen günlük hedefleri (ilerleme çubuğu, ✓ ve renkle) gösterilir. Veri, eşleşmiş cihaz anahtarının `okuma` kapsamıyla
+  `arkaplan` ucundan çekilir; 15 dakikalık eşitlemeyle ve widget'taki ⟳ düğmesiyle yenilenir (widget yerleştirilmemişse ağa
+  çıkılmaz). Dokununca uygulama açılır. Hesap (`OzetHesabi.kt`) `packages/core` hesabının Kotlin karşılığıdır; sapmayı
+  `src/test/resources/ozet_vakalari.json` fixture'ı yakalar (beklenenler `durumOzeti` çıktısından üretilir; Kotlin testi +
+  `apps/wallpaper/src/veri/android-ozet.test.ts`). Haftalık hedefler widget'ta gösterilmez.
 - Backend: `supabase/functions/cihaz` (yazma) ve `arkaplan` (hedef okuma, `okuma` kapsamı) ve `checkpaper.android_oturum_yaz` / `android_metrik_yaz` RPC'leri.
 
 ## Derleme

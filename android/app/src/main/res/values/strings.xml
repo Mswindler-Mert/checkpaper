@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="uygulama_adi">Checkpaper</string>
+    <string name="widget_aciklama">Güncel zincirin ve bugünkü günlük hedeflerin.</string>
+    <string name="widget_yenile">Şimdi güncelle</string>
+    <string name="widget_yenile_simge">⟳</string>
 </resources>

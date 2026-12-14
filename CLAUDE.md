@@ -206,7 +206,8 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
   - **M5b (yapıldı):** Health Connect aggregate ile adım/uyku (`android_metrik_yaz`), "Sağlık verisi gönder" ayarı,
     %80 / aşım limit bildirimi (`arkaplan` ucundan hedef çekme, `okuma` kapsamı), gece kuralı uçtan uca testi
     (`core/android-gece.test.ts`). Backend değişikliği gerekmedi.
-- **M6 — Cila:** haftalık özet kartı (Instagram story boyutu), telefon widget'ı.
+- **M6 — Cila (yapıldı):** haftalık özet kartı (panel, Instagram story boyutu, PNG indir/paylaş) ve Android ana ekran widget'ı.
+  Backend değişikliği gerekmedi (migration ve Edge Function yok).
 
 ## 9. Fikir listesi (şimdilik yapılmayacak)
 
@@ -301,4 +302,22 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
   - Sosyal medya toplamı en çok 60 dk (bronz 90 dk)
   - 23:00 sonrası sosyal medya 0 dk (bronz 10 dk)
 - Tempo ("yolunda mısın", `core/tempo.ts`): `en_az` hedefte beklenen ilerleme uyanık saatlere (haftalıkta 7 güne) doğrusal yayılır; beklenenin %10'u kadar pay yeşil sayılır, kalan sürede gereken hız planlanan hızın 2 katını aşarsa kırmızı ("yetişmez"), değilse turuncu. `en_cok` hedefte limitin %80'i turuncu, aşım kırmızı. Eşikler `tempo.ts` başındaki sabitlerdedir; haftalık hedefte hafta her zaman 7 gün sayılır (ortada açılan hedefin kısmi haftası ayrıca ayarlanmaz).
+- M6 haftalık özet kartı: hesap `packages/core/src/haftalikOzet.ts` (`haftalikOzetHesapla`): `durumOzeti` ile aynı halka/zincir/kalkan
+  kurallarını yeniden kullanır, yeni kural eklemez. Hafta pazartesi-pazar; zincir ve unvan haftanın son değerlendirilen gününe
+  (`min(pazar, bugün)`) kadar hesaplanır; gelecek günler `halka: null`; sürmekte olan bugün sayaçlara (tam/bronz/kalkan/boş) girmez.
+  Panelde `Haftalık özet` sekmesi (`#/ozet`), önceki/sonraki hafta gezintisi. Kart 1080×1920 canvas'a `bilesenler/ozetKarti.ts` ile
+  kütüphanesiz çizilir (metin/oran mantığı test edilebilir `ozetMetni.ts`'te); PNG indirme `canvas.toBlob`, paylaşma `navigator.share`
+  (dosya desteği yoksa PNG öneren not). Görsel hiçbir yere yüklenmez.
+- M6 Android widget'ı: `AppWidgetProvider` + `RemoteViews` (ek kütüphane yok), `updatePeriodMillis = 0`. Veri `arkaplan` ucundan
+  (`okuma` kapsamı) çekilir; hesap `OzetHesabi.kt` (core'un günlük kısmının Kotlin karşılığı: gün değeri çözümü, eşik, günlük halka,
+  zincir/kalkan, unvan, kart biçimi). Haftalık hedefler widget'ta yoktur. Sapma koruması: `ozet_vakalari.json` fixture'ı (tek `veri`,
+  dört "şimdi"; beklenenler `durumOzeti` çıktısından üretilir), Kotlin testi + `apps/wallpaper/src/veri/android-ozet.test.ts`.
+  Yenileme: 15 dk'lık `EsitlemeYonetici` akışının 4. adımı (yalnızca widget yerleştirilmişse ağa çıkar; kendi hatasını yakalar) ve
+  widget'taki ⟳ düğmesi / ilk yerleştirme (tek seferlik WorkManager işi). Başarısızlıkta son iyi özet korunur, widget'ta kısa not görünür.
+  Özet yalnızca cihazda önbelleklenir (`Depo.widgetOzeti`); eşleştirme kaldırılınca silinir.
+- M6 gerçek cihaz düzeltmeleri: Health Connect izin penceresi açılmaz ya da hiç görünmeden boş dönerse (<1,5 sn) doğrudan
+  `ACTION_HEALTH_CONNECT_SETTINGS` açılır (yedek: `android.health.connect.action.HEALTH_HOME_SETTINGS`, sonra uygulama bilgisi);
+  kullanıcı pencereyi görüp reddederse zorlanmaz, not + her zaman hazır **Health Connect ayarlarını aç** düğmesi vardır. Adım/uyku
+  ve arka plan okuma izinleri ayrı düğmelerle istenir. Pil kısıtlaması zorunlu uyarı değil, isteğe bağlı "anlık güncelleme" seçeneğidir.
+  Android sürümü 0.3.0 (`versionCode = 3`).
 - Görsellik ilkeleri: arkaplanda yalnızca `transform`/`opacity` ile tek seferlik CSS geçişleri kullanılır (sonsuz animasyon, canvas, `backdrop-filter` yok), `prefers-reduced-motion` desteklenir. Kutlama yalnızca aynı mantıksal günde tamamlanma geçişinde tetiklenir; açılışta ve gün dönümünde çıkmaz (`core/kutlama.ts`). Yıllık ızgara `zincir.gunDurumlari`ndan üretilir (`core/izgara.ts`, 53 hafta).

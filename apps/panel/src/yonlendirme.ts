@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react'
 
-export type SayfaYolu = 'bugun' | 'hedefler' | 'gecmis' | 'cihazlar' | 'ayarlar'
+export type SayfaYolu = 'bugun' | 'hedefler' | 'gecmis' | 'ozet' | 'cihazlar' | 'ayarlar'
 
-const GECERLI_YOLLAR = new Set<SayfaYolu>(['bugun', 'hedefler', 'gecmis', 'cihazlar', 'ayarlar'])
+const GECERLI_YOLLAR = new Set<SayfaYolu>([
+  'bugun',
+  'hedefler',
+  'gecmis',
+  'ozet',
+  'cihazlar',
+  'ayarlar',
+])
 
 export function hashYolunuCoz(hash: string): SayfaYolu {
   const temiz = hash.replace(/^#\/?/, '').split('/')[0]?.trim().toLowerCase() ?? ''

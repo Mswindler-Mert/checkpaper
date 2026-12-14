@@ -36,10 +36,12 @@ object UyariHesabi {
 
     private const val DAKIKA_MS = 60_000L
 
-    private data class Kural(val kategori: String?, val uygulama: String?, val gece: Boolean)
+    internal data class Kural(val kategori: String?, val uygulama: String?, val gece: Boolean)
 
     /** `core/metrikler.ts` oturum kuralları (`METRIK_KAYITLARI` + `EK_OTURUM_KURALLARI`). */
-    private val KURALLAR: Map<String, Kural> = mapOf(
+    internal val KURALLAR: Map<String, Kural> = mapOf(
+        "ders_dk" to Kural("ders", null, false),
+        "satranc_dk" to Kural("satranc", null, false),
         "sosyal_dk" to Kural("sosyal", null, false),
         "sosyal_medya_dk" to Kural("sosyal", null, false),
         "instagram_dk" to Kural(null, "instagram.com", false),
@@ -65,9 +67,9 @@ object UyariHesabi {
         return KANONIK[temiz] ?: temiz
     }
 
-    private class Dilim(val kategori: String, val uygulama: String?, val baslangicMs: Long, val bitisMs: Long)
+    internal class Dilim(val kategori: String, val uygulama: String?, val baslangicMs: Long, val bitisMs: Long)
 
-    private class Ayar(
+    internal class Ayar(
         val zone: ZoneId,
         val gunBaslangici: LocalTime,
         val geceBaslangici: LocalTime,
@@ -80,7 +82,7 @@ object UyariHesabi {
         return if (yerel.toLocalTime().isBefore(gunBaslangici)) takvim.minusDays(1) else takvim
     }
 
-    private fun duvarSaatiMs(gun: LocalDate, saat: LocalTime, zone: ZoneId): Long =
+    internal fun duvarSaatiMs(gun: LocalDate, saat: LocalTime, zone: ZoneId): Long =
         gun.atTime(saat).atZone(zone).toInstant().toEpochMilli()
 
     fun olc(veri: JSONObject, simdiMs: Long): List<HedefOlcumu> {
@@ -126,7 +128,7 @@ object UyariHesabi {
         else -> TempoDurumu.YOLUNDA
     }
 
-    private fun ayarlariOku(ayarlar: JSONObject?): Ayar {
+    internal fun ayarlariOku(ayarlar: JSONObject?): Ayar {
         fun metin(alan: String, varsayilan: String): String =
             ayarlar?.optString(alan).takeUnless { it.isNullOrEmpty() } ?: varsayilan
         return Ayar(
@@ -153,7 +155,7 @@ object UyariHesabi {
         return liste
     }
 
-    private fun zamanMs(metin: String): Long? = try {
+    internal fun zamanMs(metin: String): Long? = try {
         OffsetDateTime.parse(metin).toInstant().toEpochMilli()
     } catch (e: java.time.format.DateTimeParseException) {
         null

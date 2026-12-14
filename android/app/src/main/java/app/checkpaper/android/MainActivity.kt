@@ -22,6 +22,7 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import java.text.DateFormat
 import java.util.Date
@@ -59,6 +60,13 @@ class MainActivity : Activity() {
     @Volatile
     private var saglikKullanilabilir = false
 
+    /** Son izin isteği: ne istendi, ne zaman başladı (sistem penceresi hiç açılmadan döndü mü anlamak için). */
+    private var saglikIstenen: Set<String> = emptySet()
+    private var saglikIstekMs = 0L
+
+    /** İzin akışından kalan kısa yönlendirme notu (ana ekranda sağlık bölümünde gösterilir). */
+    private var saglikIzinNotu: String? = null
+
     /** Anahtarı programatik güncellerken dinleyicinin tetiklenmemesi için. */
     private var anahtarGuncelleniyor = false
 
@@ -90,6 +98,7 @@ class MainActivity : Activity() {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == ISTEK_SAGLIK) {
+            saglikIzniSonucu(resultCode, data)
             saglikDurumunuYenile()
             if (depo.saglikGonder) esitle(elle = false)
         }
@@ -172,13 +181,70 @@ class MainActivity : Activity() {
     }
 
     private fun saglikIzniIste(izinler: Set<String>) {
+        saglikIzinNotu = null
+        saglikIstenen = izinler
+        saglikIstekMs = System.currentTimeMillis()
         try {
             val sozlesme = PermissionController.createRequestPermissionResultContract()
             @Suppress("DEPRECATION")
             startActivityForResult(sozlesme.createIntent(this, izinler), ISTEK_SAGLIK)
         } catch (e: Exception) {
-            bildir("Health Connect izin penceresi açılamadı: ${e.javaClass.simpleName}")
+            // Sistem izin ekranı hiç açılamadı: doğrudan Health Connect ayarlarına yönlendir.
+            saglikAyarlariniAc("İzin penceresi açılamadı")
         }
+    }
+
+    /**
+     * Sistem izin ekranından dönüş. Hiçbir istenen izin verilmediyse ve ekran neredeyse hiç görünmeden
+     * döndüyse (Health Connect, izin iki kez reddedilince pencereyi artık göstermez) ayarlara yönlendirir.
+     * Kullanıcı pencereyi gerçekten görüp reddettiyse zorla ayara götürmez; not düşer ve düğme hazır durur.
+     */
+    private fun saglikIzniSonucu(resultCode: Int, data: Intent?) {
+        val verilen: Set<String> = try {
+            PermissionController.createRequestPermissionResultContract().parseResult(resultCode, data)
+        } catch (e: Exception) {
+            emptySet()
+        }
+        if (verilen.containsAll(saglikIstenen) && saglikIstenen.isNotEmpty()) {
+            saglikIzinNotu = null
+            return
+        }
+        val gecenMs = System.currentTimeMillis() - saglikIstekMs
+        if (verilen.isEmpty() && gecenMs < HIZLI_DONUS_MS) {
+            saglikAyarlariniAc("İzin penceresi açılmadı")
+        } else {
+            saglikIzinNotu = "İzin verilmedi. İstersen Health Connect ayarlarından Checkpaper'a izin verebilirsin."
+        }
+    }
+
+    /** Health Connect ayarları; bulunamazsa sırayla Android 14+ ana ekranı ve uygulama bilgisi. */
+    private fun saglikAyarlariniAc(neden: String? = null) {
+        val eylemler = listOf(
+            HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS,
+            "android.health.connect.action.HEALTH_HOME_SETTINGS",
+        )
+        var acildi = false
+        for (eylem in eylemler) {
+            try {
+                startActivity(Intent(eylem))
+                acildi = true
+                break
+            } catch (e: Exception) {
+                // sıradaki eylemi dene
+            }
+        }
+        if (!acildi) {
+            try {
+                startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")),
+                )
+            } catch (e: Exception) {
+                bildir("Health Connect ayarları açılamadı")
+                return
+            }
+        }
+        saglikIzinNotu = (neden?.let { "$it; " }.orEmpty()) +
+            "Health Connect ayarlarında Checkpaper › Adımlar ve Uyku izinlerini aç."
     }
 
     private fun saglikDurumunuYenile() {
@@ -244,11 +310,13 @@ class MainActivity : Activity() {
         durum(izinDurumu, izin, if (izin) "Kullanım erişimi verildi" else "Kullanım erişimi verilmedi")
 
         val kisitsiz = PilKisitlamasi.kisitsizMi(this)
-        durum(
-            pilDurumu,
-            kisitsiz,
-            if (kisitsiz) "Pil kısıtlaması kapalı" else "Pil kısıtlaması açık (arka plan eşitlemesi gecikebilir)",
-        )
+        // Zorunlu bir uyarı değil, isteğe bağlı bir seçenek: kısıtlama açıkken kırmızı ✖ gösterilmez.
+        pilDurumu.text = if (kisitsiz) {
+            "✔ Pil kısıtlaması kapalı (anlık güncelleme)"
+        } else {
+            "Pil kısıtlaması açık (varsayılan; güncelleme biraz gecikebilir)"
+        }
+        pilDurumu.setTextColor(Color.parseColor(if (kisitsiz) YESIL else GRI))
 
         esitleDugmesi.isEnabled = eslesmis && !esitleniyor
         esitleDugmesi.text = if (esitleniyor) "Eşitleniyor…" else "Şimdi eşitle"
@@ -285,6 +353,11 @@ class MainActivity : Activity() {
         if (depo.saglikSonBasariliMs > 0L) {
             if (saglikMetni.isNotEmpty()) saglikMetni.append('\n')
             saglikMetni.append("Son gönderim: ${tarihMetni(depo.saglikSonBasariliMs)}")
+        }
+        if (saglikIzinli) saglikIzinNotu = null
+        saglikIzinNotu?.let {
+            if (saglikMetni.isNotEmpty()) saglikMetni.append('\n')
+            saglikMetni.append(it)
         }
         saglikNotu.text = saglikMetni.toString()
 
@@ -372,7 +445,14 @@ class MainActivity : Activity() {
         kok.addView(izinDurumu)
         kok.addView(dugme("Kullanım erişimini aç") { ayarAc(Settings.ACTION_USAGE_ACCESS_SETTINGS) })
 
-        kok.addView(bolum("Pil kısıtlaması"))
+        kok.addView(bolum("Anlık güncelleme (isteğe bağlı)"))
+        kok.addView(
+            aciklama(
+                "Duvar kağıdı ve widget'ın 15 dakikada bir anında güncellenmesini istersen pil kısıtlamasını " +
+                    "kapat. Kapatmazsan da hiçbir veri kaybolmaz: sistem eşitlemeyi geciktirebilir, " +
+                    "uygulamayı açtığında geri kalanı gönderilir.",
+            ),
+        )
         pilDurumu = durumGorunumu()
         kok.addView(pilDurumu)
         kok.addView(
@@ -408,6 +488,7 @@ class MainActivity : Activity() {
             saglikIzniIste(setOf(HealthConnectKaynagi.ARKA_PLAN_IZNI))
         }
         kok.addView(arkaPlanIzinDugmesi)
+        kok.addView(dugme("Health Connect ayarlarını aç") { saglikAyarlariniAc() })
         saglikNotu = aciklama("")
         kok.addView(saglikNotu)
 
@@ -477,6 +558,9 @@ class MainActivity : Activity() {
     private companion object {
         const val YESIL = "#047857"
         const val KIRMIZI = "#B91C1C"
+        const val GRI = "#475569"
+        /** İzin penceresi bu süreden kısa sürede sonuçla döndüyse hiç gösterilmemiş sayılır. */
+        const val HIZLI_DONUS_MS = 1_500L
         const val ISTEK_SAGLIK = 4101
         const val ISTEK_BILDIRIM = 4102
     }

@@ -1,0 +1,476 @@
+package app.checkpaper.android
+
+import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Locale
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.min
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** Widget'ta bir günlük hedefin satırı. `oran` 0..100. */
+data class WidgetKarti(
+    val hedefId: String,
+    val baslik: String,
+    /** `core/kartDegeriBicimlendir` ile aynı biçim (ör. `7.340`, `<1`, `—`). */
+    val degerMetni: String,
+    val limitMetni: String,
+    val birim: String,
+    val yon: String,
+    /** `tam`, `bronz` ya da `yok`. */
+    val sonuc: String,
+    val deger: Double?,
+    val oran: Int,
+)
+
+data class WidgetOzeti(
+    val bugun: String,
+    val zincir: Int,
+    val hak: Int,
+    val unvan: String,
+    /** Son kapanan aktif gün kalkanla kapatıldıysa `true` ("kalkan kullanıldı" notu). */
+    val kalkanKullanildi: Boolean,
+    val kartlar: List<WidgetKarti>,
+    val hesapMs: Long,
+) {
+    fun jsonMetni(): String {
+        val dizi = JSONArray()
+        for (k in kartlar) {
+            dizi.put(
+                JSONObject()
+                    .put("hedefId", k.hedefId).put("baslik", k.baslik).put("degerMetni", k.degerMetni)
+                    .put("limitMetni", k.limitMetni).put("birim", k.birim).put("yon", k.yon)
+                    .put("sonuc", k.sonuc).put("oran", k.oran)
+                    .also { o -> if (k.deger != null) o.put("deger", k.deger) },
+            )
+        }
+        return JSONObject()
+            .put("bugun", bugun).put("zincir", zincir).put("hak", hak).put("unvan", unvan)
+            .put("kalkanKullanildi", kalkanKullanildi).put("hesapMs", hesapMs).put("kartlar", dizi)
+            .toString()
+    }
+
+    companion object {
+        fun jsondan(metin: String?): WidgetOzeti? {
+            if (metin.isNullOrEmpty()) return null
+            return try {
+                val o = JSONObject(metin)
+                val dizi = o.getJSONArray("kartlar")
+                val kartlar = (0 until dizi.length()).map { i ->
+                    val k = dizi.getJSONObject(i)
+                    WidgetKarti(
+                        hedefId = k.getString("hedefId"),
+                        baslik = k.getString("baslik"),
+                        degerMetni = k.getString("degerMetni"),
+                        limitMetni = k.getString("limitMetni"),
+                        birim = k.getString("birim"),
+                        yon = k.getString("yon"),
+                        sonuc = k.getString("sonuc"),
+                        deger = if (k.has("deger")) k.getDouble("deger") else null,
+                        oran = k.getInt("oran"),
+                    )
+                }
+                WidgetOzeti(
+                    bugun = o.getString("bugun"),
+                    zincir = o.getInt("zincir"),
+                    hak = o.getInt("hak"),
+                    unvan = o.getString("unvan"),
+                    kalkanKullanildi = o.getBoolean("kalkanKullanildi"),
+                    kartlar = kartlar,
+                    hesapMs = o.getLong("hesapMs"),
+                )
+            } catch (e: org.json.JSONException) {
+                null
+            }
+        }
+    }
+}
+
+/**
+ * Widget için günlük zincir ve bugünün kartları. `packages/core` hesabının (gün değeri çözümü, eşik
+ * değerlendirme, günlük halka, zincir/kalkan, kilometre taşı, kart biçimi) Kotlin karşılığıdır; haftalık
+ * hedefler widget'ta gösterilmez. Sapmayı `ozet_vakalari.json` fixture'ı yakalar (Kotlin testi +
+ * `apps/wallpaper/src/veri/android-ozet.test.ts`; beklenenler core'dan üretilir).
+ */
+object OzetHesabi {
+    private const val DAKIKA_MS = 60_000L
+    private const val EN_COK_KALKAN_HAKKI = 2
+    private const val KALKAN_KAZANMA = 7
+
+    private val DK_METRIKLERI = setOf(
+        "uyku_dk", "ders_dk", "satranc_dk", "sosyal_dk", "instagram_dk", "x_dk", "tiktok_dk", "youtube_dk",
+        "sosyal_gece_dk", "sosyal_medya_dk", "reddit_dk", "twitch_dk",
+    )
+
+    private val SABIT_BIRIMLER = mapOf(
+        "adim" to "adım", "satranc_oyun" to "oyun", "antrenman_sayisi" to "adet", "manuel" to "tik",
+    )
+
+    /** `core/metrikler.ts` `kaynakOnceligi`. */
+    private val KAYNAK_ONCELIGI = mapOf(
+        "adim" to listOf("health_connect"),
+        "uyku_dk" to listOf("health_connect"),
+        "satranc_oyun" to listOf("chess_com"),
+        "antrenman_sayisi" to listOf("hevy"),
+    )
+
+    fun birim(metrik: String): String =
+        if (metrik in DK_METRIKLERI) "dk" else SABIT_BIRIMLER[metrik] ?: "birim"
+
+    private class Hedef(
+        val id: String,
+        val baslik: String,
+        val metrik: String,
+        val yon: String,
+        val sira: Int,
+        val goster: Boolean,
+        val bitis: String,
+        val surumler: List<Surum>,
+    )
+
+    private class Surum(val baslangic: String, val tam: Double, val bronz: Double?, val gunler: Set<Int>)
+
+    private class Cozum(val deger: Double, val sureMs: Long?)
+
+    fun hesapla(veri: JSONObject, simdiMs: Long): WidgetOzeti {
+        val ayar = UyariHesabi.ayarlariOku(veri.optJSONObject("ayarlar"))
+        val bugun = UyariHesabi.mantiksalGun(simdiMs, ayar.zone, ayar.gunBaslangici)
+        val hedefler = hedefleriOku(veri).filter { it.surumler.isNotEmpty() }
+        val gunluk = hedefler
+        val manuel = manuelIsaretler(veri.optJSONArray("manual_marks"))
+        val metrikler = gunlukMetrikler(veri.optJSONArray("daily_metrics"))
+        val dilimler = gunlereDilimle(veri.optJSONArray("sessions"), ayar)
+
+        fun cozum(hedef: Hedef, gun: LocalDate): Cozum? {
+            val dk = hedef.metrik in DK_METRIKLERI
+            val m = manuel["${hedef.id}|$gun"]
+            if (m != null) return Cozum(m, if (dk) Math.round(m * DAKIKA_MS) else null)
+
+            val kural = UyariHesabi.KURALLAR[hedef.metrik]
+            if (kural != null) {
+                val gunDilimleri = dilimler[gun]
+                if (gunDilimleri != null) {
+                    val gunBas = UyariHesabi.duvarSaatiMs(gun, ayar.gunBaslangici, ayar.zone)
+                    val pencereBas = if (kural.gece) {
+                        UyariHesabi.duvarSaatiMs(gun, ayar.geceBaslangici, ayar.zone)
+                    } else {
+                        gunBas
+                    }
+                    val gunBit = UyariHesabi.duvarSaatiMs(gun.plusDays(1), ayar.gunBaslangici, ayar.zone)
+                    val adaylar = ArrayList<LongArray>()
+                    for (d in gunDilimleri) {
+                        if (kural.kategori != null && d.kategori != kural.kategori) continue
+                        if (kural.uygulama != null && d.uygulama != kural.uygulama) continue
+                        val bas = maxOf(d.baslangicMs, pencereBas)
+                        val bit = min(d.bitisMs, gunBit)
+                        if (bit > bas) adaylar.add(longArrayOf(bas, bit))
+                    }
+                    val ms = UyariHesabi.birlesikSureMs(adaylar)
+                    return Cozum(ms.toDouble() / DAKIKA_MS, ms)
+                }
+            }
+
+            val d = oncelikliMetrik(hedef.metrik, metrikler["${hedef.metrik}|$gun"]) ?: return null
+            return Cozum(d, if (dk) Math.round(d * DAKIKA_MS) else null)
+        }
+
+        fun sonuc(hedef: Hedef, surum: Surum, c: Cozum?): String {
+            if (c == null) return "yok"
+            if (c.sureMs != null) {
+                val tam = Math.round(surum.tam * DAKIKA_MS)
+                val bronz = surum.bronz?.let { Math.round(it * DAKIKA_MS) }
+                return esik(hedef.yon, c.sureMs.toDouble(), tam.toDouble(), bronz?.toDouble())
+            }
+            return esik(hedef.yon, c.deger, surum.tam, surum.bronz)
+        }
+
+        // Günlük halkalar (core `gunHalkasi`): aktif hedef yoksa nötr, biri boşsa boş, bronz varsa bronz.
+        fun halka(gun: LocalDate): String {
+            var aktif = 0
+            var bronzVar = false
+            for (h in gunluk) {
+                val surum = gecerliSurum(h, gun.toString()) ?: continue
+                if (!aktifMi(h, surum, gun)) continue
+                aktif += 1
+                when (sonuc(h, surum, cozum(h, gun))) {
+                    "yok" -> return "yok"
+                    "bronz" -> bronzVar = true
+                }
+            }
+            return if (aktif == 0) "notr" else if (bronzVar) "bronz" else "tam"
+        }
+
+        val bugunMetni = bugun.toString()
+        val enErken = gunluk.mapNotNull { h -> h.surumler.minOfOrNull { it.baslangic } }
+            .filter { it <= bugunMetni }.minOrNull()
+
+        // Zincir (core `zincirHesapla`)
+        var hak = 0
+        var blok = 0
+        var uzunluk = 0
+        var oncekiHalkali = false
+        var sonKapaliAktifGun: LocalDate? = null
+        var sonKapaliKalkan = false
+        if (enErken != null) {
+            var gun = LocalDate.parse(enErken)
+            while (!gun.isAfter(bugun)) {
+                var h = halka(gun)
+                val bugunMu = gun == bugun
+                if (h != "notr") {
+                    if (bugunMu && h == "yok") {
+                        // Gün sürüyor: zinciri kırmaz, kalkan harcamaz.
+                    } else {
+                        var kalkan = false
+                        if (h == "yok") {
+                            if (hak >= 1 && oncekiHalkali) {
+                                h = "kalkan"
+                                kalkan = true
+                                hak -= 1
+                            } else {
+                                uzunluk = 0
+                                blok = 0
+                                oncekiHalkali = false
+                            }
+                        }
+                        if (h != "yok") {
+                            if (h == "tam") {
+                                blok += 1
+                                if (blok == KALKAN_KAZANMA) {
+                                    hak = min(EN_COK_KALKAN_HAKKI, hak + 1)
+                                    blok = 0
+                                }
+                            } else {
+                                blok = 0
+                            }
+                            uzunluk += 1
+                            oncekiHalkali = true
+                        }
+                        if (!bugunMu) {
+                            sonKapaliAktifGun = gun
+                            sonKapaliKalkan = kalkan
+                        }
+                    }
+                }
+                gun = gun.plusDays(1)
+            }
+        }
+        // `kalkanNotu` core: son kapanan aktif günün durumu `kalkan` mı. (Zincir kırıksa 'yok' kalır.)
+        val kalkanNotu = sonKapaliAktifGun != null && sonKapaliKalkan
+
+        // Bugünün kartları (core `gunlukKartlariHesapla`), arka planda gösterilecek olanlar.
+        val kartlar = ArrayList<WidgetKarti>()
+        for (h in gunluk.sortedWith(compareBy({ it.sira }, { it.id }))) {
+            val surum = gecerliSurum(h, bugunMetni) ?: continue
+            if (!aktifMi(h, surum, bugun)) continue
+            if (!h.goster) continue
+            val c = cozum(h, bugun)
+            val sonucu = sonuc(h, surum, c)
+            kartlar.add(
+                WidgetKarti(
+                    hedefId = h.id,
+                    baslik = h.baslik,
+                    degerMetni = degerMetni(h, surum, c),
+                    limitMetni = sayi(surum.tam),
+                    birim = birim(h.metrik),
+                    yon = h.yon,
+                    sonuc = sonucu,
+                    deger = c?.deger,
+                    oran = oran(h.yon, c?.deger, surum.tam),
+                ),
+            )
+        }
+
+        return WidgetOzeti(
+            bugun = bugunMetni,
+            zincir = uzunluk,
+            hak = hak,
+            unvan = unvan(uzunluk),
+            kalkanKullanildi = kalkanNotu,
+            kartlar = kartlar,
+            hesapMs = simdiMs,
+        )
+    }
+
+    // ------------------------------------------------------------------ Kurallar
+
+    /** core `kilometreTasi` unvanı. */
+    fun unvan(uzunluk: Int): String = when {
+        uzunluk < 7 -> "Başlangıç"
+        uzunluk < 14 -> "Haftalık Zincir"
+        uzunluk < 30 -> "Gümüş Zincir"
+        uzunluk < 60 -> "Altın Zincir"
+        else -> "Efsane Zincir"
+    }
+
+    /** core `esikDegerlendir`. */
+    private fun esik(yon: String, deger: Double, tam: Double, bronz: Double?): String =
+        if (yon == "en_az") {
+            when {
+                deger >= tam -> "tam"
+                bronz != null && deger >= bronz -> "bronz"
+                else -> "yok"
+            }
+        } else {
+            when {
+                deger <= tam -> "tam"
+                bronz != null && deger <= bronz -> "bronz"
+                else -> "yok"
+            }
+        }
+
+    private fun oran(yon: String, deger: Double?, tam: Double): Int {
+        val d = deger ?: 0.0
+        val o = if (tam <= 0) (if (yon == "en_cok") (if (d > 0) 1.0 else 0.0) else 1.0) else d / tam
+        return (o.coerceIn(0.0, 1.0) * 100).toInt()
+    }
+
+    private fun gecerliSurum(h: Hedef, gun: String): Surum? {
+        var secilen: Surum? = null
+        for (s in h.surumler) {
+            if (s.baslangic <= gun && (secilen == null || s.baslangic > secilen.baslangic)) secilen = s
+        }
+        return secilen
+    }
+
+    private fun aktifMi(h: Hedef, s: Surum, gun: LocalDate): Boolean {
+        if (h.bitis.isNotEmpty() && gun.toString() > h.bitis) return false
+        return gun.dayOfWeek.value in s.gunler
+    }
+
+    /** core `oncelikliMetrikDegeri`. */
+    private fun oncelikliMetrik(metrik: String, adaylar: List<Pair<String, Double>>?): Double? {
+        if (adaylar.isNullOrEmpty()) return null
+        if (adaylar.size == 1) return adaylar[0].second
+        for (kaynak in KAYNAK_ONCELIGI[metrik].orEmpty()) {
+            adaylar.firstOrNull { it.first == kaynak }?.let { return it.second }
+        }
+        return adaylar.minByOrNull { it.first }?.second
+    }
+
+    // ------------------------------------------------------------------ Biçim
+
+    private val trSayi: NumberFormat
+        get() = NumberFormat.getNumberInstance(Locale.forLanguageTag("tr-TR")).apply {
+            maximumFractionDigits = 3
+        }
+
+    fun sayi(deger: Double): String = trSayi.format(deger)
+
+    private fun tekOndalik(deger: Double): String =
+        trSayi.apply { maximumFractionDigits = 1 }.format(deger)
+
+    /** core `kartDegeriBicimlendir`. */
+    private fun degerMetni(h: Hedef, surum: Surum, c: Cozum?): String {
+        if (c == null) return "—"
+        if (birim(h.metrik) != "dk") return sayi(c.deger)
+        val ms = Math.round((c.sureMs ?: Math.round(c.deger * DAKIKA_MS)).toDouble())
+        if (ms <= 0) return "0"
+        val tamSayiEsik = surum.tam == floor(surum.tam) && (surum.bronz == null || surum.bronz == floor(surum.bronz))
+        if (tamSayiEsik) {
+            if (ms < DAKIKA_MS) return "<1"
+            val dk = if (h.yon == "en_az") floor(ms.toDouble() / DAKIKA_MS) else ceil(ms.toDouble() / DAKIKA_MS)
+            return sayi(dk)
+        }
+        val ondaBir = DAKIKA_MS / 10.0
+        if (h.yon == "en_az") {
+            if (ms < ondaBir) return "<0,1"
+            return tekOndalik(floor(ms / ondaBir) / 10)
+        }
+        return tekOndalik(ceil(ms / ondaBir) / 10)
+    }
+
+    // ------------------------------------------------------------------ Ayrıştırma
+
+    /** Yalnızca günlük hedefler okunur (haftalık hedefler widget'ta gösterilmez). */
+    private fun hedefleriOku(veri: JSONObject): List<Hedef> {
+        val surumler = HashMap<String, MutableList<Surum>>()
+        val sd = veri.optJSONArray("goal_versions") ?: JSONArray()
+        for (i in 0 until sd.length()) {
+            val s = sd.optJSONObject(i) ?: continue
+            val gunlerDizi = s.optJSONArray("aktif_gunler") ?: JSONArray()
+            val gunler = (0 until gunlerDizi.length()).map { gunlerDizi.optInt(it, -1) }.toSet()
+            surumler.getOrPut(s.optString("goal_id")) { ArrayList() }.add(
+                Surum(
+                    baslangic = s.optString("gecerli_baslangic"),
+                    tam = s.optDouble("tam_esik", 0.0),
+                    bronz = if (s.isNull("bronz_esik")) null else s.optDouble("bronz_esik"),
+                    gunler = gunler,
+                ),
+            )
+        }
+        val liste = ArrayList<Hedef>()
+        val hd = veri.optJSONArray("goals") ?: return liste
+        for (i in 0 until hd.length()) {
+            val g = hd.optJSONObject(i) ?: continue
+            val id = g.optString("id")
+            if (g.optString("periyot") != "gunluk") continue
+            liste.add(
+                Hedef(
+                    id = id,
+                    baslik = g.optString("baslik"),
+                    metrik = g.optString("metrik"),
+                    yon = g.optString("yon"),
+                    sira = g.optInt("sira"),
+                    goster = g.optBoolean("arkaplanda_goster", false),
+                    bitis = if (g.isNull("bitis_tarihi")) "" else g.optString("bitis_tarihi"),
+                    surumler = surumler[id] ?: emptyList(),
+                ),
+            )
+        }
+        return liste
+    }
+
+    private fun manuelIsaretler(dizi: JSONArray?): Map<String, Double> {
+        val harita = HashMap<String, Double>()
+        if (dizi == null) return harita
+        for (i in 0 until dizi.length()) {
+            val m = dizi.optJSONObject(i) ?: continue
+            val deger = m.optDouble("deger", Double.NaN)
+            if (!deger.isNaN()) harita["${m.optString("goal_id")}|${m.optString("tarih")}"] = deger
+        }
+        return harita
+    }
+
+    private fun gunlukMetrikler(dizi: JSONArray?): Map<String, List<Pair<String, Double>>> {
+        val harita = HashMap<String, MutableList<Pair<String, Double>>>()
+        if (dizi == null) return harita
+        for (i in 0 until dizi.length()) {
+            val m = dizi.optJSONObject(i) ?: continue
+            val deger = m.optDouble("deger", Double.NaN)
+            if (deger.isNaN()) continue
+            harita.getOrPut("${m.optString("metrik")}|${m.optString("tarih")}") { ArrayList() }
+                .add(m.optString("kaynak") to deger)
+        }
+        return harita
+    }
+
+    /** core `oturumlariGunlereDilimle`: oturumlar mantıksal gün sınırlarında bölünür. */
+    private fun gunlereDilimle(oturumlar: JSONArray?, ayar: UyariHesabi.Ayar): Map<LocalDate, List<UyariHesabi.Dilim>> {
+        val harita = HashMap<LocalDate, MutableList<UyariHesabi.Dilim>>()
+        if (oturumlar == null) return harita
+        val zone: ZoneId = ayar.zone
+        for (i in 0 until oturumlar.length()) {
+            val o = oturumlar.optJSONObject(i) ?: continue
+            val bas = UyariHesabi.zamanMs(o.optString("baslangic")) ?: continue
+            val bit = UyariHesabi.zamanMs(o.optString("bitis")) ?: continue
+            if (bit <= bas) continue
+            val uygulama = if (o.isNull("uygulama")) null else UyariHesabi.kanonik(o.optString("uygulama"))
+            var gun = UyariHesabi.mantiksalGun(bas, zone, ayar.gunBaslangici)
+            val son = UyariHesabi.mantiksalGun(bit - 1, zone, ayar.gunBaslangici)
+            while (!gun.isAfter(son)) {
+                val pb = UyariHesabi.duvarSaatiMs(gun, ayar.gunBaslangici, zone)
+                val pe = UyariHesabi.duvarSaatiMs(gun.plusDays(1), ayar.gunBaslangici, zone)
+                val kb = maxOf(bas, pb)
+                val ke = min(bit, pe)
+                if (ke > kb) {
+                    harita.getOrPut(gun) { ArrayList() }
+                        .add(UyariHesabi.Dilim(o.optString("kategori"), uygulama, kb, ke))
+                }
+                gun = gun.plusDays(1)
+            }
+        }
+        return harita
+    }
+}

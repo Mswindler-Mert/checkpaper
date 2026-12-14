@@ -138,7 +138,7 @@ object EsitlemeYonetici {
 
     /**
      * Eşleşmemişse `null`. Ağ çağrısı yapar: ana iş parçacığında çağrılmamalı.
-     * Sıra: (1) kullanım oturumları, (2) Health Connect, (3) limit bildirimleri. (2) ve (3) kendi hatalarını
+     * Sıra: (1) kullanım oturumları, (2) Health Connect, (3) limit bildirimleri, (4) widget. (2)-(4) kendi hatalarını
      * ana ekrandaki durum notlarına yazar ve (1)'in sonucunu asla etkilemez.
      */
     fun calistir(context: Context, arkaPlan: Boolean = true): EsitlemeSonucu? {
@@ -168,6 +168,8 @@ object EsitlemeYonetici {
                     .calistir(adres, anahtar, System.currentTimeMillis())
             }
         }
+        // M6: ana ekran widget'ı (yalnızca yerleştirilmişse ağa çıkar); kendi hatasını yakalar.
+        guvenli("Widget") { WidgetYenileyici.yenile(context, System.currentTimeMillis()) }
         return sonuc
     }
 

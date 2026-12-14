@@ -125,6 +125,15 @@ export {
 export { durumOzeti, gunlukKartlariHesapla, type DurumOzeti, type Kart } from './ozet.ts'
 
 export {
+  haftalikOzetHesapla,
+  oncekiHaftaGunu,
+  type HaftalikGunlukHedefOzeti,
+  type HaftalikHedefOzeti,
+  type HaftalikOzet,
+  type HaftalikOzetGunu,
+} from './haftalikOzet.ts'
+
+export {
   ANTRENMAN_ETIKETLERI,
   ANTRENMAN_GERI_BAKIS_GUN,
   ANTRENMAN_TURLERI,
