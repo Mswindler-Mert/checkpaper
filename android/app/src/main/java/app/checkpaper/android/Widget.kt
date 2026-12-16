@@ -259,9 +259,11 @@ object WidgetGoruntusu {
 object WidgetYenileyici {
     private const val IS_ADI = "checkpaper_widget_yenile"
 
-    /** Eşleşmişse ve en az bir widget yerleştirilmişse çeker, hesaplar ve çizer. Ağ çağrısı yapar. */
+    /**
+     * Eşleşmişse özeti çeker, hesaplar, önbelleğe yazar ve (varsa) widget'ları çizer. Ana ekran panosu ve
+     * akıllı bildirimler de bu önbelleği okuduğundan widget yerleştirilmemiş olsa da çalışır. Ağ çağrısı yapar.
+     */
     fun yenile(context: Context, simdiMs: Long = System.currentTimeMillis()): String? {
-        if (!WidgetGoruntusu.varMi(context)) return null
         val depo = Depo(context)
         val adres = depo.sunucuAdresi
         val anahtar = depo.anahtar

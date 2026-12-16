@@ -76,6 +76,24 @@ class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu,
         get() = tercihler.getString(WIDGET_DURUMU, null)
         set(deger) = tercihler.edit().putString(WIDGET_DURUMU, deger).apply()
 
+    // ---- Görünüm ve akıllı bildirimler (cihaza özel tercihler; eşleştirme değişince korunur)
+
+    /** Ana ekran ve widget teması (`Tema.kimlik`). */
+    var tema: Tema
+        get() = Tema.coz(tercihler.getString(TEMA, null))
+        set(deger) = tercihler.edit().putString(TEMA, deger.kimlik).apply()
+
+    /** Akşam "geridesin" hatırlatması ve gün sonu özeti; varsayılan açık (bildirim izni yine gerekir). */
+    var akilliBildirim: Boolean
+        get() = tercihler.getBoolean(AKILLI_BILDIRIM, true)
+        set(deger) = tercihler.edit().putBoolean(AKILLI_BILDIRIM, deger).apply()
+
+    /** Akıllı bildirimlerin gönderildiği son gün, tür başına (`hatirlatma` / `ozet`), ör. `2026-12-17`. */
+    fun akilliSonGun(tur: String): String? = tercihler.getString(AKILLI_SON + tur, null)
+
+    fun akilliSonGunYaz(tur: String, gun: String) =
+        tercihler.edit().putString(AKILLI_SON + tur, gun).apply()
+
     override fun gonderildiMi(anahtar: String): Boolean =
         (tercihler.getStringSet(UYARI_GONDERILEN, null) ?: emptySet()).contains(anahtar)
 
@@ -113,7 +131,9 @@ class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu,
     }
 
     fun eslesmeyiKaldir() {
-        tercihler.edit().clear().apply()
+        val tema = tercihler.getString(TEMA, null)
+        val akilli = tercihler.getBoolean(AKILLI_BILDIRIM, true)
+        tercihler.edit().clear().putString(TEMA, tema).putBoolean(AKILLI_BILDIRIM, akilli).apply()
     }
 
     private companion object {
@@ -133,5 +153,8 @@ class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu,
         const val UYARI_GONDERILEN = "uyari_gonderilen"
         const val WIDGET_OZETI = "widget_ozeti"
         const val WIDGET_DURUMU = "widget_durumu"
+        const val TEMA = "tema"
+        const val AKILLI_BILDIRIM = "akilli_bildirim"
+        const val AKILLI_SON = "akilli_son_"
     }
 }
