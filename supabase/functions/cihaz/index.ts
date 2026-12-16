@@ -37,6 +37,8 @@ Deno.serve((istek) =>
       rpcCagir('android_oturum_yaz', { p_anahtar: anahtar, p_oturumlar: oturumlar }),
     metrikYaz: (anahtar, satirlar) =>
       rpcCagir('android_metrik_yaz', { p_anahtar: anahtar, p_satirlar: satirlar }),
+    isaretYaz: (anahtar, isaretler) =>
+      rpcCagir('android_isaret_yaz', { p_anahtar: anahtar, p_isaretler: isaretler }),
     simdi: () => new Date(),
     log: (mesaj) => console.log(`cihaz ${mesaj}`),
   }),
