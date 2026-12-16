@@ -40,6 +40,8 @@ data class WidgetOzeti(
     /** Bugünün uyanık penceresi (tempo için); bilinmiyorsa 0 ve tüm mantıksal gün kullanılır. */
     val uyanikBasMs: Long = 0L,
     val uyanikBitMs: Long = 0L,
+    /** Telefondan manuel tik atılabilecek hedefler (günlük + haftalık). */
+    val isaretHedefleri: List<IsaretHedefi> = emptyList(),
 ) {
     fun jsonMetni(): String {
         val dizi = JSONArray()
@@ -57,6 +59,7 @@ data class WidgetOzeti(
             .put("bugun", bugun).put("zincir", zincir).put("hak", hak).put("unvan", unvan)
             .put("kalkanKullanildi", kalkanKullanildi).put("hesapMs", hesapMs).put("kartlar", dizi)
             .put("uyanikBasMs", uyanikBasMs).put("uyanikBitMs", uyanikBitMs)
+            .put("isaretHedefleri", JSONArray().also { d -> isaretHedefleri.forEach { d.put(it.json()) } })
             .toString()
     }
 
@@ -92,6 +95,9 @@ data class WidgetOzeti(
                     hesapMs = o.getLong("hesapMs"),
                     uyanikBasMs = o.optLong("uyanikBasMs", 0L),
                     uyanikBitMs = o.optLong("uyanikBitMs", 0L),
+                    isaretHedefleri = o.optJSONArray("isaretHedefleri")?.let { d ->
+                        (0 until d.length()).map { IsaretHedefi.jsondan(d.getJSONObject(it)) }
+                    } ?: emptyList(),
                 )
             } catch (e: org.json.JSONException) {
                 null
@@ -308,6 +314,7 @@ object OzetHesabi {
             hesapMs = simdiMs,
             uyanikBasMs = pencere.first,
             uyanikBitMs = pencere.second,
+            isaretHedefleri = Isaretler.hedefleriOku(veri, bugunMetni),
         )
     }
 
