@@ -1,0 +1,121 @@
+import { kartTamamlandiMi, type Kart, type TempoSonucu } from '@checkpaper/core'
+
+/**
+ * Arkaplan görünümünün metin ve oran hesapları (saf, test edilebilir). Hedef değerlendirme ve tempo
+ * kuralları `core`dadır; burada yalnızca onların sonucu ekrana uygun biçime çevrilir.
+ */
+
+export interface KartTempo {
+  kart: Kart
+  tempo: TempoSonucu
+}
+
+export type OdakTonu = 'tamam' | 'yolunda' | 'geride' | 'yetismez'
+
+/** "Şimdi" satırı: `on` + vurgulu `vurgu` + `son`. */
+export interface Odak {
+  ton: OdakTonu
+  on: string
+  vurgu: string
+  son: string
+}
+
+/** Süreyi "45 dk", "1 sa 05 dk" biçiminde, diğer birimleri "7.340 adım" biçiminde yazar. */
+export function miktar(n: number, birim: string): string {
+  if (birim === 'dk') {
+    const dk = Math.max(0, Math.ceil(n))
+    if (dk < 60) return `${dk} dk`
+    const sa = Math.floor(dk / 60)
+    const kalan = dk % 60
+    return kalan === 0 ? `${sa} sa` : `${sa} sa ${String(kalan).padStart(2, '0')} dk`
+  }
+  const sayi = Math.max(0, Math.ceil(n)).toLocaleString('tr-TR')
+  return birim ? `${sayi} ${birim}` : sayi
+}
+
+/**
+ * Hedef halkasının doluluğu (`0..1`). `en_az`: değer / tam eşik. `en_cok`: kalan hak oranı
+ * (veri yoksa dolu, limit aşıldıysa boş).
+ */
+export function halkaOrani(kart: Kart): number {
+  const v = kart.deger
+  if (kart.yon === 'en_az') {
+    if (v === undefined) return 0
+    if (kart.tamEsik <= 0) return 1
+    return Math.min(1, Math.max(0, v / kart.tamEsik))
+  }
+  if (v === undefined) return 1
+  if (kart.tamEsik <= 0) return v > 0 ? 0 : 1
+  return Math.min(1, Math.max(0, 1 - v / kart.tamEsik))
+}
+
+const ONCELIK: Record<OdakTonu, number> = { yetismez: 0, geride: 1, yolunda: 2, tamam: 3 }
+
+/**
+ * Bugünkü günlük hedeflerden en acil olanı tek cümleye çevirir. Sıra: yetişmez, geride, sonra
+ * kalan en_az hedef. Hepsi tamamsa kutlama cümlesi döner; günlük hedef yoksa `null`.
+ */
+export function odakSec(ogeler: readonly KartTempo[]): Odak | null {
+  if (ogeler.length === 0) return null
+  const acik = ogeler.filter((o) => !kartTamamlandiMi(o.kart))
+  if (acik.length === 0) {
+    return { ton: 'tamam', on: '', vurgu: 'Bugünün tüm hedefleri tamam.', son: 'Zincir uzuyor.' }
+  }
+
+  const sirali = [...acik].sort(
+    (a, b) => ONCELIK[a.tempo.durum] - ONCELIK[b.tempo.durum] || a.kart.sira - b.kart.sira,
+  )
+  const { kart, tempo } = sirali[0]!
+  const deger = kart.deger ?? 0
+
+  if (kart.yon === 'en_cok') {
+    if (tempo.durum === 'yetismez') {
+      return {
+        ton: 'yetismez',
+        on: `${kart.baslik}: `,
+        vurgu: `limit ${miktar(deger - kart.tamEsik, kart.birim)} aşıldı`,
+        son: '. Bugün daha fazla açma.',
+      }
+    }
+    if (tempo.durum === 'geride') {
+      return {
+        ton: 'geride',
+        on: `${kart.baslik}: `,
+        vurgu: `limite ${miktar(kart.tamEsik - deger, kart.birim)} kaldı`,
+        son: '. Dikkat.',
+      }
+    }
+  } else if (tempo.durum !== 'yolunda' && tempo.beklenenOran !== null) {
+    const fark = tempo.beklenenOran * kart.tamEsik - deger
+    if (fark > 0) {
+      return {
+        ton: tempo.durum,
+        on: `${kart.baslik}: `,
+        vurgu: `${miktar(fark, kart.birim)} geridesin`,
+        son: `. Tam halka için ${miktar(kart.tamEsik - deger, kart.birim)} kaldı.`,
+      }
+    }
+  }
+
+  const siradaki = acik
+    .filter((o) => o.kart.yon === 'en_az')
+    .sort((a, b) => a.kart.sira - b.kart.sira)[0]
+  if (!siradaki) {
+    return { ton: 'yolunda', on: '', vurgu: 'Her şey yolunda.', son: ' Limitlerin içindesin.' }
+  }
+  const k = siradaki.kart
+  return {
+    ton: 'yolunda',
+    on: '',
+    vurgu: 'Her şey yolunda.',
+    son: ` Sırada ${k.baslik}: ${miktar(k.tamEsik - (k.deger ?? 0), k.birim)} kaldı.`,
+  }
+}
+
+/** Saate göre selam. */
+export function selam(saat: number): string {
+  if (saat < 5) return 'İyi geceler'
+  if (saat < 12) return 'Günaydın'
+  if (saat < 18) return 'İyi günler'
+  return 'İyi akşamlar'
+}

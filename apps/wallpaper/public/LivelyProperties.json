@@ -1,4 +1,10 @@
 {
+  "tema": {
+    "type": "dropdown",
+    "value": 0,
+    "text": "Tema",
+    "items": ["Gece Gogu", "Gun Batimi", "Kuzey Isiklari", "Okyanus"]
+  },
   "cihazAnahtari": {
     "type": "textbox",
     "value": "",

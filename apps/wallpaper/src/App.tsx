@@ -1,5 +1,7 @@
 import {
   durumOzeti,
+  haftalikOzetHesapla,
+  kartTamamlandiMi,
   siradakiAntrenmanMetni,
   tempoHesapla,
   type Girdi,
@@ -8,10 +10,14 @@ import {
 import { useEffect, useMemo, useState } from 'react'
 
 import { DurumSatiri } from './bilesenler/DurumSatiri.tsx'
+import { HaftaSeridi } from './bilesenler/HaftaSeridi.tsx'
 import { HedefKarti } from './bilesenler/HedefKarti.tsx'
-import { KalkanNotu } from './bilesenler/KalkanNotu.tsx'
+import { SaatBlogu } from './bilesenler/SaatBlogu.tsx'
+import { SahneArkaplani } from './bilesenler/SahneArkaplani.tsx'
+import { TamamlananlarKutusu } from './bilesenler/TamamlananlarKutusu.tsx'
 import { YillikIzgara } from './bilesenler/YillikIzgara.tsx'
-import { ZincirRozeti } from './bilesenler/ZincirRozeti.tsx'
+import { ZincirKutusu } from './bilesenler/ZincirKutusu.tsx'
+import { halkaOrani, odakSec, type Odak } from './gorunum.ts'
 import { useKutlama } from './kutlama/useKutlama.ts'
 import { livelyAyarlariniAl, livelyAyarlariniDinle } from './lively.ts'
 import { useArkaplanVerisi } from './veri/useArkaplanVerisi.ts'
@@ -21,6 +27,18 @@ const YENIDEN_HESAP_MS = 60_000
 
 /** Antrenman hedefi (haftalık ya da günlük) sıradaki Push/Pull/Bacak bilgisini taşır. */
 const ANTRENMAN_METRIGI = 'antrenman_sayisi'
+
+/** Hedeflere sırayla verilen renkler (halka, ray ve kutu parıltısı aynı rengi kullanır). */
+const HEDEF_RENKLERI = [
+  '#fbbf24',
+  '#818cf8',
+  '#f472b6',
+  '#34d399',
+  '#22d3ee',
+  '#a78bfa',
+  '#fb7185',
+  '#a3e635',
+]
 
 export function App() {
   const [ayarlar, setAyarlar] = useState(livelyAyarlariniAl)
@@ -33,57 +51,87 @@ export function App() {
   }, [])
 
   const { durum, girdi, alindi, saatSapmasi } = useArkaplanVerisi(ayarlar)
+  const hesap = useMemo(() => (girdi ? hesapla(girdi, simdi) : null), [girdi, simdi])
 
-  // Düzen: sağa yaslı tek sütun. Alt boşluk Windows görev çubuğunu (1080p/1440p) korur; yazı ve
-  // boşluklar `index.css`teki kök boyutla ekrana göre ölçeklenir.
+  // Sahne: solda saat + "şimdi" satırı, sağda cam kutular. Ölçüler rem tabanlı; kök boyut
+  // `index.css`te ekrana göre ölçeklenir. Alt pay Windows görev çubuğunu korur.
   return (
-    <main className="flex h-svh items-end justify-end px-[max(2.5rem,3vw)] pt-[3vh] pb-(--alt-pay)">
-      <section className="flex max-h-full min-h-0 w-[32rem] max-w-full flex-col gap-[0.65rem]">
-        {girdi ? <Pano girdi={girdi} simdi={simdi} /> : <Baslik />}
+    <main className="sahne" data-tema={ayarlar.tema}>
+      <SahneArkaplani />
+      <div className="sol-alan">
+        <SaatBlogu odak={hesap?.odak ?? null} />
         <DurumSatiri durum={durum} alindi={alindi} simdi={simdi} saatSapmasi={saatSapmasi} />
-      </section>
+      </div>
+      {girdi && hesap && <Pano girdi={girdi} hesap={hesap} />}
     </main>
   )
 }
 
-function Baslik() {
-  return <h1 className="text-xl font-semibold text-zinc-100">Checkpaper</h1>
+interface Hesap {
+  ozet: ReturnType<typeof durumOzeti>
+  kartlar: Array<{ kart: Kart; tempo: ReturnType<typeof tempoHesapla> }>
+  odak: Odak | null
+  zaman: Date
 }
 
-function Pano({ girdi, simdi }: { girdi: Girdi; simdi: number }) {
-  const ozet = useMemo(() => durumOzeti(girdi, new Date(simdi)), [girdi, simdi])
-  const kutlama = useKutlama(ozet)
-  const gosterilen = (k: { arkaplandaGoster: boolean }) => k.arkaplandaGoster
-  const kartlar: Kart[] = [
-    ...ozet.gunlukKartlar.filter(gosterilen),
-    ...ozet.haftalikKartlar.filter(gosterilen),
-  ]
-  const antrenman = siradakiAntrenmanMetni(ozet.siradakiAntrenman, ozet.bugun)
+function hesapla(girdi: Girdi, simdi: number): Hesap {
   const zaman = new Date(simdi)
+  const ozet = durumOzeti(girdi, zaman)
+  const kartlar = [...ozet.gunlukKartlar, ...ozet.haftalikKartlar]
+    .filter((k) => k.arkaplandaGoster)
+    .map((kart) => ({ kart, tempo: tempoHesapla(kart, zaman, girdi.ayarlar) }))
+  const odak = odakSec(kartlar.filter((o) => o.kart.periyot === 'gunluk'))
+  return { ozet, kartlar, odak, zaman }
+}
+
+function Pano({ girdi, hesap }: { girdi: Girdi; hesap: Hesap }) {
+  const { ozet, kartlar } = hesap
+  const kutlama = useKutlama(ozet)
+  const antrenman = siradakiAntrenmanMetni(ozet.siradakiAntrenman, ozet.bugun)
+  const hafta = useMemo(
+    () => haftalikOzetHesapla(girdi, ozet.bugun, ozet.bugun),
+    [girdi, ozet.bugun],
+  )
+
+  const renkler = new Map(
+    kartlar.map((o, i) => [o.kart.hedefId, HEDEF_RENKLERI[i % HEDEF_RENKLERI.length]!]),
+  )
+  const halkalar = kartlar
+    .filter((o) => o.kart.periyot === 'gunluk')
+    .map((o) => ({
+      hedefId: o.kart.hedefId,
+      renk: renkler.get(o.kart.hedefId)!,
+      oran: halkaOrani(o.kart),
+    }))
+  const acik = kartlar.filter((o) => !kartTamamlandiMi(o.kart))
+  const biten = kartlar.filter((o) => kartTamamlandiMi(o.kart)).map((o) => o.kart)
 
   return (
-    <>
-      <ZincirRozeti ozet={ozet} kutlaniyor={kutlama.gun} />
-      {ozet.kalkanNotu && <KalkanNotu gun={ozet.kalkanNotu.gun} />}
-      {kartlar.length === 0 ? (
-        <p className="rounded-xl border border-white/10 bg-black/55 p-3 text-[0.95rem] text-zinc-300">
-          Hedef yok. Panelden bir hedef ekle.
-        </p>
-      ) : (
-        <ul className="flex min-h-0 flex-col gap-[0.5rem] overflow-hidden">
-          {kartlar.map((kart, i) => (
-            <HedefKarti
-              key={kart.hedefId}
-              kart={kart}
-              tempo={tempoHesapla(kart, zaman, girdi.ayarlar)}
-              antrenman={kart.metrik === ANTRENMAN_METRIGI ? antrenman : null}
-              kutlaniyor={kutlama.kartlar.has(kart.hedefId)}
-              sira={i}
-            />
-          ))}
-        </ul>
-      )}
-      <YillikIzgara ozet={ozet} />
-    </>
+    <div className="sag-alan">
+      <ul className="bento">
+        <ZincirKutusu ozet={ozet} halkalar={halkalar} kutlaniyor={kutlama.gun} />
+        {kartlar.length === 0 && (
+          <li className="cam hedef-kutusu bos-not">Hedef yok. Panelden bir hedef ekle.</li>
+        )}
+        {acik.map(({ kart, tempo }, i) => (
+          <HedefKarti
+            key={kart.hedefId}
+            kart={kart}
+            tempo={tempo}
+            renk={renkler.get(kart.hedefId)!}
+            antrenman={kart.metrik === ANTRENMAN_METRIGI ? antrenman : null}
+            kutlaniyor={kutlama.kartlar.has(kart.hedefId)}
+            sira={i}
+          />
+        ))}
+        {biten.length > 0 && (
+          <TamamlananlarKutusu kartlar={biten} renkler={renkler} kutlananlar={kutlama.kartlar} />
+        )}
+      </ul>
+      <section className="cam alt-serit">
+        <HaftaSeridi gunler={hafta.gunler} bugun={ozet.bugun} />
+        <YillikIzgara ozet={ozet} />
+      </section>
+    </div>
   )
 }
