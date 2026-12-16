@@ -378,6 +378,9 @@ class MainActivity : Activity() {
             icerikKabi.addView(isaretKutusu(digerleri), kartYerlesim(ustBoslukDp = 10))
         }
 
+        // 4c) Web panelinde hedef yönetimi
+        icerikKabi.addView(hedefleriYonetKarti(tema), kartYerlesim(ustBoslukDp = 12))
+
         // 5) Alt güncelleme bilgisi + varsa durum notu
         icerikKabi.addView(altBilgiSatiri(ozet, simdiMs))
     }
@@ -423,6 +426,21 @@ class MainActivity : Activity() {
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
             ),
+        )
+        kart.addView(
+            TextView(this).apply {
+                text = "Paneli aç ↗"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTextColor(tema.vurgu)
+                gravity = Gravity.CENTER
+                setPadding(dp(8), dp(12), dp(8), dp(2))
+                isClickable = true
+                setOnClickListener { AyarlarActivity.paneliAc(this@MainActivity) }
+            },
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(4) },
         )
         return kart
     }
@@ -795,6 +813,50 @@ class MainActivity : Activity() {
             ),
         )
         return kutu
+    }
+
+    /** Web panelini açan cam kutu satırı: hedef ekleme, eşik değiştirme ve silme. */
+    private fun hedefleriYonetKarti(tema: Tema): View {
+        val satir = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = camArkaPlan(resources.displayMetrics.density)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            isClickable = true
+            setOnClickListener { AyarlarActivity.paneliAc(this@MainActivity) }
+        }
+        val metinler = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        metinler.addView(
+            TextView(this).apply {
+                text = "Hedefleri yönet"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Tema.YAZI)
+            },
+        )
+        metinler.addView(
+            TextView(this).apply {
+                text = "Hedef ekle, eşikleri değiştir, sil"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTextColor(Tema.SOLUK)
+                setPadding(0, dp(2), 0, 0)
+            },
+        )
+        satir.addView(
+            metinler,
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(12)
+            },
+        )
+        satir.addView(
+            TextView(this).apply {
+                text = "↗"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(tema.vurgu)
+            },
+        )
+        return satir
     }
 
     private fun altBilgiSatiri(ozet: WidgetOzeti, simdiMs: Long): View {

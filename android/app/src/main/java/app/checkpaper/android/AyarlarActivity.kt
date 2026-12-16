@@ -42,6 +42,7 @@ class AyarlarActivity : Activity() {
     private lateinit var eslesmeDurumu: TextView
     private lateinit var sunucuGirdisi: EditText
     private lateinit var anahtarGirdisi: EditText
+    private lateinit var panelGirdisi: EditText
     private lateinit var kaldirDugmesi: Button
     private lateinit var anahtarDegistirDugmesi: Button
     private lateinit var eslesmeFormu: LinearLayout
@@ -138,6 +139,17 @@ class AyarlarActivity : Activity() {
         WidgetGoruntusu.hepsiniCiz(this)
         temayiUygula()
         guncelle()
+    }
+
+    private fun panelAdresiniKaydet() {
+        val adres = Eslestirme.panelAdresiniNormallestir(panelGirdisi.text.toString())
+        if (adres == null) {
+            bildir("Geçerli bir https adresi gir")
+            return
+        }
+        depo.panelAdresi = adres
+        panelGirdisi.setText(adres)
+        bildir("Panel adresi kaydedildi")
     }
 
     private fun eslestir() {
@@ -490,6 +502,22 @@ class AyarlarActivity : Activity() {
         kok.addView(aciklama("Ana ekran panosu ve widget seçili temayı kullanır."))
         kok.addView(temaSeciciKur())
 
+        // ---- Hedef yönetimi (web paneli)
+        kok.addView(bolum("Hedef yönetimi"))
+        kok.addView(
+            aciklama(
+                "Hedef ekleme, eşik değiştirme ve silme web panelinde yapılır. Panel adresini bir kez gir; " +
+                    "tarayıcıda e-posta ve şifrenle giriş yaparsın. İstersen tarayıcı menüsünden ana ekrana ekleyebilirsin.",
+            ),
+        )
+        panelGirdisi = girdi("https://…pages.dev").apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            depo.panelAdresi?.let { setText(it) }
+        }
+        kok.addView(panelGirdisi)
+        kok.addView(dugme("Kaydet") { panelAdresiniKaydet() })
+        kok.addView(dugme("Paneli aç") { paneliAc(this) })
+
         kok.addView(bolum("Eşleştirme"))
         eslesmeDurumu = durumGorunumu()
         kok.addView(eslesmeDurumu)
@@ -787,10 +815,30 @@ class AyarlarActivity : Activity() {
         setOnClickListener { tiklama() }
     }
 
-    private companion object {
+    companion object {
         /** İzin penceresi bu süreden kısa sürede sonuçla döndüyse hiç gösterilmemiş sayılır. */
-        const val HIZLI_DONUS_MS = 1_500L
-        const val ISTEK_SAGLIK = 4101
-        const val ISTEK_BILDIRIM = 4102
+        private const val HIZLI_DONUS_MS = 1_500L
+        private const val ISTEK_SAGLIK = 4101
+        private const val ISTEK_BILDIRIM = 4102
+
+        /**
+         * Kayıtlı web paneli adresini tarayıcıda açar. Adres yoksa kullanıcıyı uyarır ve başka bir
+         * etkinlikten çağrıldıysa Ayarlar'ı açar.
+         */
+        fun paneliAc(etkinlik: Activity) {
+            val adres = Depo(etkinlik).panelAdresi
+            if (adres.isNullOrEmpty()) {
+                Toast.makeText(etkinlik, "Önce ayarlardan panel adresini gir", Toast.LENGTH_LONG).show()
+                if (etkinlik !is AyarlarActivity) {
+                    etkinlik.startActivity(Intent(etkinlik, AyarlarActivity::class.java))
+                }
+                return
+            }
+            try {
+                etkinlik.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(adres)))
+            } catch (e: ActivityNotFoundException) {
+                Toast.makeText(etkinlik, "Tarayıcı bulunamadı", Toast.LENGTH_LONG).show()
+            }
+        }
     }
 }

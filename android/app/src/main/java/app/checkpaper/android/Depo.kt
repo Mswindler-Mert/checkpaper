@@ -88,6 +88,11 @@ class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu,
         get() = tercihler.getBoolean(AKILLI_BILDIRIM, true)
         set(deger) = tercihler.edit().putBoolean(AKILLI_BILDIRIM, deger).apply()
 
+    /** Web paneli adresi (`https://…pages.dev`); eşleştirme değişince korunur. */
+    var panelAdresi: String?
+        get() = tercihler.getString(PANEL_ADRESI, null)
+        set(deger) = tercihler.edit().putString(PANEL_ADRESI, deger).apply()
+
     /** Akıllı bildirimlerin gönderildiği son gün, tür başına (`hatirlatma` / `ozet`), ör. `2026-12-17`. */
     fun akilliSonGun(tur: String): String? = tercihler.getString(AKILLI_SON + tur, null)
 
@@ -133,7 +138,13 @@ class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu,
     fun eslesmeyiKaldir() {
         val tema = tercihler.getString(TEMA, null)
         val akilli = tercihler.getBoolean(AKILLI_BILDIRIM, true)
-        tercihler.edit().clear().putString(TEMA, tema).putBoolean(AKILLI_BILDIRIM, akilli).apply()
+        val panel = tercihler.getString(PANEL_ADRESI, null)
+        tercihler.edit()
+            .clear()
+            .putString(TEMA, tema)
+            .putBoolean(AKILLI_BILDIRIM, akilli)
+            .putString(PANEL_ADRESI, panel)
+            .apply()
     }
 
     private companion object {
@@ -156,5 +167,6 @@ class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu,
         const val TEMA = "tema"
         const val AKILLI_BILDIRIM = "akilli_bildirim"
         const val AKILLI_SON = "akilli_son_"
+        const val PANEL_ADRESI = "panel_adresi"
     }
 }
