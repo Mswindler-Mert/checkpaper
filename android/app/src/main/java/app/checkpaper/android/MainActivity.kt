@@ -783,7 +783,7 @@ class MainActivity : Activity() {
                 setSpan(StyleSpan(Typeface.BOLD), 0, 2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
 
                 val cizgiBas = length
-                val degerBit = cizgiBas + kart.degerMetni.length
+                val degerBit = cizgiBas + PanoMetni.hapDegeri(kart).length
                 append(PanoMetni.tamamlananHapMetni(kart))
                 setSpan(ForegroundColorSpan(0xFFE5E7F0.toInt()), cizgiBas, degerBit, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 setSpan(StyleSpan(Typeface.BOLD), cizgiBas, degerBit, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)

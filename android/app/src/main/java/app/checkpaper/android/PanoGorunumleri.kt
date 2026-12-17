@@ -126,7 +126,13 @@ object PanoMetni {
     }
 
     /** Tamamlanan hedef hapındaki üstü çizili metin (ör. `10.420 Adım`). */
-    fun tamamlananHapMetni(kart: WidgetKarti): String = "${kart.degerMetni} ${kart.baslik}"
+    /** Haptaki değer: süre hedeflerinde okunur süre (`7 sa 30 dk`), diğerlerinde kartın değer metni. */
+    fun hapDegeri(kart: WidgetKarti): String {
+        val deger = kart.deger
+        return if (kart.birim == "dk" && deger != null) Tempo.miktar(deger, "dk") else kart.degerMetni
+    }
+
+    fun tamamlananHapMetni(kart: WidgetKarti): String = "${hapDegeri(kart)} ${kart.baslik}"
 
     /** Alt bilgi satırındaki son güncelleme metni (ör. `Son güncelleme 5 dk önce`). */
     fun gecenSureMetni(hesapMs: Long, simdiMs: Long): String {

@@ -138,6 +138,8 @@ class AyarlarActivity : Activity() {
         // Widget da seçili temayı kullandığından hemen yeniden çizdirilir.
         WidgetGoruntusu.hepsiniCiz(this)
         temayiUygula()
+        anahtarRenkleri(saglikAnahtari)
+        anahtarRenkleri(akilliBildirimAnahtari)
         guncelle()
     }
 
@@ -590,6 +592,7 @@ class AyarlarActivity : Activity() {
             isChecked = false
             setOnCheckedChangeListener { _, acik -> saglikAnahtariDegisti(acik) }
         }
+        anahtarRenkleri(saglikAnahtari)
         kok.addView(saglikAnahtari)
         saglikIzinDurumu = durumGorunumu()
         kok.addView(saglikIzinDurumu)
@@ -635,6 +638,7 @@ class AyarlarActivity : Activity() {
                 if (!anahtarGuncelleniyor) depo.akilliBildirim = acik
             }
         }
+        anahtarRenkleri(akilliBildirimAnahtari)
         kok.addView(akilliBildirimAnahtari)
 
         kok.addView(bolum("Eşitleme"))
@@ -813,6 +817,17 @@ class AyarlarActivity : Activity() {
             bottomMargin = dp(2)
         }
         setOnClickListener { tiklama() }
+    }
+
+    /** Koyu zeminde açık/kapalı durumu belli olsun: açıkken tema vurgusu, kapalıyken gri. */
+    private fun anahtarRenkleri(anahtar: Switch) {
+        val durumlar = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        val vurgu = depo.tema.vurgu
+        anahtar.thumbTintList = ColorStateList(durumlar, intArrayOf(vurgu, 0xFFB8BCCB.toInt()))
+        anahtar.trackTintList = ColorStateList(
+            durumlar,
+            intArrayOf((vurgu and 0x00FFFFFF) or 0x80000000.toInt(), 0x59FFFFFF),
+        )
     }
 
     companion object {

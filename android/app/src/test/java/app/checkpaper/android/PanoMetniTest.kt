@@ -120,6 +120,14 @@ class PanoMetniTest {
             "10.420 Adım",
             PanoMetni.tamamlananHapMetni(kart(baslik = "Adım", degerMetni = "10.420")),
         )
+        assertEquals(
+            "7 sa 30 dk Uyku",
+            PanoMetni.tamamlananHapMetni(kart(baslik = "Uyku", degerMetni = "450", birim = "dk", deger = 450.0)),
+        )
+        assertEquals(
+            "45 dk Satranç",
+            PanoMetni.tamamlananHapMetni(kart(baslik = "Satranç", degerMetni = "45", birim = "dk", deger = 45.0)),
+        )
     }
 
     @Test
