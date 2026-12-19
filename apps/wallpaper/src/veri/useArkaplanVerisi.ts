@@ -1,10 +1,17 @@
 import type { Girdi } from '@checkpaper/core'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { LivelyAyarlari } from '../lively.ts'
 import { apiVerisiniGirdiyeCevir } from './donustur.ts'
 import { sonrakiBeklemeMs, YOKLAMA_ARALIGI_MS } from './geriCekilme.ts'
-import { ANAHTAR_DESENI, arkaplanVerisiGetir, uctanAdresiOlustur } from './istemci.ts'
+import {
+  ANAHTAR_DESENI,
+  arkaplanVerisiGetir,
+  isaretGonder,
+  uctanAdresiOlustur,
+  type IsaretGirdisi,
+  type IsaretSonucu,
+} from './istemci.ts'
 import { anahtardanOnek, onbellekOku, onbellekSil, onbellekYaz } from './onbellek.ts'
 
 /** Lively duraklatılınca zamanlayıcılar donar; devam edince en geç bu aralıkta "vakti geldi mi" bakılır. */
@@ -35,6 +42,7 @@ export interface ArkaplanVerisi {
   alindi: number | null
   /** Cihaz saati sunucu saatinden 5 dakikadan fazla farklıysa `true`. */
   saatSapmasi: boolean
+  isaretle: (isaretler: IsaretGirdisi[]) => Promise<IsaretSonucu>
 }
 
 const VARSAYILAN_SUNUCU: string = import.meta.env.VITE_SUPABASE_URL?.trim() ?? ''
@@ -48,12 +56,14 @@ export function useArkaplanVerisi(ayarlar: LivelyAyarlari): ArkaplanVerisi {
 
   const [ag, setAg] = useState<AgSonucu | null>(null)
   const onbellek = useMemo(() => (onek === '' ? null : onbellekOku(onek)), [onek])
+  const yenileRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     if (!anahtarGecerli || uc === null) return
 
     let bitti = false
     let calisiyor = false
+    let bekleyenYenile = false
     let sonraki = 0
     let ardisikHata = 0
 
@@ -85,6 +95,21 @@ export function useArkaplanVerisi(ayarlar: LivelyAyarlari): ArkaplanVerisi {
           durum: 'cevrimdisi',
         }))
       }
+
+      if (bekleyenYenile && !bitti) {
+        bekleyenYenile = false
+        sonraki = 0
+        void tik()
+      }
+    }
+
+    yenileRef.current = () => {
+      if (calisiyor) {
+        bekleyenYenile = true
+        return
+      }
+      sonraki = 0
+      void tik()
     }
 
     const zamanlayici = window.setInterval(() => void tik(), KONTROL_ARALIGI_MS)
@@ -96,6 +121,7 @@ export function useArkaplanVerisi(ayarlar: LivelyAyarlari): ArkaplanVerisi {
 
     return () => {
       bitti = true
+      yenileRef.current = null
       window.clearInterval(zamanlayici)
       document.removeEventListener('visibilitychange', gorunurluk)
     }
@@ -131,5 +157,15 @@ export function useArkaplanVerisi(ayarlar: LivelyAyarlari): ArkaplanVerisi {
     sunucuZamani !== null &&
     Math.abs(Date.parse(sunucuZamani) - alindi) > SAAT_SAPMASI_ESIGI_MS
 
-  return { durum, girdi: durum === 'yetkisiz' ? null : girdi, alindi, saatSapmasi }
+  const isaretle = useCallback(
+    async (isaretler: IsaretGirdisi[]): Promise<IsaretSonucu> => {
+      if (!anahtarGecerli || uc === null) return 'hata'
+      const sonuc = await isaretGonder(uc, anahtar, isaretler)
+      if (sonuc === 'tamam') yenileRef.current?.()
+      return sonuc
+    },
+    [anahtar, anahtarGecerli, uc],
+  )
+
+  return { durum, girdi: durum === 'yetkisiz' ? null : girdi, alindi, saatSapmasi, isaretle }
 }

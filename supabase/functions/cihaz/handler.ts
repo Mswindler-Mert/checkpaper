@@ -167,7 +167,7 @@ function metrikleriDogrula(ham: unknown): Dogrulama<MetrikGirdisi[]> {
   return { tamam: true, deger: cikti }
 }
 
-function isaretleriDogrula(ham: unknown): Dogrulama<IsaretGirdisi[]> {
+export function isaretleriDogrula(ham: unknown): Dogrulama<IsaretGirdisi[]> {
   if (ham === undefined) return { tamam: true, deger: [] }
   if (!Array.isArray(ham)) return { tamam: false, ayrinti: 'isaretler bir dizi olmali' }
   if (ham.length > EN_FAZLA_ISARET) {

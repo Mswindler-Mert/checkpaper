@@ -31,7 +31,10 @@ describe('arkaplan ucu', () => {
     )
     expect(yanit.status).toBe(204)
     expect(yanit.headers.get('access-control-allow-origin')).toBe('*')
-    expect(yanit.headers.get('access-control-allow-headers')).toBe('x-checkpaper-anahtar')
+    expect(yanit.headers.get('access-control-allow-headers')).toBe(
+      'x-checkpaper-anahtar, content-type',
+    )
+    expect(yanit.headers.get('access-control-allow-methods')).toContain('POST')
     expect(yanit.headers.get('access-control-allow-methods')).toContain('GET')
   })
 
@@ -101,7 +104,7 @@ describe('arkaplan ucu', () => {
     expect(yanit.status).toBe(401)
   })
 
-  it('GET disi yontemleri 405 ile reddeder', async () => {
+  it('isaret bagimliligi yoksa POST 405 ile reddedilir', async () => {
     const yanit = await arkaplanIstegiIsle(
       new Request('https://x.test/functions/v1/arkaplan', {
         method: 'POST',
@@ -122,5 +125,97 @@ describe('arkaplan ucu', () => {
     expect(await yanit.json()).toEqual({ hata: 'sunucu' })
     expect(loglar).toEqual(['500 ck_0123abcd'])
     expect(loglar.join(' ')).not.toContain('a'.repeat(64))
+  })
+
+  describe('POST isaretler (tikla-tik)', () => {
+    const GOAL = '11111111-1111-4111-8111-111111111111'
+    const postIstegi = (govde: unknown, basliklar: Record<string, string> = {}) =>
+      new Request('https://x.test/functions/v1/arkaplan', {
+        method: 'POST',
+        headers: {
+          'x-checkpaper-anahtar': GECERLI,
+          'content-type': 'application/json',
+          ...basliklar,
+        },
+        body: typeof govde === 'string' ? govde : JSON.stringify(govde),
+      })
+    const bagIsaret = (
+      isaretYaz: NonNullable<ArkaplanBagimliliklari['isaretYaz']>,
+      loglar: string[] = [],
+    ): ArkaplanBagimliliklari => ({
+      ...bagimliliklar(() => Promise.reject(new Error('okuma cagrilmamali')), loglar),
+      isaretYaz,
+    })
+
+    it('gecerli isareti yazar ve etkilenen satir sayisini doner', async () => {
+      const gelen: unknown[] = []
+      const yanit = await arkaplanIstegiIsle(
+        postIstegi({ isaretler: [{ goal_id: GOAL, tarih: '2026-12-19', deger: 1, not: 'Push' }] }),
+        bagIsaret((anahtar, isaretler) => {
+          gelen.push(anahtar, isaretler)
+          return Promise.resolve(1)
+        }),
+      )
+      expect(yanit.status).toBe(200)
+      expect(await yanit.json()).toEqual({ surum: 1, isaret: 1 })
+      expect(gelen).toEqual([
+        GECERLI,
+        [{ goal_id: GOAL, tarih: '2026-12-19', deger: 1, not: 'Push' }],
+      ])
+    })
+
+    it('kapsamsiz (eski salt okunur) anahtar 403 kapsam_yok alir', async () => {
+      const yanit = await arkaplanIstegiIsle(
+        postIstegi({ isaretler: [{ goal_id: GOAL, tarih: '2026-12-19', deger: null }] }),
+        bagIsaret(() => Promise.resolve(null)),
+      )
+      expect(yanit.status).toBe(403)
+      expect(await yanit.json()).toEqual({ hata: 'kapsam_yok' })
+    })
+
+    it('bozuk anahtari RPC cagirmadan 401 ile reddeder', async () => {
+      const yanit = await arkaplanIstegiIsle(
+        postIstegi({ isaretler: [] }, { 'x-checkpaper-anahtar': 'bozuk' }),
+        bagIsaret(() => Promise.reject(new Error('cagrilmamali'))),
+      )
+      expect(yanit.status).toBe(401)
+    })
+
+    it('bos, bozuk ve JSON olmayan govdeleri RPC cagirmadan reddeder', async () => {
+      const bag = bagIsaret(() => Promise.reject(new Error('cagrilmamali')))
+      expect((await arkaplanIstegiIsle(postIstegi({ isaretler: [] }), bag)).status).toBe(400)
+      expect((await arkaplanIstegiIsle(postIstegi('{'), bag)).status).toBe(400)
+      expect(
+        (
+          await arkaplanIstegiIsle(
+            postIstegi({ isaretler: [{ goal_id: 'x', tarih: '2026-12-19', deger: 1 }] }),
+            bag,
+          )
+        ).status,
+      ).toBe(400)
+      expect(
+        (
+          await arkaplanIstegiIsle(
+            postIstegi({ isaretler: [] }, { 'content-type': 'text/plain' }),
+            bag,
+          )
+        ).status,
+      ).toBe(415)
+    })
+
+    it('veri hatasi 400, diger RPC hatasi 500 olur', async () => {
+      const { GecersizVeriHatasi } = await import('../cihaz/handler.ts')
+      const govde = { isaretler: [{ goal_id: GOAL, tarih: '2026-12-19', deger: 1 }] }
+      const veri = await arkaplanIstegiIsle(
+        postIstegi(govde),
+        bagIsaret(() => Promise.reject(new GecersizVeriHatasi('23503'))),
+      )
+      expect(veri.status).toBe(400)
+      const sunucu = await arkaplanIstegiIsle(
+        postIstegi(govde),
+        bagIsaret(() => Promise.reject(new Error('db'))),
+      )
+      expect(sunucu.status).toBe(500)
+    })
   })
 })

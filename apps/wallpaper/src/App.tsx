@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { DurumSatiri } from './bilesenler/DurumSatiri.tsx'
 import { HaftaSeridi } from './bilesenler/HaftaSeridi.tsx'
 import { HedefKarti } from './bilesenler/HedefKarti.tsx'
+import { IsaretMenusu, type MenuKonumu } from './bilesenler/IsaretMenusu.tsx'
 import { SaatBlogu } from './bilesenler/SaatBlogu.tsx'
 import { SahneArkaplani } from './bilesenler/SahneArkaplani.tsx'
 import { TamamlananlarKutusu } from './bilesenler/TamamlananlarKutusu.tsx'
@@ -20,6 +21,7 @@ import { ZincirKutusu } from './bilesenler/ZincirKutusu.tsx'
 import { halkaOrani, odakSec, type Odak } from './gorunum.ts'
 import { useKutlama } from './kutlama/useKutlama.ts'
 import { livelyAyarlariniAl, livelyAyarlariniDinle } from './lively.ts'
+import type { IsaretGirdisi, IsaretSonucu } from './veri/istemci.ts'
 import { useArkaplanVerisi } from './veri/useArkaplanVerisi.ts'
 
 /** Görünüm dakikada bir ham veriden yeniden hesaplanır: 04:00'te gün çevrimdışıyken bile döner. */
@@ -50,7 +52,7 @@ export function App() {
     return () => window.clearInterval(zamanlayici)
   }, [])
 
-  const { durum, girdi, alindi, saatSapmasi } = useArkaplanVerisi(ayarlar)
+  const { durum, girdi, alindi, saatSapmasi, isaretle } = useArkaplanVerisi(ayarlar)
   const hesap = useMemo(() => (girdi ? hesapla(girdi, simdi) : null), [girdi, simdi])
 
   // Sahne: solda saat + "şimdi" satırı, sağda cam kutular. Ölçüler rem tabanlı; kök boyut
@@ -62,7 +64,7 @@ export function App() {
         <SaatBlogu odak={hesap?.odak ?? null} />
         <DurumSatiri durum={durum} alindi={alindi} simdi={simdi} saatSapmasi={saatSapmasi} />
       </div>
-      {girdi && hesap && <Pano girdi={girdi} hesap={hesap} />}
+      {girdi && hesap && <Pano girdi={girdi} hesap={hesap} isaretle={isaretle} />}
     </main>
   )
 }
@@ -84,8 +86,17 @@ function hesapla(girdi: Girdi, simdi: number): Hesap {
   return { ozet, kartlar, odak, zaman }
 }
 
-function Pano({ girdi, hesap }: { girdi: Girdi; hesap: Hesap }) {
+function Pano({
+  girdi,
+  hesap,
+  isaretle,
+}: {
+  girdi: Girdi
+  hesap: Hesap
+  isaretle: (isaretler: IsaretGirdisi[]) => Promise<IsaretSonucu>
+}) {
   const { ozet, kartlar } = hesap
+  const [acikMenu, setAcikMenu] = useState<{ kart: Kart; konum: MenuKonumu } | null>(null)
   const kutlama = useKutlama(ozet)
   const antrenman = siradakiAntrenmanMetni(ozet.siradakiAntrenman, ozet.bugun)
   const hafta = useMemo(
@@ -106,6 +117,14 @@ function Pano({ girdi, hesap }: { girdi: Girdi; hesap: Hesap }) {
   const acik = kartlar.filter((o) => !kartTamamlandiMi(o.kart))
   const biten = kartlar.filter((o) => kartTamamlandiMi(o.kart)).map((o) => o.kart)
 
+  const kartSec = (kart: Kart, konum: MenuKonumu) => {
+    setAcikMenu((onceki) => (onceki?.kart.hedefId === kart.hedefId ? null : { kart, konum }))
+  }
+
+  const menuKart = acikMenu
+    ? kartlar.find((o) => o.kart.hedefId === acikMenu.kart.hedefId)?.kart
+    : undefined
+
   return (
     <div className="sag-alan">
       <ul className="bento">
@@ -122,16 +141,33 @@ function Pano({ girdi, hesap }: { girdi: Girdi; hesap: Hesap }) {
             antrenman={kart.metrik === ANTRENMAN_METRIGI ? antrenman : null}
             kutlaniyor={kutlama.kartlar.has(kart.hedefId)}
             sira={i}
+            onSec={kartSec}
           />
         ))}
         {biten.length > 0 && (
-          <TamamlananlarKutusu kartlar={biten} renkler={renkler} kutlananlar={kutlama.kartlar} />
+          <TamamlananlarKutusu
+            kartlar={biten}
+            renkler={renkler}
+            kutlananlar={kutlama.kartlar}
+            onSec={kartSec}
+          />
         )}
       </ul>
       <section className="cam alt-serit">
         <HaftaSeridi gunler={hafta.gunler} bugun={ozet.bugun} />
         <YillikIzgara ozet={ozet} />
       </section>
+      {acikMenu && menuKart && (
+        <IsaretMenusu
+          key={menuKart.hedefId}
+          kart={menuKart}
+          bugun={ozet.bugun}
+          renk={renkler.get(menuKart.hedefId) ?? '#a5b4fc'}
+          konum={acikMenu.konum}
+          isaretle={isaretle}
+          kapat={() => setAcikMenu(null)}
+        />
+      )}
     </div>
   )
 }

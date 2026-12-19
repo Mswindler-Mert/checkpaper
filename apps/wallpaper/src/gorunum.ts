@@ -119,3 +119,31 @@ export function selam(saat: number): string {
   if (saat < 18) return 'İyi günler'
   return 'İyi akşamlar'
 }
+
+export interface IsaretSecenegi {
+  etiket: string
+  deger: number | null
+  not: string
+}
+
+/** Hedef kartına tıklandığında açılan menüdeki manuel işaretleme seçeneklerini üretir. */
+export function isaretSecenekleri(kart: Kart): IsaretSecenegi[] {
+  let secenekler: IsaretSecenegi[]
+  if (kart.metrik === 'antrenman_sayisi') {
+    secenekler = [
+      { etiket: 'Push yapıldı', deger: 1, not: 'Push' },
+      { etiket: 'Pull yapıldı', deger: 1, not: 'Pull' },
+      { etiket: 'Bacak yapıldı', deger: 1, not: 'Bacak' },
+    ]
+  } else if (kart.yon === 'en_az') {
+    const deger = kart.tamEsik > 0 ? kart.tamEsik : 1
+    secenekler = [{ etiket: `Tamamlandı (${miktar(deger, kart.birim)})`, deger, not: '' }]
+  } else {
+    secenekler = [{ etiket: 'Limit içinde kaldım', deger: 0, not: '' }]
+  }
+
+  if (kart.bugunManuel) {
+    secenekler.push({ etiket: 'Bugünkü işareti kaldır', deger: null, not: '' })
+  }
+  return secenekler
+}

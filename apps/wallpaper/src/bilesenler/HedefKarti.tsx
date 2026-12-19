@@ -9,6 +9,7 @@ import type { CSSProperties } from 'react'
 
 import { miktar } from '../gorunum.ts'
 import { IlerlemeCubugu } from './IlerlemeCubugu.tsx'
+import type { MenuKonumu } from './IsaretMenusu.tsx'
 import { KutlamaKatmani } from './KutlamaKatmani.tsx'
 
 const sayi = (n: number) => n.toLocaleString('tr-TR')
@@ -21,6 +22,7 @@ export function HedefKarti({
   antrenman,
   kutlaniyor,
   sira,
+  onSec,
 }: {
   kart: Kart
   tempo: TempoSonucu
@@ -29,6 +31,7 @@ export function HedefKarti({
   antrenman: SiradakiAntrenmanMetni | null
   kutlaniyor: boolean
   sira: number
+  onSec: (kart: Kart, konum: MenuKonumu) => void
 }) {
   const haftalik = kart.periyot === 'haftalik'
   const deger = kart.deger ?? 0
@@ -36,8 +39,18 @@ export function HedefKarti({
 
   return (
     <li
-      className="cam hedef-kutusu kart-giris"
+      data-hedef-kart={kart.hedefId}
+      role="button"
+      tabIndex={0}
+      className="cam hedef-kutusu kart-giris hedef-etkilesim"
       style={{ '--renk': renk, '--parilti': renk, '--sira': sira } as CSSProperties}
+      onClick={(e) => onSec(kart, e.currentTarget.getBoundingClientRect())}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onSec(kart, e.currentTarget.getBoundingClientRect())
+        }
+      }}
     >
       <div className="hedef-ust">
         <span className="hedef-etiket">

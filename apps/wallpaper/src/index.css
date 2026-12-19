@@ -680,3 +680,139 @@
     display: none;
   }
 }
+
+/* ---------- Etkileşimli kartlar ve manuel işaretleme menüsü ---------- */
+.hedef-etkilesim {
+  cursor: pointer;
+  transition:
+    transform 160ms ease-out,
+    opacity 160ms ease-out;
+}
+
+.hedef-etkilesim:hover,
+.hedef-etkilesim:focus-visible {
+  transform: translateY(-1px);
+  opacity: 0.94;
+  outline: none;
+}
+
+.tamam-hap {
+  cursor: pointer;
+  transition:
+    transform 160ms ease-out,
+    opacity 160ms ease-out;
+}
+
+.tamam-hap:hover,
+.tamam-hap:focus-visible {
+  transform: translateY(-1px);
+  opacity: 0.9;
+  outline: none;
+}
+
+.isaret-menu {
+  position: fixed;
+  z-index: 50;
+  width: 16.5rem;
+  max-width: calc(100vw - 1.5rem);
+  padding: 0.85rem 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  background:
+    radial-gradient(
+      14rem 10rem at 100% 0%,
+      color-mix(in srgb, var(--parilti) 24%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(155deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.03)), rgb(10 12 22 / 0.94);
+  animation: menuGiris 160ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes menuGiris {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+}
+
+.isaret-menu-baslik {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #e5e7f0;
+}
+
+.isaret-menu-baslik i {
+  width: 0.45rem;
+  height: 0.45rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--renk);
+}
+
+.isaret-menu-liste {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.isaret-menu-dugme {
+  width: 100%;
+  text-align: left;
+  padding: 0.5rem 0.7rem;
+  border-radius: 0.75rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #eef0f6;
+  background: rgb(255 255 255 / 0.07);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  cursor: pointer;
+  transition:
+    transform 140ms ease-out,
+    opacity 140ms ease-out;
+}
+
+.isaret-menu-dugme:hover:not(:disabled),
+.isaret-menu-dugme:focus-visible:not(:disabled) {
+  transform: translateY(-1px);
+  opacity: 0.92;
+  outline: none;
+}
+
+.isaret-menu-dugme:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.isaret-menu-dugme[data-sil='true'] {
+  color: #fca5a5;
+  background: rgb(248 113 113 / 0.09);
+  border-color: rgb(248 113 113 / 0.22);
+}
+
+.isaret-menu-durum {
+  font-size: 0.74rem;
+  color: var(--vurgu);
+}
+
+.isaret-menu-hata {
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: #fca5a5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hedef-etkilesim,
+  .tamam-hap,
+  .isaret-menu-dugme {
+    transition: none;
+  }
+
+  .isaret-menu {
+    animation: none;
+  }
+}

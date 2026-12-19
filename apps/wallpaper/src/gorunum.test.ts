@@ -1,7 +1,7 @@
 import type { Kart, TempoSonucu } from '@checkpaper/core'
 import { describe, expect, it } from 'vitest'
 
-import { halkaOrani, miktar, odakSec, selam } from './gorunum.ts'
+import { halkaOrani, isaretSecenekleri, miktar, odakSec, selam } from './gorunum.ts'
 import { temaCoz } from './tema.ts'
 
 function kart(ek: Partial<Kart>): Kart {
@@ -147,5 +147,41 @@ describe('selam ve tema', () => {
     expect(temaCoz('gunbatimi')).toBe('gunbatimi')
     expect(temaCoz(9)).toBe('gece')
     expect(temaCoz(null)).toBe('gece')
+  })
+})
+
+describe('isaretSecenekleri', () => {
+  it('antrenman_sayisi için Push/Pull/Bacak seçenekleri üretir', () => {
+    expect(
+      isaretSecenekleri(kart({ metrik: 'antrenman_sayisi', tamEsik: 4, birim: 'gün' })),
+    ).toEqual([
+      { etiket: 'Push yapıldı', deger: 1, not: 'Push' },
+      { etiket: 'Pull yapıldı', deger: 1, not: 'Pull' },
+      { etiket: 'Bacak yapıldı', deger: 1, not: 'Bacak' },
+    ])
+  })
+
+  it('en_az dk hedefi için tam eşik miktarını biçimler', () => {
+    expect(isaretSecenekleri(kart({ yon: 'en_az', tamEsik: 90, birim: 'dk' }))).toEqual([
+      { etiket: 'Tamamlandı (1 sa 30 dk)', deger: 90, not: '' },
+    ])
+    expect(isaretSecenekleri(kart({ yon: 'en_az', tamEsik: 0, birim: 'adet' }))).toEqual([
+      { etiket: 'Tamamlandı (1 adet)', deger: 1, not: '' },
+    ])
+  })
+
+  it('en_cok hedefi için 0 değerli limit seçeneği üretir', () => {
+    expect(
+      isaretSecenekleri(kart({ yon: 'en_cok', baslik: 'Instagram', tamEsik: 30, birim: 'dk' })),
+    ).toEqual([{ etiket: 'Limit içinde kaldım', deger: 0, not: '' }])
+  })
+
+  it('bugunManuel true ise sona işareti kaldır seçeneği ekler', () => {
+    expect(
+      isaretSecenekleri(kart({ yon: 'en_az', tamEsik: 30, birim: 'dk', bugunManuel: true })),
+    ).toEqual([
+      { etiket: 'Tamamlandı (30 dk)', deger: 30, not: '' },
+      { etiket: 'Bugünkü işareti kaldır', deger: null, not: '' },
+    ])
   })
 })

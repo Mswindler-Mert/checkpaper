@@ -57,7 +57,7 @@ kendiliğinden tikleyen (üstünü çizen) bir sistem:
                     |                             |
          Web panel (Cloudflare Pages)  Arkaplan (Lively yerel paketi)
          hedef ekle/düzenle,          kartlar, ilerleme, zincir
-         manuel tik                   (salt okunur, cihaz anahtarı)
+         manuel tik                   (okuma + tik, cihaz anahtarı)
 ```
 
 ### Bileşenler
@@ -343,4 +343,7 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
     `checkpaper.android_isaret_yaz` (yalnızca `service_role`). Mevcut anahtarlar yeniden eşleştirme gerektirmesin diye ayrı
     kapsam açılmadı, `metrik_yazma` kapsamı kullanılır. Yalnızca anahtar sahibinin bitmemiş hedefleri, tarih bugün-7..bugün+1.
     Antrenmanda Push/Pull/Bacak not olarak yazılır (sıradaki antrenman döngüsü nottan okur).
+  - Arkaplandan tıkla-tik: `arkaplan` ucu `POST {isaretler}` kabul eder (aynı `android_isaret_yaz`, aynı kurallar). Yeni kapsam
+    `isaret_yazma` yalnızca manuel işaret yazar; yeni Lively anahtarları `okuma` + `isaret_yazma` ile üretilir, eski salt okunur
+    anahtarlara sessizce yetki eklenmez (403 `kapsam_yok`, panelden yeni anahtar). Lively'de **Duvar kağıdı girişi: Fare** açık olmalı.
 - Görsellik ilkeleri: arkaplanda yalnızca `transform`/`opacity` ile tek seferlik CSS geçişleri kullanılır (sonsuz animasyon, canvas, `backdrop-filter` yok), `prefers-reduced-motion` desteklenir. Kutlama yalnızca aynı mantıksal günde tamamlanma geçişinde tetiklenir; açılışta ve gün dönümünde çıkmaz (`core/kutlama.ts`). Yıllık ızgara `zincir.gunDurumlari`ndan üretilir (`core/izgara.ts`, 53 hafta).
