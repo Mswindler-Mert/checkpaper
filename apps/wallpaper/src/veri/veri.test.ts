@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { apiVerisiniGirdiyeCevir } from './donustur.ts'
 import { sonrakiBeklemeMs, YOKLAMA_ARALIGI_MS } from './geriCekilme.ts'
-import { arkaplanVerisiGetir, uctanAdresiOlustur } from './istemci.ts'
+import { arkaplanVerisiGetir, isaretGonder, uctanAdresiOlustur } from './istemci.ts'
 import { anahtardanOnek, onbellekOku, onbellekSil, onbellekYaz } from './onbellek.ts'
 
 const ANAHTAR = `ck_0123abcd_${'b'.repeat(64)}`
@@ -196,6 +196,47 @@ describe('arkaplanVerisiGetir', () => {
       tur: 'hata',
     })
     expect(await arkaplanVerisiGetir(uc, ANAHTAR, yanit({ surum: 2 }))).toEqual({ tur: 'hata' })
+  })
+})
+
+describe('isaretGonder', () => {
+  const uc = 'https://abc.supabase.co/functions/v1/arkaplan'
+  const ornek = [{ goal_id: 'g1', tarih: '2026-12-19', deger: 30 }]
+
+  it('POST ile anahtarı başlıkta gönderir ve 200de tamam döner', async () => {
+    let gorulenUrl = ''
+    let gorulenYontem = ''
+    let gorulenBaslik: string | null = null
+    let gorulenTip: string | null = null
+    let gorulenGovde = ''
+
+    const sonuc = await isaretGonder(uc, ANAHTAR, ornek, (url, init) => {
+      gorulenUrl = String(url)
+      gorulenYontem = init?.method ?? ''
+      const h = new Headers(init?.headers)
+      gorulenBaslik = h.get('x-checkpaper-anahtar')
+      gorulenTip = h.get('content-type')
+      gorulenGovde = String(init?.body ?? '')
+      return Promise.resolve(new Response(JSON.stringify({ surum: 1, isaret: 1 }), { status: 200 }))
+    })
+
+    expect(sonuc).toBe('tamam')
+    expect(gorulenUrl).toBe(uc)
+    expect(gorulenUrl).not.toContain('ck_')
+    expect(gorulenYontem).toBe('POST')
+    expect(gorulenBaslik).toBe(ANAHTAR)
+    expect(gorulenTip).toBe('application/json')
+    expect(JSON.parse(gorulenGovde)).toEqual({ isaretler: ornek })
+  })
+
+  it('403 -> kapsam_yok, 401 -> yetkisiz, 5xx ve ağ hatası -> hata', async () => {
+    const yanit = (status: number) => () => Promise.resolve(new Response('{}', { status }))
+    expect(await isaretGonder(uc, ANAHTAR, ornek, yanit(403))).toBe('kapsam_yok')
+    expect(await isaretGonder(uc, ANAHTAR, ornek, yanit(401))).toBe('yetkisiz')
+    expect(await isaretGonder(uc, ANAHTAR, ornek, yanit(500))).toBe('hata')
+    expect(await isaretGonder(uc, ANAHTAR, ornek, () => Promise.reject(new Error('ag')))).toBe(
+      'hata',
+    )
   })
 })
 

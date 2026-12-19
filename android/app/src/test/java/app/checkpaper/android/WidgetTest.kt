@@ -23,9 +23,16 @@ class WidgetTest {
         return JSONObject(akis!!.bufferedReader(Charsets.UTF_8).use { it.readText() })
     }
 
-    private fun kart(yon: String, sonuc: String, oran: Int, baslik: String = "Hedef") = WidgetKarti(
+    private fun kart(
+        yon: String,
+        sonuc: String,
+        oran: Int,
+        baslik: String = "Hedef",
+        deger: Double? = 10.0,
+        tamEsik: Double = 60.0,
+    ) = WidgetKarti(
         hedefId = "h", baslik = baslik, degerMetni = "10", limitMetni = "60", birim = "dk",
-        yon = yon, sonuc = sonuc, deger = 10.0, oran = oran,
+        yon = yon, sonuc = sonuc, deger = deger, oran = oran, tamEsik = tamEsik,
     )
 
     @Test
@@ -40,6 +47,52 @@ class WidgetTest {
     }
 
     @Test
+    fun cubukRengiHedefRengiBronzVeAsimiAyirir() {
+        assertEquals(Tema.hedefRengi(0), WidgetMetni.cubukRengi(kart("en_az", "tam", 100), 0))
+        assertEquals(Tema.hedefRengi(2), WidgetMetni.cubukRengi(kart("en_az", "yok", 40), 2))
+        assertEquals(Tema.hedefRengi(1), WidgetMetni.cubukRengi(kart("en_cok", "tam", 50), 1))
+        assertEquals(Tema.BRONZ, WidgetMetni.cubukRengi(kart("en_az", "bronz", 40), 0))
+        assertEquals(Tema.BRONZ, WidgetMetni.cubukRengi(kart("en_cok", "tam", 85), 1))
+        assertEquals(Tema.KIRMIZI, WidgetMetni.cubukRengi(kart("en_cok", "yok", 100), 3))
+    }
+
+    @Test
+    fun halkaOraniYonVeEsigeGoreHesaplanir() {
+        assertEquals(0f, WidgetMetni.halkaOrani(kart("en_az", "yok", 0, deger = null, tamEsik = 60.0)), 1e-4f)
+        assertEquals(0.5f, WidgetMetni.halkaOrani(kart("en_az", "yok", 50, deger = 30.0, tamEsik = 60.0)), 1e-4f)
+        assertEquals(1f, WidgetMetni.halkaOrani(kart("en_az", "tam", 100, deger = 90.0, tamEsik = 60.0)), 1e-4f)
+        assertEquals(1f, WidgetMetni.halkaOrani(kart("en_az", "tam", 100, deger = 0.0, tamEsik = 0.0)), 1e-4f)
+
+        assertEquals(1f, WidgetMetni.halkaOrani(kart("en_cok", "tam", 0, deger = null, tamEsik = 60.0)), 1e-4f)
+        assertEquals(0.75f, WidgetMetni.halkaOrani(kart("en_cok", "tam", 25, deger = 15.0, tamEsik = 60.0)), 1e-4f)
+        assertEquals(0f, WidgetMetni.halkaOrani(kart("en_cok", "yok", 100, deger = 75.0, tamEsik = 60.0)), 1e-4f)
+        assertEquals(1f, WidgetMetni.halkaOrani(kart("en_cok", "tam", 0, deger = 0.0, tamEsik = 0.0)), 1e-4f)
+        assertEquals(0f, WidgetMetni.halkaOrani(kart("en_cok", "yok", 100, deger = 5.0, tamEsik = 0.0)), 1e-4f)
+    }
+
+    @Test
+    fun boyutSecimiVeArkaplanOlcusuSinirlidir() {
+        assertFalse(WidgetMetni.kucukMu(0))
+        assertFalse(WidgetMetni.kucukMu(-10))
+        assertTrue(WidgetMetni.kucukMu(110))
+        assertTrue(WidgetMetni.kucukMu(179))
+        assertFalse(WidgetMetni.kucukMu(180))
+        assertFalse(WidgetMetni.kucukMu(300))
+
+        val (kw, kh) = WidgetMetni.arkaplanOlcusu(130, 130, kucuk = true, yogunluk = 3f)
+        assertTrue(kw in 64..420 && kh in 64..420)
+        assertTrue(kw * kh <= 90_000)
+
+        val (bw, bh) = WidgetMetni.arkaplanOlcusu(480, 480, kucuk = false, yogunluk = 3f)
+        assertTrue(bw in 64..420 && bh in 64..420)
+        assertTrue(bw * bh <= 90_000)
+
+        val (vw, vh) = WidgetMetni.arkaplanOlcusu(0, 0, kucuk = false, yogunluk = 2f)
+        assertTrue(vw > vh)
+        assertTrue(vw * vh <= 90_000)
+    }
+
+    @Test
     fun satirMetinleri() {
         assertEquals("✓ Adım", WidgetMetni.satirBasligi(kart("en_az", "tam", 100, "Adım")))
         assertEquals("Sosyal", WidgetMetni.satirBasligi(kart("en_cok", "tam", 20, "Sosyal")))
@@ -51,8 +104,18 @@ class WidgetTest {
 
     @Test
     fun ustMetinler() {
-        val ozet = WidgetOzeti("2026-12-14", 12, 1, "Haftalık Zincir", true, emptyList(), 0L)
+        val kartlar = listOf(
+            kart("en_az", "tam", 100, "Adım"),
+            kart("en_az", "tam", 100, "Ders"),
+            kart("en_cok", "tam", 30, "Sosyal"),
+            kart("en_az", "bronz", 50, "Uyku"),
+            kart("en_cok", "yok", 100, "YouTube"),
+        )
+        val ozet = WidgetOzeti("2026-12-14", 12, 1, "Haftalık Zincir", true, kartlar, 0L)
         assertEquals("🔥 12 gün", WidgetMetni.zincirMetni(ozet))
+        assertEquals("🔥 12 gün · 🛡 1/2", WidgetMetni.baslikMetni(ozet))
+        assertEquals("Bugün 3/5", WidgetMetni.bugunMetni(ozet))
+        assertEquals("Hedef yok", WidgetMetni.bugunMetni(ozet.copy(kartlar = emptyList())))
         assertEquals("Haftalık Zincir · 🛡 1 · kalkan kullanıldı", WidgetMetni.altMetni(ozet))
         assertEquals("Başlangıç", WidgetMetni.altMetni(ozet.copy(hak = 0, kalkanKullanildi = false, unvan = "Başlangıç")))
         val saat = Instant.parse("2026-12-14T11:32:00Z").toEpochMilli()
@@ -66,9 +129,9 @@ class WidgetTest {
     @Test
     fun satirPlaniFazlaHedefiOzetNotunaCevirir() {
         assertEquals(0 to 0, WidgetMetni.satirPlani(0))
-        assertEquals(5 to 0, WidgetMetni.satirPlani(5))
-        assertEquals(4 to 2, WidgetMetni.satirPlani(6))
-        assertEquals(4 to 5, WidgetMetni.satirPlani(9))
+        assertEquals(4 to 0, WidgetMetni.satirPlani(4))
+        assertEquals(3 to 2, WidgetMetni.satirPlani(5))
+        assertEquals(3 to 6, WidgetMetni.satirPlani(9))
         assertEquals("+2 hedef daha", WidgetMetni.fazlaMetni(2))
     }
 

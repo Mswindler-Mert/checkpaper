@@ -6,7 +6,17 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.RadialGradient
+import android.graphics.RectF
+import android.graphics.Shader
+import android.graphics.Typeface
+import android.os.Bundle
+import android.view.View
 import android.widget.RemoteViews
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
@@ -16,13 +26,49 @@ import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import kotlin.math.min
+import kotlin.math.sqrt
 import org.json.JSONException
 import org.json.JSONObject
 
-/** Widget metinleri ve çubuk renkleri (Android bağımsız, birim testli). */
+/** Widget metinleri, boyut seçimi ve renk kuralları (Android bağımsız, birim testli). */
 object WidgetMetni {
-    /** Standart 4×2 widget'a kırpılmadan sığan hedef satırı sayısı (layout'taki yuva sayısı). */
-    const val EN_COK_SATIR = 5
+    /** Büyük 4×2 widget'ta sağ sütuna kırpılmadan sığan en çok hedef satırı sayısı. */
+    const val EN_COK_SATIR = 4
+
+    /** Bu genişliğin (dp) altında küçük 2×2 yerleşim kullanılır. */
+    const val KUCUK_ESIK_DP = 180
+
+    private const val EN_COK_ARKAPLAN_KENAR = 420f
+    private const val EN_COK_ARKAPLAN_ALAN = 90_000f
+
+    /** `minWidthDp <= 0` ise boyut henüz bildirilmemiştir: varsayılan büyük yerleşim. */
+    fun kucukMu(minWidthDp: Int): Boolean = minWidthDp in 1 until KUCUK_ESIK_DP
+
+    /**
+     * Arka plan bitmap boyutu (px): widget en-boy oranını korur; RemoteViews bellek sınırını
+     * aşmamak için en uzun kenar ve toplam piksel sayısı sınırlanır.
+     */
+    fun arkaplanOlcusu(genislikDp: Int, yukseklikDp: Int, kucuk: Boolean, yogunluk: Float): Pair<Int, Int> {
+        val wDp = if (genislikDp > 0) genislikDp else if (kucuk) 130 else 280
+        val hDp = if (yukseklikDp > 0) yukseklikDp else 130
+        val yog = yogunluk.coerceIn(1f, 2f)
+        var w = wDp * yog
+        var h = hDp * yog
+        val enBuyukKenar = maxOf(w, h)
+        if (enBuyukKenar > EN_COK_ARKAPLAN_KENAR) {
+            val s = EN_COK_ARKAPLAN_KENAR / enBuyukKenar
+            w *= s
+            h *= s
+        }
+        val alan = w * h
+        if (alan > EN_COK_ARKAPLAN_ALAN) {
+            val s = sqrt(EN_COK_ARKAPLAN_ALAN / alan)
+            w *= s
+            h *= s
+        }
+        return w.toInt().coerceAtLeast(64) to h.toInt().coerceAtLeast(64)
+    }
 
     /** Hedef sayısı yuvaları aşarsa son yuva `+N hedef daha` notuna ayrılır: (gösterilen satır, gizlenen). */
     fun satirPlani(toplam: Int): Pair<Int, Int> =
@@ -30,7 +76,7 @@ object WidgetMetni {
 
     fun fazlaMetni(gizlenen: Int): String = "+$gizlenen hedef daha"
 
-    /** `tam`, `bronz`, `devam`, `asim`: layout'taki dört çubuk çeşidinden hangisi. */
+    /** `tam`, `bronz`, `devam`, `asim`: hedef yönü ve sonucuna göre çubuk durumu. */
     fun cubukTuru(kart: WidgetKarti): String {
         if (kart.yon == "en_cok") {
             return when (kart.sonuc) {
@@ -46,7 +92,40 @@ object WidgetMetni {
         }
     }
 
+    /** İlerleme çubuğu rengi: aşım kırmızı, bronz/uyarı bronz, diğerleri hedefin kendi rengi. */
+    fun cubukRengi(kart: WidgetKarti, sira: Int): Int = when (cubukTuru(kart)) {
+        "asim" -> Tema.KIRMIZI
+        "bronz" -> Tema.BRONZ
+        else -> Tema.hedefRengi(sira)
+    }
+
+    /**
+     * Hedef halkasının doluluğu (`0..1`, masaüstü `gorunum.ts` `halkaOrani` ile aynı).
+     * `en_az`: değer / tam eşik; `en_cok`: kalan hak (`1 - değer / tam eşik`).
+     */
+    fun halkaOrani(kart: WidgetKarti): Float {
+        val v = kart.deger
+        if (kart.yon == "en_az") {
+            if (v == null) return 0f
+            if (kart.tamEsik <= 0.0) return 1f
+            return (v / kart.tamEsik).toFloat().coerceIn(0f, 1f)
+        }
+        if (v == null) return 1f
+        if (kart.tamEsik <= 0.0) return if (v > 0.0) 0f else 1f
+        return (1.0 - v / kart.tamEsik).toFloat().coerceIn(0f, 1f)
+    }
+
     fun zincirMetni(ozet: WidgetOzeti): String = "🔥 ${ozet.zincir} gün"
+
+    /** Büyük widget üst başlığı: zincir gün sayısı ve kalkan hakkı. */
+    fun baslikMetni(ozet: WidgetOzeti): String = "🔥 ${ozet.zincir} gün · 🛡 ${ozet.hak}/2"
+
+    /** Küçük widget alt satırı: günün tamamlanan hedef oranı (`Bugün 3/5`). */
+    fun bugunMetni(ozet: WidgetOzeti): String {
+        if (ozet.kartlar.isEmpty()) return "Hedef yok"
+        val tamam = ozet.kartlar.count { it.sonuc == "tam" }
+        return "Bugün $tamam/${ozet.kartlar.size}"
+    }
 
     fun altMetni(ozet: WidgetOzeti): String {
         val parcalar = ArrayList<String>()
@@ -130,6 +209,16 @@ class CheckpaperWidget : AppWidgetProvider() {
         if (Depo(context).eslesmisMi()) WidgetYenileyici.hemen(context)
     }
 
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        WidgetGoruntusu.cizTek(context, appWidgetManager, appWidgetId, newOptions)
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == ACTION_YENILE) {
             val depo = Depo(context)
@@ -150,22 +239,28 @@ class CheckpaperWidget : AppWidgetProvider() {
 
 object WidgetGoruntusu {
     private val SATIRLAR = intArrayOf(
-        R.id.w_satir0, R.id.w_satir1, R.id.w_satir2, R.id.w_satir3, R.id.w_satir4,
+        R.id.w_satir0, R.id.w_satir1, R.id.w_satir2, R.id.w_satir3,
+    )
+    private val NOKTALAR = intArrayOf(
+        R.id.w_nokta0, R.id.w_nokta1, R.id.w_nokta2, R.id.w_nokta3,
     )
     private val BASLIKLAR = intArrayOf(
-        R.id.w_baslik0, R.id.w_baslik1, R.id.w_baslik2, R.id.w_baslik3, R.id.w_baslik4,
+        R.id.w_baslik0, R.id.w_baslik1, R.id.w_baslik2, R.id.w_baslik3,
     )
     private val DEGERLER = intArrayOf(
-        R.id.w_deger0, R.id.w_deger1, R.id.w_deger2, R.id.w_deger3, R.id.w_deger4,
+        R.id.w_deger0, R.id.w_deger1, R.id.w_deger2, R.id.w_deger3,
     )
-    private val CUBUKLAR: Array<IntArray> = arrayOf(
-        intArrayOf(R.id.w_bar0_tam, R.id.w_bar0_bronz, R.id.w_bar0_devam, R.id.w_bar0_asim),
-        intArrayOf(R.id.w_bar1_tam, R.id.w_bar1_bronz, R.id.w_bar1_devam, R.id.w_bar1_asim),
-        intArrayOf(R.id.w_bar2_tam, R.id.w_bar2_bronz, R.id.w_bar2_devam, R.id.w_bar2_asim),
-        intArrayOf(R.id.w_bar3_tam, R.id.w_bar3_bronz, R.id.w_bar3_devam, R.id.w_bar3_asim),
-        intArrayOf(R.id.w_bar4_tam, R.id.w_bar4_bronz, R.id.w_bar4_devam, R.id.w_bar4_asim),
+    private val CUBUKLAR = intArrayOf(
+        R.id.w_bar0, R.id.w_bar1, R.id.w_bar2, R.id.w_bar3,
     )
-    private val TURLER = arrayOf("tam", "bronz", "devam", "asim")
+
+    private const val EN_COK_HALKA = 6
+    private const val KOSE_YARICAPI_DP = 22f
+    private const val HALKA_KUCUK_PX = 220
+    private const val HALKA_BUYUK_PX = 196
+    private const val CUBUK_GENISLIK_PX = 180
+    private const val CUBUK_YUKSEKLIK_PX = 10
+    private const val NOKTA_PX = 18
 
     fun hepsiniCiz(context: Context) {
         val yonetici = AppWidgetManager.getInstance(context)
@@ -179,89 +274,393 @@ object WidgetGoruntusu {
 
     fun ciz(context: Context, yonetici: AppWidgetManager, idler: IntArray) {
         val depo = Depo(context)
-        val gorunum = olustur(context, depo)
-        for (id in idler) yonetici.updateAppWidget(id, gorunum)
+        for (id in idler) {
+            val secenek = yonetici.getAppWidgetOptions(id)
+            yonetici.updateAppWidget(id, olustur(context, depo, secenek))
+        }
     }
 
-    private fun olustur(context: Context, depo: Depo): RemoteViews {
-        val v = RemoteViews(context.packageName, R.layout.widget_ozet)
+    fun cizTek(context: Context, yonetici: AppWidgetManager, id: Int, secenek: Bundle) {
+        val depo = Depo(context)
+        yonetici.updateAppWidget(id, olustur(context, depo, secenek))
+    }
 
-        val uygulamayiAc = PendingIntent.getActivity(
-            context, 0, Intent(context, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        v.setOnClickPendingIntent(R.id.w_kok, uygulamayiAc)
-        val yenile = PendingIntent.getBroadcast(
-            context, 1,
-            Intent(context, CheckpaperWidget::class.java).setAction(CheckpaperWidget.ACTION_YENILE),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        v.setOnClickPendingIntent(R.id.w_yenile, yenile)
+    private fun olustur(context: Context, depo: Depo, secenek: Bundle?): RemoteViews {
+        val genislikDp = secenek?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
+        val yukseklikDp = secenek?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
+        val kucuk = WidgetMetni.kucukMu(genislikDp)
+        val tema = depo.tema
+        val yogunluk = context.resources.displayMetrics.density
+        val arkaplan = arkaplanCiz(genislikDp, yukseklikDp, kucuk, yogunluk, tema)
+        return if (kucuk) {
+            kucukOlustur(context, depo, tema, arkaplan)
+        } else {
+            buyukOlustur(context, depo, tema, arkaplan)
+        }
+    }
 
-        for (i in SATIRLAR.indices) v.setViewVisibility(SATIRLAR[i], android.view.View.GONE)
-        v.setViewVisibility(R.id.w_mesaj, android.view.View.GONE)
-        v.setViewVisibility(R.id.w_fazla, android.view.View.GONE)
-        v.setViewVisibility(R.id.w_guncelleme, android.view.View.GONE)
+    private fun uygulamayiAcIntent(context: Context): PendingIntent = PendingIntent.getActivity(
+        context, 0, Intent(context, MainActivity::class.java),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    private fun yenileIntent(context: Context): PendingIntent = PendingIntent.getBroadcast(
+        context, 1,
+        Intent(context, CheckpaperWidget::class.java).setAction(CheckpaperWidget.ACTION_YENILE),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    private fun kucukOlustur(
+        context: Context,
+        depo: Depo,
+        tema: Tema,
+        arkaplan: Bitmap,
+    ): RemoteViews {
+        val v = RemoteViews(context.packageName, R.layout.widget_ozet_kucuk)
+        v.setOnClickPendingIntent(R.id.w_kok, uygulamayiAcIntent(context))
+        v.setImageViewBitmap(R.id.w_arkaplan, arkaplan)
 
         if (!depo.eslesmisMi()) {
-            v.setTextViewText(R.id.w_zincir, "Checkpaper")
-            v.setTextViewText(R.id.w_alt, "")
+            v.setViewVisibility(R.id.w_icerik, View.GONE)
             mesaj(v, "Önce uygulamada cihaz anahtarıyla eşleştir.")
             return v
         }
         val ozet = WidgetOzeti.jsondan(depo.widgetOzeti)
         if (ozet == null) {
-            v.setTextViewText(R.id.w_zincir, "Checkpaper")
-            v.setTextViewText(R.id.w_alt, "")
+            v.setViewVisibility(R.id.w_icerik, View.GONE)
             mesaj(v, depo.widgetDurumu ?: "Güncelleniyor…")
             return v
         }
 
-        v.setTextViewText(R.id.w_zincir, WidgetMetni.zincirMetni(ozet))
-        v.setTextViewText(R.id.w_alt, WidgetMetni.altMetni(ozet))
+        v.setViewVisibility(R.id.w_mesaj, View.GONE)
+        v.setViewVisibility(R.id.w_icerik, View.VISIBLE)
+        v.setImageViewBitmap(R.id.w_halka, halkaCiz(HALKA_KUCUK_PX, ozet, tema))
+        v.setContentDescription(R.id.w_halka, WidgetMetni.zincirMetni(ozet))
+        v.setTextViewText(R.id.w_bugun, WidgetMetni.bugunMetni(ozet))
+        v.setTextColor(R.id.w_bugun, Tema.YAZI)
+        v.setTextViewText(R.id.w_unvan, ozet.unvan)
+        v.setTextColor(R.id.w_unvan, tema.vurgu)
+        return v
+    }
+
+    private fun buyukOlustur(
+        context: Context,
+        depo: Depo,
+        tema: Tema,
+        arkaplan: Bitmap,
+    ): RemoteViews {
+        val v = RemoteViews(context.packageName, R.layout.widget_ozet)
+        v.setOnClickPendingIntent(R.id.w_kok, uygulamayiAcIntent(context))
+        v.setOnClickPendingIntent(R.id.w_yenile, yenileIntent(context))
+        v.setImageViewBitmap(R.id.w_arkaplan, arkaplan)
+
+        for (i in SATIRLAR.indices) v.setViewVisibility(SATIRLAR[i], View.GONE)
+        v.setViewVisibility(R.id.w_mesaj, View.GONE)
+        v.setViewVisibility(R.id.w_bos, View.GONE)
+        v.setViewVisibility(R.id.w_fazla, View.GONE)
+        v.setViewVisibility(R.id.w_guncelleme, View.GONE)
+
+        if (!depo.eslesmisMi()) {
+            v.setTextViewText(R.id.w_baslik_sol, "Checkpaper")
+            v.setViewVisibility(R.id.w_govde, View.GONE)
+            mesaj(v, "Önce uygulamada cihaz anahtarıyla eşleştir.")
+            return v
+        }
+        val ozet = WidgetOzeti.jsondan(depo.widgetOzeti)
+        if (ozet == null) {
+            v.setTextViewText(R.id.w_baslik_sol, "Checkpaper")
+            v.setViewVisibility(R.id.w_govde, View.GONE)
+            mesaj(v, depo.widgetDurumu ?: "Güncelleniyor…")
+            return v
+        }
+
+        v.setTextViewText(R.id.w_baslik_sol, WidgetMetni.baslikMetni(ozet))
+        v.setTextColor(R.id.w_baslik_sol, Tema.YAZI)
+        v.setViewVisibility(R.id.w_govde, View.VISIBLE)
+        v.setImageViewBitmap(R.id.w_halka, halkaCiz(HALKA_BUYUK_PX, ozet, tema))
+
+        val ustNot = WidgetMetni.ustNot(depo.widgetDurumu, ozet.hesapMs, ZoneId.systemDefault())
+        v.setTextViewText(R.id.w_guncelleme, ustNot)
+        v.setTextColor(R.id.w_guncelleme, if (ustNot.startsWith("⚠")) Tema.TURUNCU else Tema.SOLUK)
+        v.setViewVisibility(R.id.w_guncelleme, View.VISIBLE)
 
         val (gosterilen, gizlenen) = WidgetMetni.satirPlani(ozet.kartlar.size)
         val kartlar = ozet.kartlar.take(gosterilen)
         for ((i, kart) in kartlar.withIndex()) {
-            v.setViewVisibility(SATIRLAR[i], android.view.View.VISIBLE)
+            val hedefRengi = Tema.hedefRengi(i)
+            val cubukRengi = WidgetMetni.cubukRengi(kart, i)
+            val tamam = Tempo.tamamMi(kart)
+            val asim = kart.yon == "en_cok" && kart.sonuc == "yok"
+
+            v.setViewVisibility(SATIRLAR[i], View.VISIBLE)
+            v.setImageViewBitmap(NOKTALAR[i], noktaCiz(hedefRengi, tamam))
             v.setTextViewText(BASLIKLAR[i], WidgetMetni.satirBasligi(kart))
+            v.setTextColor(BASLIKLAR[i], if (tamam) Tema.SOLUK else Tema.YAZI)
             v.setTextViewText(DEGERLER[i], WidgetMetni.satirDegeri(kart))
-            v.setTextColor(DEGERLER[i], if (kart.sonuc == "yok" && kart.yon == "en_cok") Color.parseColor("#EF4444") else Color.parseColor("#A1A1AA"))
-            val tur = WidgetMetni.cubukTuru(kart)
-            for ((k, ad) in TURLER.withIndex()) {
-                val gorunur = ad == tur
-                v.setViewVisibility(CUBUKLAR[i][k], if (gorunur) android.view.View.VISIBLE else android.view.View.GONE)
-                if (gorunur) v.setProgressBar(CUBUKLAR[i][k], 100, kart.oran, false)
-            }
+            v.setTextColor(
+                DEGERLER[i],
+                when {
+                    asim -> Tema.KIRMIZI
+                    tamam -> saydam(Tema.SOLUK, 0xB8)
+                    else -> Tema.SOLUK
+                },
+            )
+            v.setImageViewBitmap(CUBUKLAR[i], cubukCiz(kart.oran, cubukRengi, tamam))
         }
         if (gizlenen > 0) {
             v.setTextViewText(R.id.w_fazla, WidgetMetni.fazlaMetni(gizlenen))
-            v.setViewVisibility(R.id.w_fazla, android.view.View.VISIBLE)
+            v.setViewVisibility(R.id.w_fazla, View.VISIBLE)
         }
-
         if (kartlar.isEmpty()) {
-            mesaj(v, depo.widgetDurumu ?: "Bugün için görünen günlük hedef yok.")
-        } else {
-            // Güncelleme saati / durum notu en üstte, ⟳ düğmesinin solunda: altta satır kalmaz, kırpılmaz.
-            v.setTextViewText(R.id.w_guncelleme, WidgetMetni.ustNot(depo.widgetDurumu, ozet.hesapMs, ZoneId.systemDefault()))
-            v.setViewVisibility(R.id.w_guncelleme, android.view.View.VISIBLE)
+            v.setTextViewText(R.id.w_bos, depo.widgetDurumu ?: "Bugün için görünen günlük hedef yok.")
+            v.setViewVisibility(R.id.w_bos, View.VISIBLE)
         }
         return v
     }
 
     private fun mesaj(v: RemoteViews, metin: String) {
         v.setTextViewText(R.id.w_mesaj, metin)
-        v.setViewVisibility(R.id.w_mesaj, android.view.View.VISIBLE)
+        v.setViewVisibility(R.id.w_mesaj, View.VISIBLE)
     }
+
+    // ------------------------------------------------------------------ Çizim (Bitmap)
+
+    private fun arkaplanCiz(
+        genislikDp: Int,
+        yukseklikDp: Int,
+        kucuk: Boolean,
+        yogunluk: Float,
+        tema: Tema,
+    ): Bitmap {
+        val (w, h) = WidgetMetni.arkaplanOlcusu(genislikDp, yukseklikDp, kucuk, yogunluk)
+        val wDp = if (genislikDp > 0) genislikDp else if (kucuk) 130 else 280
+        val pxPerDp = w.toFloat() / wDp.toFloat()
+        val r = (KOSE_YARICAPI_DP * pxPerDp).coerceAtMost(min(w, h) / 2f)
+
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val kutu = RectF(0f, 0f, w.toFloat(), h.toFloat())
+        val firca = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        // Zemin doğrusal geçişi (üst-sol -> alt-sağ)
+        firca.shader = LinearGradient(
+            0f, 0f, w.toFloat(), h.toFloat(),
+            intArrayOf(tema.zemin1, tema.zemin2, tema.zemin3),
+            floatArrayOf(0f, 0.45f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+        c.drawRoundRect(kutu, r, r, firca)
+
+        // Temanın üç radyal ışık lekesi
+        val buyuk = maxOf(w, h).toFloat()
+        isikCiz(c, kutu, r, firca, w * 0.14f, h * 0.20f, buyuk * 0.58f, tema.isik1)
+        isikCiz(c, kutu, r, firca, w * 0.40f, h * 0.92f, buyuk * 0.50f, tema.isik2)
+        isikCiz(c, kutu, r, firca, w * 0.88f, h * 0.28f, buyuk * 0.60f, tema.isik3)
+
+        // İnce cam parıltısı
+        firca.shader = LinearGradient(
+            0f, 0f, w * 0.35f, h.toFloat(),
+            0x14FFFFFF, 0x05FFFFFF,
+            Shader.TileMode.CLAMP,
+        )
+        c.drawRoundRect(kutu, r, r, firca)
+
+        // İnce 1dp cam kenarlığı
+        val kenarKalinlik = maxOf(1f, pxPerDp)
+        val yari = kenarKalinlik / 2f
+        val kenarFirca = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = kenarKalinlik
+            color = Tema.CAM_KENAR
+        }
+        c.drawRoundRect(
+            RectF(yari, yari, w - yari, h - yari),
+            (r - yari).coerceAtLeast(0f),
+            (r - yari).coerceAtLeast(0f),
+            kenarFirca,
+        )
+        return bmp
+    }
+
+    private fun isikCiz(
+        c: Canvas,
+        kutu: RectF,
+        r: Float,
+        firca: Paint,
+        cx: Float,
+        cy: Float,
+        yaricap: Float,
+        renk: Int,
+    ) {
+        firca.shader = RadialGradient(
+            cx, cy, yaricap.coerceAtLeast(1f),
+            renk, saydam(renk, 0),
+            Shader.TileMode.CLAMP,
+        )
+        c.drawRoundRect(kutu, r, r, firca)
+    }
+
+    private fun halkaCiz(boyutPx: Int, ozet: WidgetOzeti, tema: Tema): Bitmap {
+        val bmp = Bitmap.createBitmap(boyutPx, boyutPx, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val cx = boyutPx / 2f
+        val cy = boyutPx / 2f
+        val disR = boyutPx * 0.44f
+
+        val halkalar = ozet.kartlar.take(EN_COK_HALKA)
+        val n = halkalar.size
+        val kalinlik: Float
+        val adim: Float
+        when {
+            n <= 3 -> {
+                kalinlik = boyutPx * 0.052f
+                adim = boyutPx * 0.072f
+            }
+            n == 4 -> {
+                kalinlik = boyutPx * 0.044f
+                adim = boyutPx * 0.060f
+            }
+            n == 5 -> {
+                kalinlik = boyutPx * 0.038f
+                adim = boyutPx * 0.052f
+            }
+            else -> {
+                kalinlik = boyutPx * 0.033f
+                adim = boyutPx * 0.045f
+            }
+        }
+
+        val rayFirca = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = kalinlik
+        }
+        val pariltiFirca = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = kalinlik * 1.55f
+            strokeCap = Paint.Cap.ROUND
+        }
+        val dolguFirca = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = kalinlik
+            strokeCap = Paint.Cap.ROUND
+        }
+
+        if (n == 0) {
+            rayFirca.color = saydam(tema.vurgu, 0x2E)
+            c.drawCircle(cx, cy, disR * 0.90f, rayFirca)
+        } else {
+            for ((i, kart) in halkalar.withIndex()) {
+                val r = disR - i * adim
+                val renk = Tema.hedefRengi(i)
+                val oran = WidgetMetni.halkaOrani(kart)
+
+                rayFirca.color = saydam(renk, 0x26)
+                c.drawCircle(cx, cy, r, rayFirca)
+
+                if (oran > 0f) {
+                    val oval = RectF(cx - r, cy - r, cx + r, cy + r)
+                    val aci = (oran * 360f).coerceAtLeast(3f)
+                    pariltiFirca.color = saydam(renk, 0x33)
+                    c.drawArc(oval, -90f, aci, false, pariltiFirca)
+                    dolguFirca.color = renk
+                    c.drawArc(oval, -90f, aci, false, dolguFirca)
+                }
+            }
+        }
+
+        val icBosluk = if (n == 0) disR * 0.78f else (disR - (n - 1) * adim - kalinlik * 0.6f)
+        val sayiMetni = ozet.zincir.toString()
+        val sayiOlcek = when {
+            sayiMetni.length <= 2 -> 0.92f
+            sayiMetni.length == 3 -> 0.72f
+            else -> 0.58f
+        }
+        val sayiFirca = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Tema.YAZI
+            textAlign = Paint.Align.CENTER
+            textSize = (icBosluk * sayiOlcek).coerceAtLeast(boyutPx * 0.12f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        val gunFirca = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = tema.vurgu
+            textAlign = Paint.Align.CENTER
+            textSize = (icBosluk * 0.27f).coerceAtLeast(boyutPx * 0.055f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            letterSpacing = 0.14f
+        }
+        val sayiYuk = -sayiFirca.fontMetrics.ascent * 0.74f
+        val gunYuk = -gunFirca.fontMetrics.ascent * 0.74f
+        val ara = icBosluk * 0.13f
+        val ust = cy - (sayiYuk + ara + gunYuk) / 2f
+        val sayiY = ust + sayiYuk
+        val gunY = sayiY + ara + gunYuk
+        c.drawText(sayiMetni, cx, sayiY, sayiFirca)
+        c.drawText("GÜN", cx, gunY, gunFirca)
+        return bmp
+    }
+
+    private fun cubukCiz(oran: Int, renk: Int, soluk: Boolean): Bitmap {
+        val w = CUBUK_GENISLIK_PX
+        val h = CUBUK_YUKSEKLIK_PX
+        val r = h / 2f
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val firca = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        firca.color = 0x1FFFFFFF
+        c.drawRoundRect(RectF(0f, 0f, w.toFloat(), h.toFloat()), r, r, firca)
+
+        val yuzde = oran.coerceIn(0, 100)
+        if (yuzde > 0) {
+            val dolguW = (w * yuzde / 100f).coerceAtLeast(h.toFloat())
+            val sonRenk = if (soluk) saydam(renk, 0xA8) else renk
+            val basRenk = karart(sonRenk, 0.70f)
+            firca.shader = LinearGradient(0f, 0f, dolguW, 0f, basRenk, sonRenk, Shader.TileMode.CLAMP)
+            c.drawRoundRect(RectF(0f, 0f, dolguW, h.toFloat()), r, r, firca)
+        }
+        return bmp
+    }
+
+    private fun noktaCiz(renk: Int, soluk: Boolean): Bitmap {
+        val s = NOKTA_PX
+        val merkez = s / 2f
+        val bmp = Bitmap.createBitmap(s, s, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val firca = Paint(Paint.ANTI_ALIAS_FLAG)
+        if (!soluk) {
+            firca.shader = RadialGradient(
+                merkez, merkez, merkez,
+                saydam(renk, 0x70), saydam(renk, 0),
+                Shader.TileMode.CLAMP,
+            )
+            c.drawCircle(merkez, merkez, merkez, firca)
+            firca.shader = null
+        }
+        firca.color = if (soluk) saydam(renk, 0x99) else renk
+        c.drawCircle(merkez, merkez, s * 0.29f, firca)
+        return bmp
+    }
+
+    private fun saydam(renk: Int, alfa: Int): Int =
+        (renk and 0x00FFFFFF) or (alfa.coerceIn(0, 255) shl 24)
+
+    private fun karart(renk: Int, carpan: Float): Int = Color.argb(
+        Color.alpha(renk),
+        (Color.red(renk) * carpan).toInt().coerceIn(0, 255),
+        (Color.green(renk) * carpan).toInt().coerceIn(0, 255),
+        (Color.blue(renk) * carpan).toInt().coerceIn(0, 255),
+    )
 }
 
 /** Widget verisini yenileme: periyodik eşitleme içinden ya da widget'taki düğmeden. */
 object WidgetYenileyici {
     private const val IS_ADI = "checkpaper_widget_yenile"
 
-    /** Eşleşmişse ve en az bir widget yerleştirilmişse çeker, hesaplar ve çizer. Ağ çağrısı yapar. */
+    /**
+     * Eşleşmişse özeti çeker, hesaplar, önbelleğe yazar ve (varsa) widget'ları çizer. Ana ekran panosu ve
+     * akıllı bildirimler de bu önbelleği okuduğundan widget yerleştirilmemiş olsa da çalışır. Ağ çağrısı yapar.
+     */
     fun yenile(context: Context, simdiMs: Long = System.currentTimeMillis()): String? {
-        if (!WidgetGoruntusu.varMi(context)) return null
         val depo = Depo(context)
         val adres = depo.sunucuAdresi
         val anahtar = depo.anahtar

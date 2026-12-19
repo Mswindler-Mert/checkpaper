@@ -57,7 +57,7 @@ kendiliğinden tikleyen (üstünü çizen) bir sistem:
                     |                             |
          Web panel (Cloudflare Pages)  Arkaplan (Lively yerel paketi)
          hedef ekle/düzenle,          kartlar, ilerleme, zincir
-         manuel tik                   (salt okunur, cihaz anahtarı)
+         manuel tik                   (okuma + tik, cihaz anahtarı)
 ```
 
 ### Bileşenler
@@ -326,4 +326,24 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
   yalnızca `Anahtarı değiştir` ile açılır. Haftalık özet kartı: `ozetYerlesim.ts` (hedef sayısına göre dikey yerleşim; `ALT_BOLGE_Y = 1770`
   altı filigrana ayrılmıştır, 7 satıra kadar sığar, fazlası `+N hedef`); sürmekte olan bugün (`HaftalikOzetGunu.devam`) kırmızı değil
   nötr koyu zemin + çerçeveyle çizilir; önizleme genişliği `min(100%, 26rem, 78vh·9/16)`.
+- M7 arkaplan + telefon yenilemesi (Android 0.4.0, `versionCode = 5`):
+  - Arkaplan: sahne düzeni (solda selam + büyük saat + "Şimdi" satırı, sağda cam kutular: iç içe hedef halkalı zincir kutusu,
+    hedef kutuları, tamamlananlar hapları, hafta halkaları + yıllık ızgara). "Şimdi" metni `apps/wallpaper/src/gorunum.ts`
+    (`odakSec`, test: `gorunum.test.ts`). Dört tema (`gece`, `gunbatimi`, `kuzey`, `okyanus`, `apps/wallpaper/src/tema.ts`)
+    Lively `tema` açılır listesinden seçilir; arka plan yalnızca statik gradyan (filtre/blur yok).
+  - Telefon: ana ekran pano (`MainActivity` + `PanoGorunumleri.kt`), ayarlar `AyarlarActivity`'de. Aynı dört tema
+    `Tema.kt`'de (`Depo.tema`), widget de kullanır. Tempo ve "Şimdi" satırı Kotlin'de `Tempo.kt` (core `tempo.ts` +
+    `gorunum.ts` karşılığı, `TempoTest.kt`). Özet önbelleği (`Depo.widgetOzeti`) widget yerleştirilmemiş olsa da her eşitlemede
+    yenilenir (pano ve akıllı bildirimler okur). `WidgetOzeti` tam eşiği, uyanık penceresini ve işaretlenebilir hedefleri taşır.
+  - Widget: tema arka planı ve iç içe halkalar Bitmap olarak çizilir (RemoteViews); küçük (<180dp) ve büyük (4×2) yerleşim.
+  - Akıllı bildirimler (`AkilliBildirimler.kt`, kanal `akilli_bildirimler`, varsayılan açık): 19:30-22:30 en geride `en_az`
+    hedef hatırlatması, 22:30 sonrası gün sonu özeti; tür başına mantıksal günde en çok bir kez, yalnızca önbellekteki özetten
+    (3 saatten eskiyse gönderilmez). `en_cok` uyarıları yalnızca `LimitUyarilari`'nda.
+  - Telefondan manuel tik: `cihaz` ucunda isteğe bağlı `isaretler` (en çok 20; `deger: null` = sil) →
+    `checkpaper.android_isaret_yaz` (yalnızca `service_role`). Mevcut anahtarlar yeniden eşleştirme gerektirmesin diye ayrı
+    kapsam açılmadı, `metrik_yazma` kapsamı kullanılır. Yalnızca anahtar sahibinin bitmemiş hedefleri, tarih bugün-7..bugün+1.
+    Antrenmanda Push/Pull/Bacak not olarak yazılır (sıradaki antrenman döngüsü nottan okur).
+  - Arkaplandan tıkla-tik: `arkaplan` ucu `POST {isaretler}` kabul eder (aynı `android_isaret_yaz`, aynı kurallar). Yeni kapsam
+    `isaret_yazma` yalnızca manuel işaret yazar; yeni Lively anahtarları `okuma` + `isaret_yazma` ile üretilir, eski salt okunur
+    anahtarlara sessizce yetki eklenmez (403 `kapsam_yok`, panelden yeni anahtar). Lively'de **Duvar kağıdı girişi: Fare** açık olmalı.
 - Görsellik ilkeleri: arkaplanda yalnızca `transform`/`opacity` ile tek seferlik CSS geçişleri kullanılır (sonsuz animasyon, canvas, `backdrop-filter` yok), `prefers-reduced-motion` desteklenir. Kutlama yalnızca aynı mantıksal günde tamamlanma geçişinde tetiklenir; açılışta ve gün dönümünde çıkmaz (`core/kutlama.ts`). Yıllık ızgara `zincir.gunDurumlari`ndan üretilir (`core/izgara.ts`, 53 hafta).

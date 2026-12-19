@@ -14,18 +14,6 @@ const HUCRE: Record<IzgaraDurumu, string> = {
   gelecek: 'bg-transparent',
 }
 
-const ACIKLAMA: Array<{
-  ad: string
-  durum: IzgaraDurumu
-  sayi?: 'tam' | 'bronz' | 'kalkan' | 'eksik'
-}> = [
-  { ad: 'Tam', durum: 'tam', sayi: 'tam' },
-  { ad: 'Bronz', durum: 'bronz', sayi: 'bronz' },
-  { ad: 'Kalkan', durum: 'kalkan', sayi: 'kalkan' },
-  { ad: 'Eksik', durum: 'eksik', sayi: 'eksik' },
-  { ad: 'Nötr', durum: 'notr' },
-]
-
 /** Son 53 haftanın gün halkaları (pazartesi üstte). Statik: animasyon ve etkileşim yok. */
 export function YillikIzgara({ ozet }: { ozet: DurumOzeti }) {
   const izgara = useMemo(
@@ -35,12 +23,9 @@ export function YillikIzgara({ ozet }: { ozet: DurumOzeti }) {
   const sutun = izgara.haftalar.length
 
   return (
-    <section
-      aria-label="Yıllık ızgara"
-      className="shrink-0 rounded-xl border border-white/10 bg-black/55 p-[0.8rem]"
-    >
+    <section aria-label="Yıllık ızgara" className="min-w-0 flex-1">
       <div
-        className="mb-[0.3rem] grid h-[0.9rem] text-[0.7rem] leading-none text-zinc-400"
+        className="mb-[0.3rem] grid h-[0.9rem] text-[0.7rem] leading-none text-white/45"
         style={{ gridTemplateColumns: `repeat(${sutun}, minmax(0, 1fr))` }}
       >
         {izgara.ayEtiketleri.map((e) => (
@@ -65,17 +50,6 @@ export function YillikIzgara({ ozet }: { ozet: DurumOzeti }) {
           <span key={g.gun} className={`aspect-square rounded-[0.1rem] ${HUCRE[g.durum]}`} />
         ))}
       </div>
-      <ul className="mt-[0.55rem] flex flex-wrap items-center gap-x-[0.9rem] gap-y-1 text-[0.72rem] text-zinc-300">
-        {ACIKLAMA.map((a) => (
-          <li key={a.ad} className="flex items-center gap-[0.3rem]">
-            <span className={`h-[0.65rem] w-[0.65rem] rounded-[0.12rem] ${HUCRE[a.durum]}`} />
-            {a.ad}
-            {a.sayi !== undefined && (
-              <span className="font-mono text-zinc-500">{izgara.sayilar[a.sayi]}</span>
-            )}
-          </li>
-        ))}
-      </ul>
     </section>
   )
 }

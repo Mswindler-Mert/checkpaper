@@ -9,6 +9,15 @@ export interface ArkaplanYaniti {
 export type GetirSonucu =
   { tur: 'tamam'; yanit: ArkaplanYaniti } | { tur: 'yetkisiz' } | { tur: 'hata' }
 
+export type IsaretSonucu = 'tamam' | 'kapsam_yok' | 'yetkisiz' | 'hata'
+
+export interface IsaretGirdisi {
+  goal_id: string
+  tarih: string
+  deger: number | null
+  not?: string
+}
+
 /** Sunucu adresini normalleştirir; geçersiz (veya https olmayan, localhost dışı) adreste `null` döner. */
 export function uctanAdresiOlustur(sunucuAdresi: string): string | null {
   const temiz = sunucuAdresi.trim().replace(/\/+$/, '')
@@ -51,5 +60,33 @@ export async function arkaplanVerisiGetir(
     return yanitMi(govde) ? { tur: 'tamam', yanit: govde } : { tur: 'hata' }
   } catch {
     return { tur: 'hata' }
+  }
+}
+
+/**
+ * `arkaplan` ucuna manuel işaret (tik/silme) gönderir. Anahtar yalnızca istek başlığında gider.
+ * 200 → `tamam`, 403 → `kapsam_yok` (salt okunur anahtar), 401 → `yetkisiz`, diğer → `hata`.
+ */
+export async function isaretGonder(
+  uc: string,
+  anahtar: string,
+  isaretler: IsaretGirdisi[],
+  getir: typeof fetch = fetch,
+): Promise<IsaretSonucu> {
+  try {
+    const yanit = await getir(uc, {
+      method: 'POST',
+      headers: {
+        'x-checkpaper-anahtar': anahtar,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ isaretler }),
+      cache: 'no-store',
+    })
+    if (yanit.status === 401) return 'yetkisiz'
+    if (yanit.status === 403) return 'kapsam_yok'
+    return yanit.ok ? 'tamam' : 'hata'
+  } catch {
+    return 'hata'
   }
 }

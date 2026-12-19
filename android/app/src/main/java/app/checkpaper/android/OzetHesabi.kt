@@ -23,6 +23,9 @@ data class WidgetKarti(
     val sonuc: String,
     val deger: Double?,
     val oran: Int,
+    /** Bugün geçerli tam eşik (tempo ve "şimdi" satırı için). */
+    val tamEsik: Double = 0.0,
+    val metrik: String = "",
 )
 
 data class WidgetOzeti(
@@ -34,6 +37,11 @@ data class WidgetOzeti(
     val kalkanKullanildi: Boolean,
     val kartlar: List<WidgetKarti>,
     val hesapMs: Long,
+    /** Bugünün uyanık penceresi (tempo için); bilinmiyorsa 0 ve tüm mantıksal gün kullanılır. */
+    val uyanikBasMs: Long = 0L,
+    val uyanikBitMs: Long = 0L,
+    /** Telefondan manuel tik atılabilecek hedefler (günlük + haftalık). */
+    val isaretHedefleri: List<IsaretHedefi> = emptyList(),
 ) {
     fun jsonMetni(): String {
         val dizi = JSONArray()
@@ -43,12 +51,15 @@ data class WidgetOzeti(
                     .put("hedefId", k.hedefId).put("baslik", k.baslik).put("degerMetni", k.degerMetni)
                     .put("limitMetni", k.limitMetni).put("birim", k.birim).put("yon", k.yon)
                     .put("sonuc", k.sonuc).put("oran", k.oran)
+                    .put("tamEsik", k.tamEsik).put("metrik", k.metrik)
                     .also { o -> if (k.deger != null) o.put("deger", k.deger) },
             )
         }
         return JSONObject()
             .put("bugun", bugun).put("zincir", zincir).put("hak", hak).put("unvan", unvan)
             .put("kalkanKullanildi", kalkanKullanildi).put("hesapMs", hesapMs).put("kartlar", dizi)
+            .put("uyanikBasMs", uyanikBasMs).put("uyanikBitMs", uyanikBitMs)
+            .put("isaretHedefleri", JSONArray().also { d -> isaretHedefleri.forEach { d.put(it.json()) } })
             .toString()
     }
 
@@ -70,6 +81,8 @@ data class WidgetOzeti(
                         sonuc = k.getString("sonuc"),
                         deger = if (k.has("deger")) k.getDouble("deger") else null,
                         oran = k.getInt("oran"),
+                        tamEsik = k.optDouble("tamEsik", 0.0),
+                        metrik = k.optString("metrik", ""),
                     )
                 }
                 WidgetOzeti(
@@ -80,6 +93,11 @@ data class WidgetOzeti(
                     kalkanKullanildi = o.getBoolean("kalkanKullanildi"),
                     kartlar = kartlar,
                     hesapMs = o.getLong("hesapMs"),
+                    uyanikBasMs = o.optLong("uyanikBasMs", 0L),
+                    uyanikBitMs = o.optLong("uyanikBitMs", 0L),
+                    isaretHedefleri = o.optJSONArray("isaretHedefleri")?.let { d ->
+                        (0 until d.length()).map { IsaretHedefi.jsondan(d.getJSONObject(it)) }
+                    } ?: emptyList(),
                 )
             } catch (e: org.json.JSONException) {
                 null
@@ -259,6 +277,8 @@ object OzetHesabi {
         // `kalkanNotu` core: son kapanan aktif günün durumu `kalkan` mı. (Zincir kırıksa 'yok' kalır.)
         val kalkanNotu = sonKapaliAktifGun != null && sonKapaliKalkan
 
+        val pencere = uyanikPenceresi(veri.optJSONObject("ayarlar"), bugun, ayar)
+
         // Bugünün kartları (core `gunlukKartlariHesapla`), arka planda gösterilecek olanlar.
         val kartlar = ArrayList<WidgetKarti>()
         for (h in gunluk.sortedWith(compareBy({ it.sira }, { it.id }))) {
@@ -278,6 +298,8 @@ object OzetHesabi {
                     sonuc = sonucu,
                     deger = c?.deger,
                     oran = oran(h.yon, c?.deger, surum.tam),
+                    tamEsik = surum.tam,
+                    metrik = h.metrik,
                 ),
             )
         }
@@ -290,10 +312,39 @@ object OzetHesabi {
             kalkanKullanildi = kalkanNotu,
             kartlar = kartlar,
             hesapMs = simdiMs,
+            uyanikBasMs = pencere.first,
+            uyanikBitMs = pencere.second,
+            isaretHedefleri = Isaretler.hedefleriOku(veri, bugunMetni),
         )
     }
 
     // ------------------------------------------------------------------ Kurallar
+
+    /**
+     * `core/tempo.ts` `gunIlerlemesi` penceresi: uyanık saatler mantıksal güne göre yorumlanır
+     * (gün sınırından önceki saatler ertesi takvim gününe düşer, `24:00` gece yarısıdır). Ayar
+     * tutarsızsa tüm mantıksal gün döner.
+     */
+    internal fun uyanikPenceresi(ayarlar: JSONObject?, bugun: LocalDate, ayar: UyariHesabi.Ayar): Pair<Long, Long> {
+        fun metin(alan: String, varsayilan: String): String =
+            ayarlar?.optString(alan).takeUnless { it.isNullOrEmpty() } ?: varsayilan
+        val gunBas = UyariHesabi.duvarSaatiMs(bugun, ayar.gunBaslangici, ayar.zone)
+        val gunBit = UyariHesabi.duvarSaatiMs(bugun.plusDays(1), ayar.gunBaslangici, ayar.zone)
+        fun an(saat: String, bitisMi: Boolean): Long? = try {
+            if (saat.startsWith("24:")) {
+                UyariHesabi.duvarSaatiMs(bugun.plusDays(1), java.time.LocalTime.MIDNIGHT, ayar.zone)
+            } else {
+                val t = java.time.LocalTime.parse(saat.take(5))
+                val sonraki = if (bitisMi) !t.isAfter(ayar.gunBaslangici) else t.isBefore(ayar.gunBaslangici)
+                UyariHesabi.duvarSaatiMs(if (sonraki) bugun.plusDays(1) else bugun, t, ayar.zone)
+            }
+        } catch (e: java.time.format.DateTimeParseException) {
+            null
+        }
+        val bas = an(metin("uyanik_baslangic", "08:00"), false)
+        val bit = an(metin("uyanik_bitis", "24:00"), true)
+        return if (bas != null && bit != null && bit > bas) bas to bit else gunBas to gunBit
+    }
 
     /** core `kilometreTasi` unvanı. */
     fun unvan(uzunluk: Int): String = when {

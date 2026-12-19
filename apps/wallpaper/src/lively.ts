@@ -4,16 +4,24 @@
  *
  * Cihaz anahtarı yalnızca bellekte tutulur; ekrana, URL'ye, konsola veya önbelleğe yazılmaz.
  */
+import { temaCoz, type TemaKimligi } from './tema.ts'
+
 export interface LivelyAyarlari {
   /** Panelden üretilen `ck_<önek>_<gizli>` anahtarı (boşsa girilmemiş). */
   cihazAnahtari: string
   /** Boşsa build'deki `VITE_SUPABASE_URL` kullanılır (self-host için değiştirilebilir). */
   sunucuAdresi: string
+  /** Arkaplan teması (Lively açılır listesi; geliştirmede `?tema=kuzey`). */
+  tema: TemaKimligi
 }
 
 type Dinleyici = (ayarlar: LivelyAyarlari) => void
 
-let ayarlar: LivelyAyarlari = { cihazAnahtari: '', sunucuAdresi: '' }
+let ayarlar: LivelyAyarlari = {
+  cihazAnahtari: '',
+  sunucuAdresi: '',
+  tema: temaCoz(new URLSearchParams(window.location.search).get('tema')),
+}
 const dinleyiciler = new Set<Dinleyici>()
 
 declare global {
@@ -23,6 +31,11 @@ declare global {
 }
 
 window.livelyPropertyListener = (ad, deger) => {
+  if (ad === 'tema') {
+    ayarlar = { ...ayarlar, tema: temaCoz(deger) }
+    for (const d of dinleyiciler) d(ayarlar)
+    return
+  }
   if (typeof deger !== 'string') return
   if (ad === 'cihazAnahtari') {
     ayarlar = { ...ayarlar, cihazAnahtari: deger.trim() }
