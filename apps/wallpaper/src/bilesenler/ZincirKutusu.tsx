@@ -17,10 +17,14 @@ export const ZincirKutusu = memo(function ZincirKutusu({
   ozet,
   halkalar,
   kutlaniyor,
+  eloMetni,
+  haftalikIpucu,
 }: {
   ozet: DurumOzeti
   halkalar: HalkaVerisi[]
   kutlaniyor: boolean
+  eloMetni?: string
+  haftalikIpucu?: string | null
 }) {
   const { zincir, haftaZinciri } = ozet
   const gosterilen = halkalar.slice(0, EN_COK_HALKA)
@@ -32,7 +36,10 @@ export const ZincirKutusu = memo(function ZincirKutusu({
         <span className="unvan" data-unvan={zincir.unvan}>
           {zincir.unvan.toLocaleUpperCase('tr-TR')}
         </span>
-        {ozet.kalkanNotu && <span className="kalkan-notu">🛡 Kalkan kullanıldı</span>}
+        <div className="zincir-rozetler">
+          {eloMetni && <span className="elo-rozeti">{eloMetni}</span>}
+          {ozet.kalkanNotu && <span className="kalkan-notu">🛡 Kalkan kullanıldı</span>}
+        </div>
       </div>
 
       <div className="halka-alani">
@@ -83,6 +90,7 @@ export const ZincirKutusu = memo(function ZincirKutusu({
         <span>hafta zinciri {haftaZinciri.uzunluk}</span>
         <span>sıradaki: {zincir.sonraki}</span>
       </div>
+      {haftalikIpucu && <p className="haftalik-ipucu">{haftalikIpucu}</p>}
       {kutlaniyor && <KutlamaKatmani />}
     </li>
   )

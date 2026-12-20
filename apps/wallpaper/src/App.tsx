@@ -1,5 +1,7 @@
 import {
   haftalikOzetHesapla,
+  haftalikPlanHesapla,
+  hayatEloHesapla,
   kartTamamlandiMi,
   siradakiAntrenmanMetni,
   tempoHesapla,
@@ -19,7 +21,13 @@ import { SahneArkaplani } from './bilesenler/SahneArkaplani.tsx'
 import { TamamlananlarKutusu } from './bilesenler/TamamlananlarKutusu.tsx'
 import { YillikIzgara } from './bilesenler/YillikIzgara.tsx'
 import { ZincirKutusu } from './bilesenler/ZincirKutusu.tsx'
-import { halkaOrani, odakSec, type KartTempo } from './gorunum.ts'
+import {
+  eloRozetMetni,
+  haftalikKritikIpucu,
+  halkaOrani,
+  odakSec,
+  type KartTempo,
+} from './gorunum.ts'
 import { useKutlama } from './kutlama/useKutlama.ts'
 import { livelyAyarlariniAl, livelyAyarlariniDinle } from './lively.ts'
 import type { IsaretSonucu } from './veri/istemci.ts'
@@ -208,6 +216,14 @@ function Pano({
     () => haftalikOzetHesapla(girdi, ozet.bugun, ozet.bugun),
     [girdi, ozet.bugun],
   )
+  const eloMetni = useMemo(
+    () => eloRozetMetni(hayatEloHesapla(girdi, ozet.bugun)),
+    [girdi, ozet.bugun],
+  )
+  const haftalikIpucu = useMemo(
+    () => haftalikKritikIpucu(haftalikPlanHesapla(girdi, ozet.bugun)),
+    [girdi, ozet.bugun],
+  )
 
   const gorunenKartlar = useMemo(
     () => [...ozet.gunlukKartlar, ...ozet.haftalikKartlar].filter((k) => k.arkaplandaGoster),
@@ -254,7 +270,13 @@ function Pano({
   return (
     <div className="sag-alan">
       <ul className="bento">
-        <ZincirKutusu ozet={ozet} halkalar={halkalar} kutlaniyor={kutlama.gun} />
+        <ZincirKutusu
+          ozet={ozet}
+          halkalar={halkalar}
+          kutlaniyor={kutlama.gun}
+          eloMetni={eloMetni}
+          haftalikIpucu={haftalikIpucu}
+        />
         {kartlar.length === 0 && (
           <li className="cam hedef-kutusu bos-not">Hedef yok. Panelden bir hedef ekle.</li>
         )}

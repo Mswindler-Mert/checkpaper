@@ -1,7 +1,15 @@
 import type { Kart, TempoSonucu } from '@checkpaper/core'
 import { describe, expect, it } from 'vitest'
 
-import { halkaOrani, isaretSecenekleri, miktar, odakSec, selam } from './gorunum.ts'
+import {
+  eloRozetMetni,
+  haftalikKritikIpucu,
+  halkaOrani,
+  isaretSecenekleri,
+  miktar,
+  odakSec,
+  selam,
+} from './gorunum.ts'
 import { temaCoz } from './tema.ts'
 
 function kart(ek: Partial<Kart>): Kart {
@@ -183,5 +191,46 @@ describe('isaretSecenekleri', () => {
       { etiket: 'Tamamlandı (30 dk)', deger: 30, not: '' },
       { etiket: 'Bugünkü işareti kaldır', deger: null, not: '' },
     ])
+  })
+})
+
+describe('eloRozetMetni ve haftalikKritikIpucu', () => {
+  it('ELO puanı ve 7 günlük değişimi işaretli biçimler', () => {
+    expect(eloRozetMetni({ guncelElo: 1248, son7GunDegisim: 14 })).toBe('ELO 1248 (+14)')
+    expect(eloRozetMetni({ guncelElo: 1200, son7GunDegisim: 0 })).toBe('ELO 1200 (0)')
+    expect(eloRozetMetni({ guncelElo: 1180, son7GunDegisim: -20 })).toBe('ELO 1180 (-20)')
+  })
+
+  it('kritik haftalık hedef varsa kısa ipucu üretir, yoksa null döner', () => {
+    expect(haftalikKritikIpucu({ hedefler: [] })).toBeNull()
+    expect(
+      haftalikKritikIpucu({
+        hedefler: [
+          {
+            hedefId: 'spor',
+            baslik: 'Haftada 4 antrenman',
+            metrik: 'antrenman_sayisi',
+            birim: 'adet',
+            yon: 'en_az',
+            arkaplandaGoster: true,
+            mevcutDeger: 0,
+            bugunkuKatki: 0,
+            tamEsik: 4,
+            bronzEsik: 3,
+            sonuc: 'yok',
+            kalanGunSayisi: 4,
+            kalanTamMiktar: 4,
+            kalanBronzMiktar: 3,
+            bugunOnerilenKota: 1,
+            bugunKalanKota: 1,
+            bronzOnerilenKota: 1,
+            kalanGuvenliButce: null,
+            gunlukTavanButce: null,
+            kritikGun: true,
+            durum: 'kritik',
+          },
+        ],
+      }),
+    ).toBe('Haftada 4 antrenman: bugün 1 adet kritik')
   })
 })

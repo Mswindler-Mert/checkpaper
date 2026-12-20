@@ -456,6 +456,22 @@
   background: linear-gradient(135deg, #a855f7, #ec4899, #f59e0b);
 }
 
+.zincir-rozetler {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.elo-rozeti {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #d1fae5;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: rgb(16 185 129 / 0.16);
+  border: 1px solid rgb(52 211 153 / 0.34);
+}
+
 .kalkan-notu {
   font-size: 0.72rem;
   color: #e0f2fe;
@@ -512,6 +528,19 @@
   gap: 0.6rem;
   font-size: 0.78rem;
   color: #d4dae8;
+}
+
+.haftalik-ipucu {
+  margin-top: 0.45rem;
+  padding: 0.28rem 0.6rem;
+  border-radius: 0.6rem;
+  font-size: 0.72rem;
+  color: #fde68a;
+  background: rgb(245 158 11 / 0.14);
+  border: 1px solid rgb(251 191 36 / 0.28);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .hedef-kutusu {

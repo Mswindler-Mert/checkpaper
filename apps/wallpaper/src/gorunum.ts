@@ -1,4 +1,10 @@
-import { kartTamamlandiMi, type Kart, type TempoSonucu } from '@checkpaper/core'
+import {
+  kartTamamlandiMi,
+  type HaftalikPlanOzeti,
+  type HayatEloSonucu,
+  type Kart,
+  type TempoSonucu,
+} from '@checkpaper/core'
 
 /**
  * Arkaplan görünümünün metin ve oran hesapları (saf, test edilebilir). Hedef değerlendirme ve tempo
@@ -146,4 +152,26 @@ export function isaretSecenekleri(kart: Kart): IsaretSecenegi[] {
     secenekler.push({ etiket: 'Bugünkü işareti kaldır', deger: null, not: '' })
   }
   return secenekler
+}
+
+/** Arkaplan zincir kutusundaki kompakt Hayat ELO rozet metni (ör. "ELO 1248 (+14)"). */
+export function eloRozetMetni(elo: Pick<HayatEloSonucu, 'guncelElo' | 'son7GunDegisim'>): string {
+  const fark = elo.son7GunDegisim > 0 ? `+${elo.son7GunDegisim}` : String(elo.son7GunDegisim)
+  return `ELO ${elo.guncelElo} (${fark})`
+}
+
+/** Kritik veya limit aşımındaki ilk haftalık hedef için kısa tek satırlık ipucu üretir. */
+export function haftalikKritikIpucu(plan: Pick<HaftalikPlanOzeti, 'hedefler'>): string | null {
+  const adaylar = plan.hedefler.filter((h) => h.kritikGun || h.durum === 'limit_asildi')
+  if (adaylar.length === 0) return null
+  const secilen = adaylar.find((h) => h.arkaplandaGoster) ?? adaylar[0]
+  if (!secilen) return null
+
+  if (secilen.durum === 'limit_asildi') {
+    return `${secilen.baslik}: haftalık limit aşıldı`
+  }
+  if (secilen.yon === 'en_cok') {
+    return `${secilen.baslik}: günlük tavan ${miktar(secilen.gunlukTavanButce ?? 0, secilen.birim)}`
+  }
+  return `${secilen.baslik}: bugün ${miktar(secilen.bugunKalanKota || secilen.bugunOnerilenKota, secilen.birim)} kritik`
 }
