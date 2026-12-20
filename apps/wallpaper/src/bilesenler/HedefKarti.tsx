@@ -5,7 +5,7 @@ import {
   type SiradakiAntrenmanMetni,
   type TempoSonucu,
 } from '@checkpaper/core'
-import type { CSSProperties } from 'react'
+import { memo, type CSSProperties } from 'react'
 
 import { miktar } from '../gorunum.ts'
 import { IlerlemeCubugu } from './IlerlemeCubugu.tsx'
@@ -15,12 +15,14 @@ import { KutlamaKatmani } from './KutlamaKatmani.tsx'
 const sayi = (n: number) => n.toLocaleString('tr-TR')
 
 /** Açık (henüz tamamlanmamış) bir hedefin cam kutusu. Tamamlananlar `TamamlananlarKutusu`nda durur. */
-export function HedefKarti({
+export const HedefKarti = memo(function HedefKarti({
   kart,
   tempo,
   renk,
   antrenman,
   kutlaniyor,
+  bekliyor,
+  menuAcik,
   sira,
   onSec,
 }: {
@@ -30,6 +32,8 @@ export function HedefKarti({
   /** Yalnızca antrenman hedefinde dolu: Push → Pull → Bacak sırasındaki sıradaki tür. */
   antrenman: SiradakiAntrenmanMetni | null
   kutlaniyor: boolean
+  bekliyor: boolean
+  menuAcik: boolean
   sira: number
   onSec: (kart: Kart, konum: MenuKonumu) => void
 }) {
@@ -40,6 +44,10 @@ export function HedefKarti({
   return (
     <li
       data-hedef-kart={kart.hedefId}
+      data-bekliyor={bekliyor ? 'true' : undefined}
+      aria-busy={bekliyor || undefined}
+      aria-haspopup="dialog"
+      aria-expanded={menuAcik}
       role="button"
       tabIndex={0}
       className="cam hedef-kutusu kart-giris hedef-etkilesim"
@@ -60,8 +68,11 @@ export function HedefKarti({
             <span className="hedef-ek">{kart.acilisSayisi} açılış</span>
           )}
         </span>
-        <span className="tempo-hap" data-durum={tempo.durum}>
-          {tempoEtiketi(tempo.durum, kart.yon)}
+        <span className="hedef-ust-sag">
+          {bekliyor && <span className="bekliyor-etiket">Kaydediliyor</span>}
+          <span className="tempo-hap" data-durum={tempo.durum}>
+            {tempoEtiketi(tempo.durum, kart.yon)}
+          </span>
         </span>
       </div>
 
@@ -102,4 +113,4 @@ export function HedefKarti({
       {kutlaniyor && <KutlamaKatmani />}
     </li>
   )
-}
+})

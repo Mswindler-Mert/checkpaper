@@ -1,5 +1,5 @@
 import type { DurumOzeti } from '@checkpaper/core'
-import type { CSSProperties } from 'react'
+import { memo, type CSSProperties } from 'react'
 
 import { KutlamaKatmani } from './KutlamaKatmani.tsx'
 
@@ -13,7 +13,7 @@ const EN_COK_HALKA = 6
 const KALINLIK = 14
 
 /** Zincir uzunluğu ortada; bugünkü her günlük hedef kendi renginde iç içe bir halka. */
-export function ZincirKutusu({
+export const ZincirKutusu = memo(function ZincirKutusu({
   ozet,
   halkalar,
   kutlaniyor,
@@ -59,12 +59,12 @@ export function ZincirKutusu({
                   r={r}
                   fill="none"
                   stroke={h.renk}
-                  strokeOpacity={0.13}
+                  strokeOpacity={0.22}
                   strokeWidth={KALINLIK}
                 />
                 {h.oran > 0 && (
                   <>
-                    <circle {...ortak} strokeWidth={KALINLIK + 8} strokeOpacity={0.18} />
+                    <circle {...ortak} strokeWidth={KALINLIK + 8} strokeOpacity={0.22} />
                     <circle {...ortak} strokeWidth={KALINLIK} className="halka-dolgu" />
                   </>
                 )}
@@ -86,4 +86,4 @@ export function ZincirKutusu({
       {kutlaniyor && <KutlamaKatmani />}
     </li>
   )
-}
+})

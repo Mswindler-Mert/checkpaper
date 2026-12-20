@@ -1,24 +1,6 @@
-import { useEffect, useState } from 'react'
+import { memo } from 'react'
 
 import { selam, type Odak } from '../gorunum.ts'
-
-/** Saat dakika başına hizalı yenilenir (Lively duraklatınca zamanlayıcı donar, devamda düzelir). */
-function useDakika(): Date {
-  const [simdi, setSimdi] = useState(() => new Date())
-  useEffect(() => {
-    let zamanlayici: number
-    const kur = () => {
-      const kalan = 60_000 - (Date.now() % 60_000) + 50
-      zamanlayici = window.setTimeout(() => {
-        setSimdi(new Date())
-        kur()
-      }, kalan)
-    }
-    kur()
-    return () => window.clearTimeout(zamanlayici)
-  }, [])
-  return simdi
-}
 
 const ODAK_ETIKETI: Record<Odak['ton'], string> = {
   tamam: 'BUGÜN',
@@ -27,10 +9,16 @@ const ODAK_ETIKETI: Record<Odak['ton'], string> = {
   yetismez: 'DİKKAT',
 }
 
-export function SaatBlogu({ odak }: { odak: Odak | null }) {
-  const simdi = useDakika()
-  const saat = simdi.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
-  const tarih = simdi.toLocaleDateString('tr-TR', {
+export const SaatBlogu = memo(function SaatBlogu({
+  simdi,
+  odak,
+}: {
+  simdi: number
+  odak: Odak | null
+}) {
+  const zaman = new Date(simdi)
+  const saat = zaman.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+  const tarih = zaman.toLocaleDateString('tr-TR', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -38,7 +26,7 @@ export function SaatBlogu({ odak }: { odak: Odak | null }) {
 
   return (
     <div className="saat-blogu">
-      <p className="selam">{selam(simdi.getHours())}</p>
+      <p className="selam">{selam(zaman.getHours())}</p>
       <p className="saat">{saat}</p>
       <p className="tarih">{tarih}</p>
       {odak && (
@@ -56,4 +44,4 @@ export function SaatBlogu({ odak }: { odak: Odak | null }) {
       )}
     </div>
   )
-}
+})

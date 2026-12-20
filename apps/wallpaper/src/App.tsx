@@ -1,15 +1,16 @@
 import {
-  durumOzeti,
   haftalikOzetHesapla,
   kartTamamlandiMi,
   siradakiAntrenmanMetni,
   tempoHesapla,
+  type DurumOzeti,
   type Girdi,
   type Kart,
 } from '@checkpaper/core'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { DurumSatiri } from './bilesenler/DurumSatiri.tsx'
+import { baglantiHatasiBasligi, sonrakiDenemeMetni } from './bilesenler/durumMetni.ts'
 import { HaftaSeridi } from './bilesenler/HaftaSeridi.tsx'
 import { HedefKarti } from './bilesenler/HedefKarti.tsx'
 import { IsaretMenusu, type MenuKonumu } from './bilesenler/IsaretMenusu.tsx'
@@ -18,14 +19,14 @@ import { SahneArkaplani } from './bilesenler/SahneArkaplani.tsx'
 import { TamamlananlarKutusu } from './bilesenler/TamamlananlarKutusu.tsx'
 import { YillikIzgara } from './bilesenler/YillikIzgara.tsx'
 import { ZincirKutusu } from './bilesenler/ZincirKutusu.tsx'
-import { halkaOrani, odakSec, type Odak } from './gorunum.ts'
+import { halkaOrani, odakSec, type KartTempo } from './gorunum.ts'
 import { useKutlama } from './kutlama/useKutlama.ts'
 import { livelyAyarlariniAl, livelyAyarlariniDinle } from './lively.ts'
-import type { IsaretGirdisi, IsaretSonucu } from './veri/istemci.ts'
-import { useArkaplanVerisi } from './veri/useArkaplanVerisi.ts'
-
-/** Görünüm dakikada bir ham veriden yeniden hesaplanır: 04:00'te gün çevrimdışıyken bile döner. */
-const YENIDEN_HESAP_MS = 60_000
+import type { IsaretSonucu } from './veri/istemci.ts'
+import { isaretHataMesaji, tekrarDenenebilirMi } from './veri/iyimserIsaret.ts'
+import { ozetAl } from './veri/ozetOnbellek.ts'
+import { useArkaplanVerisi, type IsaretIstegi } from './veri/useArkaplanVerisi.ts'
+import { useDakikaDamgasi } from './veri/zamanlayici.ts'
 
 /** Antrenman hedefi (haftalık ya da günlük) sıradaki Push/Pull/Bacak bilgisini taşır. */
 const ANTRENMAN_METRIGI = 'antrenman_sayisi'
@@ -44,16 +45,48 @@ const HEDEF_RENKLERI = [
 
 export function App() {
   const [ayarlar, setAyarlar] = useState(livelyAyarlariniAl)
-  const [simdi, setSimdi] = useState(() => Date.now())
+  const simdi = useDakikaDamgasi()
 
   useEffect(() => livelyAyarlariniDinle(setAyarlar), [])
-  useEffect(() => {
-    const zamanlayici = window.setInterval(() => setSimdi(Date.now()), YENIDEN_HESAP_MS)
-    return () => window.clearInterval(zamanlayici)
-  }, [])
 
-  const { durum, girdi, alindi, saatSapmasi, isaretle } = useArkaplanVerisi(ayarlar)
-  const hesap = useMemo(() => (girdi ? hesapla(girdi, simdi) : null), [girdi, simdi])
+  const {
+    durum,
+    girdi,
+    alindi,
+    saatSapmasi,
+    baglantiHatasi,
+    sonrakiDeneme,
+    yenileniyor,
+    bekleyenHedefler,
+    geriAlmaHatasi,
+    geriAlmaHatasiniKapat,
+    simdiYenile,
+    isaretle,
+  } = useArkaplanVerisi(ayarlar)
+
+  const yenile = useCallback(() => {
+    void simdiYenile()
+  }, [simdiYenile])
+
+  const ozet = useMemo(() => (girdi ? ozetAl(girdi, simdi) : null), [girdi, simdi])
+
+  const kartlar = useMemo<KartTempo[] | null>(() => {
+    if (!ozet || !girdi) return null
+    const zaman = new Date(simdi)
+    return [...ozet.gunlukKartlar, ...ozet.haftalikKartlar]
+      .filter((k) => k.arkaplandaGoster)
+      .map((kart) => ({ kart, tempo: tempoHesapla(kart, zaman, girdi.ayarlar) }))
+  }, [ozet, girdi, simdi])
+
+  const odak = useMemo(
+    () => (kartlar ? odakSec(kartlar.filter((o) => o.kart.periyot === 'gunluk')) : null),
+    [kartlar],
+  )
+
+  const cevrimdisiSayac =
+    !girdi && durum === 'cevrimdisi' && !yenileniyor
+      ? sonrakiDenemeMetni(sonrakiDeneme, simdi)
+      : null
 
   // Sahne: solda saat + "şimdi" satırı, sağda cam kutular. Ölçüler rem tabanlı; kök boyut
   // `index.css`te ekrana göre ölçeklenir. Alt pay Windows görev çubuğunu korur.
@@ -61,69 +94,162 @@ export function App() {
     <main className="sahne" data-tema={ayarlar.tema}>
       <SahneArkaplani />
       <div className="sol-alan">
-        <SaatBlogu odak={hesap?.odak ?? null} />
-        <DurumSatiri durum={durum} alindi={alindi} simdi={simdi} saatSapmasi={saatSapmasi} />
+        <SaatBlogu simdi={simdi} odak={odak} />
+        <DurumSatiri
+          durum={durum}
+          alindi={alindi}
+          simdi={simdi}
+          saatSapmasi={saatSapmasi}
+          baglantiHatasi={baglantiHatasi}
+          sonrakiDeneme={sonrakiDeneme}
+          yenileniyor={yenileniyor}
+          onYenile={yenile}
+        />
       </div>
-      {girdi && hesap && <Pano girdi={girdi} hesap={hesap} isaretle={isaretle} />}
+
+      {girdi && ozet && kartlar && (
+        <Pano
+          girdi={girdi}
+          ozet={ozet}
+          kartlar={kartlar}
+          bekleyenHedefler={bekleyenHedefler}
+          iptalHedefId={geriAlmaHatasi?.hedefId ?? null}
+          geriAlmaId={geriAlmaHatasi?.id ?? null}
+          isaretle={isaretle}
+        />
+      )}
+
+      {!girdi && durum === 'cevrimdisi' && (
+        <div className="sag-alan">
+          <section className="cam cevrimdisi-pano" role="status">
+            <div className="cevrimdisi-baslik">
+              <span aria-hidden className="durum-nokta" data-ton="amber" />
+              <h2>{baglantiHatasiBasligi(baglantiHatasi, false)}</h2>
+            </div>
+            <p className="cevrimdisi-aciklama">
+              Henüz yerel önbellekte kayıtlı veri yok. Bağlantı kurulduğunda hedeflerin ve zincirin
+              kendiliğinden yüklenecek.
+            </p>
+            <div className="cevrimdisi-alt">
+              <button type="button" disabled={yenileniyor} className="durum-dugme" onClick={yenile}>
+                {yenileniyor ? 'Yenileniyor…' : 'Tekrar dene'}
+              </button>
+              {cevrimdisiSayac && <span className="cevrimdisi-sayac">{cevrimdisiSayac}</span>}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {geriAlmaHatasi && (
+        <div key={geriAlmaHatasi.id} role="alert" className="cam geri-alma-bildirim">
+          <span aria-hidden className="durum-nokta" data-ton="rose" />
+          <p className="geri-alma-metin">
+            {isaretHataMesaji(geriAlmaHatasi.neden, geriAlmaHatasi.hedefBaslik)}
+          </p>
+          <div className="geri-alma-eylemler">
+            {tekrarDenenebilirMi(geriAlmaHatasi.neden) && (
+              <button
+                type="button"
+                className="geri-alma-dugme"
+                onClick={() => {
+                  const istek: IsaretIstegi = {
+                    hedefId: geriAlmaHatasi.hedefId,
+                    hedefBaslik: geriAlmaHatasi.hedefBaslik,
+                    isaretler: geriAlmaHatasi.isaretler,
+                  }
+                  geriAlmaHatasiniKapat()
+                  void isaretle(istek)
+                }}
+              >
+                Tekrar dene
+              </button>
+            )}
+            <button
+              type="button"
+              aria-label="Kapat"
+              title="Kapat"
+              className="geri-alma-kapat"
+              onClick={geriAlmaHatasiniKapat}
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      )}
     </main>
   )
 }
 
-interface Hesap {
-  ozet: ReturnType<typeof durumOzeti>
-  kartlar: Array<{ kart: Kart; tempo: ReturnType<typeof tempoHesapla> }>
-  odak: Odak | null
-  zaman: Date
-}
-
-function hesapla(girdi: Girdi, simdi: number): Hesap {
-  const zaman = new Date(simdi)
-  const ozet = durumOzeti(girdi, zaman)
-  const kartlar = [...ozet.gunlukKartlar, ...ozet.haftalikKartlar]
-    .filter((k) => k.arkaplandaGoster)
-    .map((kart) => ({ kart, tempo: tempoHesapla(kart, zaman, girdi.ayarlar) }))
-  const odak = odakSec(kartlar.filter((o) => o.kart.periyot === 'gunluk'))
-  return { ozet, kartlar, odak, zaman }
-}
-
 function Pano({
   girdi,
-  hesap,
+  ozet,
+  kartlar,
+  bekleyenHedefler,
+  iptalHedefId,
+  geriAlmaId,
   isaretle,
 }: {
   girdi: Girdi
-  hesap: Hesap
-  isaretle: (isaretler: IsaretGirdisi[]) => Promise<IsaretSonucu>
+  ozet: DurumOzeti
+  kartlar: KartTempo[]
+  bekleyenHedefler: ReadonlySet<string>
+  iptalHedefId: string | null
+  geriAlmaId: number | null
+  isaretle: (istek: IsaretIstegi) => Promise<IsaretSonucu>
 }) {
-  const { ozet, kartlar } = hesap
   const [acikMenu, setAcikMenu] = useState<{ kart: Kart; konum: MenuKonumu } | null>(null)
-  const kutlama = useKutlama(ozet)
-  const antrenman = siradakiAntrenmanMetni(ozet.siradakiAntrenman, ozet.bugun)
+  const kutlama = useKutlama(ozet, iptalHedefId, geriAlmaId)
+
+  const antrenman = useMemo(
+    () => siradakiAntrenmanMetni(ozet.siradakiAntrenman, ozet.bugun),
+    [ozet],
+  )
   const hafta = useMemo(
     () => haftalikOzetHesapla(girdi, ozet.bugun, ozet.bugun),
     [girdi, ozet.bugun],
   )
 
-  const renkler = new Map(
-    kartlar.map((o, i) => [o.kart.hedefId, HEDEF_RENKLERI[i % HEDEF_RENKLERI.length]!]),
+  const gorunenKartlar = useMemo(
+    () => [...ozet.gunlukKartlar, ...ozet.haftalikKartlar].filter((k) => k.arkaplandaGoster),
+    [ozet],
   )
-  const halkalar = kartlar
-    .filter((o) => o.kart.periyot === 'gunluk')
-    .map((o) => ({
-      hedefId: o.kart.hedefId,
-      renk: renkler.get(o.kart.hedefId)!,
-      oran: halkaOrani(o.kart),
-    }))
-  const acik = kartlar.filter((o) => !kartTamamlandiMi(o.kart))
-  const biten = kartlar.filter((o) => kartTamamlandiMi(o.kart)).map((o) => o.kart)
 
-  const kartSec = (kart: Kart, konum: MenuKonumu) => {
+  const renkler = useMemo(
+    () =>
+      new Map(
+        gorunenKartlar.map((k, i) => [k.hedefId, HEDEF_RENKLERI[i % HEDEF_RENKLERI.length]!]),
+      ),
+    [gorunenKartlar],
+  )
+
+  const halkalar = useMemo(
+    () =>
+      gorunenKartlar
+        .filter((k) => k.periyot === 'gunluk')
+        .map((k) => ({
+          hedefId: k.hedefId,
+          renk: renkler.get(k.hedefId)!,
+          oran: halkaOrani(k),
+        })),
+    [gorunenKartlar, renkler],
+  )
+
+  const acik = useMemo(() => kartlar.filter((o) => !kartTamamlandiMi(o.kart)), [kartlar])
+  const biten = useMemo(() => gorunenKartlar.filter((k) => kartTamamlandiMi(k)), [gorunenKartlar])
+
+  const kartSec = useCallback((kart: Kart, konum: MenuKonumu) => {
     setAcikMenu((onceki) => (onceki?.kart.hedefId === kart.hedefId ? null : { kart, konum }))
-  }
+  }, [])
+
+  const menuKapat = useCallback(() => {
+    setAcikMenu(null)
+  }, [])
 
   const menuKart = acikMenu
-    ? kartlar.find((o) => o.kart.hedefId === acikMenu.kart.hedefId)?.kart
+    ? gorunenKartlar.find((k) => k.hedefId === acikMenu.kart.hedefId)
     : undefined
+  const acikBitenHedefId =
+    menuKart && biten.some((k) => k.hedefId === menuKart.hedefId) ? menuKart.hedefId : null
 
   return (
     <div className="sag-alan">
@@ -140,6 +266,8 @@ function Pano({
             renk={renkler.get(kart.hedefId)!}
             antrenman={kart.metrik === ANTRENMAN_METRIGI ? antrenman : null}
             kutlaniyor={kutlama.kartlar.has(kart.hedefId)}
+            bekliyor={bekleyenHedefler.has(kart.hedefId)}
+            menuAcik={menuKart?.hedefId === kart.hedefId}
             sira={i}
             onSec={kartSec}
           />
@@ -149,6 +277,8 @@ function Pano({
             kartlar={biten}
             renkler={renkler}
             kutlananlar={kutlama.kartlar}
+            bekleyenHedefler={bekleyenHedefler}
+            acikHedefId={acikBitenHedefId}
             onSec={kartSec}
           />
         )}
@@ -164,8 +294,9 @@ function Pano({
           bugun={ozet.bugun}
           renk={renkler.get(menuKart.hedefId) ?? '#a5b4fc'}
           konum={acikMenu.konum}
+          bekliyor={bekleyenHedefler.has(menuKart.hedefId)}
           isaretle={isaretle}
-          kapat={() => setAcikMenu(null)}
+          kapat={menuKapat}
         />
       )}
     </div>

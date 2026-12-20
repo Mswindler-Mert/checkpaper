@@ -1,15 +1,16 @@
 import type { Kart } from '@checkpaper/core'
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react'
 
 import { isaretSecenekleri, type IsaretSecenegi } from '../gorunum.ts'
 import type { IsaretGirdisi, IsaretSonucu } from '../veri/istemci.ts'
-
-const HATA_METINLERI: Record<Exclude<IsaretSonucu, 'tamam'>, string> = {
-  kapsam_yok:
-    'Bu anahtarın tik izni yok. Panelden yeni bir Lively anahtarı oluşturup Özelleştir menüsüne yapıştır.',
-  yetkisiz: 'Anahtar geçersiz ya da iptal edilmiş.',
-  hata: 'Gönderilemedi, sonra tekrar dene.',
-}
+import type { IsaretIstegi } from '../veri/useArkaplanVerisi.ts'
 
 export interface MenuKonumu {
   left: number
@@ -24,6 +25,7 @@ export function IsaretMenusu({
   bugun,
   renk,
   konum,
+  bekliyor,
   isaretle,
   kapat,
 }: {
@@ -31,17 +33,16 @@ export function IsaretMenusu({
   bugun: string
   renk: string
   konum: MenuKonumu
-  isaretle: (isaretler: IsaretGirdisi[]) => Promise<IsaretSonucu>
+  bekliyor: boolean
+  isaretle: (istek: IsaretIstegi) => Promise<IsaretSonucu>
   kapat: () => void
 }) {
   const menuRef = useRef<HTMLDivElement | null>(null)
   const [koordinat, setKoordinat] = useState<{ x: number; y: number } | null>(null)
-  const [gonderiliyor, setGonderiliyor] = useState(false)
-  const [hata, setHata] = useState<string | null>(null)
 
   const secenekler = isaretSecenekleri(kart)
 
-  useLayoutEffect(() => {
+  const konumuHesapla = useCallback(() => {
     const el = menuRef.current
     if (!el) return
     const olcu = el.getBoundingClientRect()
@@ -60,11 +61,70 @@ export function IsaretMenusu({
 
     const y = Math.max(kenarPayi, Math.min(konum.top, vh - olcu.height - kenarPayi))
     setKoordinat({ x, y })
-  }, [konum, kart.hedefId, hata, gonderiliyor])
+  }, [konum])
+
+  useLayoutEffect(() => {
+    konumuHesapla()
+  }, [konumuHesapla])
+
+  useEffect(() => {
+    window.addEventListener('resize', konumuHesapla)
+    return () => window.removeEventListener('resize', konumuHesapla)
+  }, [konumuHesapla])
+
+  const kartaOdaklan = useCallback(() => {
+    const hedefId = kart.hedefId
+    window.requestAnimationFrame(() => {
+      const kartlar = document.querySelectorAll<HTMLElement>('[data-hedef-kart]')
+      for (const oge of kartlar) {
+        if (oge.dataset['hedefKart'] === hedefId) {
+          oge.focus()
+          break
+        }
+      }
+    })
+  }, [kart.hedefId])
+
+  useEffect(() => {
+    const el = menuRef.current
+    if (!el) return
+    const ilkDugme = el.querySelector<HTMLButtonElement>('button:not(:disabled)')
+    if (ilkDugme) {
+      ilkDugme.focus()
+    } else {
+      el.focus()
+    }
+  }, [])
 
   useEffect(() => {
     const tusDinle = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') kapat()
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        kapat()
+        kartaOdaklan()
+        return
+      }
+      if (e.key === 'Tab' && menuRef.current) {
+        const dugmeler = Array.from(
+          menuRef.current.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'),
+        )
+        if (dugmeler.length === 0) {
+          e.preventDefault()
+          return
+        }
+        const ilk = dugmeler[0]!
+        const son = dugmeler[dugmeler.length - 1]!
+        const aktif = document.activeElement
+        if (e.shiftKey) {
+          if (aktif === ilk || !menuRef.current.contains(aktif)) {
+            e.preventDefault()
+            son.focus()
+          }
+        } else if (aktif === son || !menuRef.current.contains(aktif)) {
+          e.preventDefault()
+          ilk.focus()
+        }
+      }
     }
     const disTikDinle = (e: PointerEvent) => {
       const hedef = e.target as Element | null
@@ -78,24 +138,21 @@ export function IsaretMenusu({
       window.removeEventListener('keydown', tusDinle)
       document.removeEventListener('pointerdown', disTikDinle)
     }
-  }, [kapat])
+  }, [kapat, kartaOdaklan])
 
-  const secenekTikla = async (secenek: IsaretSecenegi) => {
-    if (gonderiliyor) return
-    setGonderiliyor(true)
-    setHata(null)
-
+  const secenekTikla = (secenek: IsaretSecenegi) => {
+    if (bekliyor) return
     const girdi: IsaretGirdisi = secenek.not
       ? { goal_id: kart.hedefId, tarih: bugun, deger: secenek.deger, not: secenek.not }
       : { goal_id: kart.hedefId, tarih: bugun, deger: secenek.deger }
 
-    const sonuc = await isaretle([girdi])
-    if (sonuc === 'tamam') {
-      kapat()
-      return
-    }
-    setGonderiliyor(false)
-    setHata(HATA_METINLERI[sonuc])
+    void isaretle({
+      hedefId: kart.hedefId,
+      hedefBaslik: kart.baslik,
+      isaretler: [girdi],
+    })
+    kapat()
+    kartaOdaklan()
   }
 
   const stil: CSSProperties = {
@@ -110,6 +167,7 @@ export function IsaretMenusu({
     <div
       ref={menuRef}
       role="dialog"
+      tabIndex={-1}
       aria-label={`${kart.baslik} işaretleme menüsü`}
       className="cam isaret-menu"
       style={stil}
@@ -124,22 +182,17 @@ export function IsaretMenusu({
           <button
             key={s.etiket}
             type="button"
-            disabled={gonderiliyor}
+            disabled={bekliyor}
             data-sil={s.deger === null ? 'true' : undefined}
             className="isaret-menu-dugme"
-            onClick={() => void secenekTikla(s)}
+            onClick={() => secenekTikla(s)}
           >
             {s.etiket}
           </button>
         ))}
       </div>
 
-      {gonderiliyor && <p className="isaret-menu-durum">Gönderiliyor…</p>}
-      {hata && (
-        <p className="isaret-menu-hata" role="alert">
-          {hata}
-        </p>
-      )}
+      {bekliyor && <p className="isaret-menu-durum">Kaydediliyor…</p>}
     </div>
   )
 }

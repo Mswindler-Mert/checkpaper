@@ -1,4 +1,5 @@
 import type { HaftalikOzetGunu, Halka } from '@checkpaper/core'
+import { memo } from 'react'
 
 const GUN_ADLARI = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pz']
 
@@ -13,7 +14,13 @@ const R = 13
 const CEVRE = 2 * Math.PI * R
 
 /** Bu haftanın günleri küçük halkalar olarak: tam, bronz, kalkan, boş; bugün sürüyorsa kesikli. */
-export function HaftaSeridi({ gunler, bugun }: { gunler: HaftalikOzetGunu[]; bugun: string }) {
+export const HaftaSeridi = memo(function HaftaSeridi({
+  gunler,
+  bugun,
+}: {
+  gunler: HaftalikOzetGunu[]
+  bugun: string
+}) {
   return (
     <ul className="hafta-seridi" aria-label="Bu hafta">
       {gunler.map((g, i) => {
@@ -27,7 +34,7 @@ export function HaftaSeridi({ gunler, bugun }: { gunler: HaftalikOzetGunu[]; bug
                 cy="17"
                 r={R}
                 fill="none"
-                stroke="rgb(255 255 255 / 0.09)"
+                stroke="rgb(255 255 255 / 0.18)"
                 strokeWidth="4"
               />
               {renk && (
@@ -48,7 +55,7 @@ export function HaftaSeridi({ gunler, bugun }: { gunler: HaftalikOzetGunu[]; bug
                   cy="17"
                   r={R}
                   fill="none"
-                  stroke="rgb(255 255 255 / 0.7)"
+                  stroke="rgb(255 255 255 / 0.85)"
                   strokeWidth="2"
                   strokeDasharray={`${CEVRE / 16} ${CEVRE / 16}`}
                 />
@@ -60,4 +67,4 @@ export function HaftaSeridi({ gunler, bugun }: { gunler: HaftalikOzetGunu[]; bug
       })}
     </ul>
   )
-}
+})

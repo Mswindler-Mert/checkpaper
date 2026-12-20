@@ -1,8 +1,10 @@
+import { memo } from 'react'
+
 /**
  * Temanın dekor katmanı: yıldızlar ve iki sıra dağ silüeti. Renkler `index.css`teki tema
  * değişkenlerinden gelir; tamamen statiktir (animasyon, filtre yok).
  */
-export function SahneArkaplani() {
+export const SahneArkaplani = memo(function SahneArkaplani() {
   return (
     <div aria-hidden className="sahne-dekor">
       <div className="yildizlar" />
@@ -25,4 +27,4 @@ export function SahneArkaplani() {
       </svg>
     </div>
   )
-}
+})
