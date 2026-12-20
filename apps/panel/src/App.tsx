@@ -4,6 +4,7 @@ import { useBugun } from './kancalar/useBugun.ts'
 import { useDurumOzeti } from './kancalar/useDurumOzeti.ts'
 import { useGirdi } from './kancalar/useGirdi.ts'
 import { OturumSaglayici } from './oturum/OturumSaglayici.tsx'
+import { AnalizSayfasi } from './sayfalar/AnalizSayfasi.tsx'
 import { AyarlarSayfasi } from './sayfalar/AyarlarSayfasi.tsx'
 import { BugunSayfasi } from './sayfalar/BugunSayfasi.tsx'
 import { CihazlarSayfasi } from './sayfalar/CihazlarSayfasi.tsx'
@@ -65,6 +66,7 @@ function PanelIcerigi() {
             <BugunSayfasi ozet={ozet} ayarlar={girdi.ayarlar} simdi={simdi} />
           )}
           {aktifYol === 'gecmis' && <GecmisSayfasi girdi={girdi} ozet={ozet} bugun={bugun} />}
+          {aktifYol === 'analiz' && <AnalizSayfasi girdi={girdi} bugun={bugun} />}
           {aktifYol === 'ozet' && <OzetSayfasi girdi={girdi} bugun={bugun} />}
           {aktifYol === 'cihazlar' && <CihazlarSayfasi />}
         </>

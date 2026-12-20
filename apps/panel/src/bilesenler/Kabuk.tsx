@@ -8,6 +8,7 @@ const SEKMELER: readonly { yol: SayfaYolu; etiket: string }[] = [
   { yol: 'bugun', etiket: 'Bugün' },
   { yol: 'hedefler', etiket: 'Hedefler' },
   { yol: 'gecmis', etiket: 'Geçmiş' },
+  { yol: 'analiz', etiket: 'Analiz' },
   { yol: 'ozet', etiket: 'Haftalık özet' },
   { yol: 'cihazlar', etiket: 'Cihazlar' },
   { yol: 'ayarlar', etiket: 'Ayarlar' },
