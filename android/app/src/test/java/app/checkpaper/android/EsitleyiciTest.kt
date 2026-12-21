@@ -179,4 +179,51 @@ class EsitleyiciTest {
         assertEquals(EsitlemeSonucu.Basarili(0, 1), sonuc)
         assertEquals(1, istemci.govdeler.size)
     }
+
+    private class SahteKuyruk : IsaretKuyrukDeposu {
+        override var bekleyenIsaretlerJson: String? = null
+    }
+
+    private fun kuyruklu(kaynak: SahteKaynak, istemci: SahteIstemci, depo: SahteDepo, kuyruk: SahteKuyruk, izin: Boolean = true) =
+        Esitleyici(kaynak, istemci, depo, kuyruk, { "2026-12-20" }, { izin })
+
+    private fun kuyrugaYaz(kuyruk: SahteKuyruk) {
+        IsaretKuyrugu.ekle(kuyruk, BekleyenIsaret("g1", "2026-12-20", 1.0, ""), "2026-12-20")
+    }
+
+    @Test
+    fun esitlemeBekleyenIsaretleriDeBosaltir() {
+        val kuyruk = SahteKuyruk().also { kuyrugaYaz(it) }
+        val istemci = SahteIstemci { tamam() }
+        val sonuc = kuyruklu(SahteKaynak(acilisOlaylari(1)), istemci, SahteDepo(), kuyruk).esitle(adres, anahtar, simdi)
+        assertEquals(EsitlemeSonucu.Basarili(1, 0), sonuc)
+        assertNull(kuyruk.bekleyenIsaretlerJson)
+        assertTrue(istemci.govdeler.any { JSONObject(it).has("isaretler") })
+    }
+
+    @Test
+    fun kullanimIzniYokkenBileKuyrukBosalir() {
+        val kuyruk = SahteKuyruk().also { kuyrugaYaz(it) }
+        val depo = SahteDepo()
+        val sonuc = kuyruklu(SahteKaynak(emptyList()), SahteIstemci { tamam() }, depo, kuyruk, izin = false)
+            .esitle(adres, anahtar, simdi)
+        assertTrue(sonuc is EsitlemeSonucu.Basarisiz)
+        assertNull(kuyruk.bekleyenIsaretlerJson)
+    }
+
+    @Test
+    fun oturumGonderimiBasarisizkenKuyrukYineDenenirVeKorunur() {
+        val kuyruk = SahteKuyruk().also { kuyrugaYaz(it) }
+        val istemci = SahteIstemci { SunucuYaniti(503, "{}") }
+        val sonuc = kuyruklu(SahteKaynak(acilisOlaylari(1)), istemci, SahteDepo(), kuyruk).esitle(adres, anahtar, simdi)
+        assertTrue(sonuc is EsitlemeSonucu.Basarisiz)
+        assertEquals(1, IsaretKuyrugu.oku(kuyruk.bekleyenIsaretlerJson).size)
+    }
+
+    @Test
+    fun kuyruksuzEsitleyiciKuyrukDeposunaDokunmaz() {
+        val istemci = SahteIstemci { tamam() }
+        esitleyici(SahteKaynak(acilisOlaylari(1)), istemci, SahteDepo()).esitle(adres, anahtar, simdi)
+        assertTrue(istemci.govdeler.none { JSONObject(it).has("isaretler") })
+    }
 }

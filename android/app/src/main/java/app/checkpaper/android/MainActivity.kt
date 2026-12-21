@@ -155,9 +155,10 @@ class MainActivity : Activity() {
             ),
         )
 
+        val plan = yerlesimPlani()
         val sutun = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(12), dp(16), dp(28))
+            setPadding(dp(plan.yatayBoslukDp), dp(12), dp(plan.yatayBoslukDp), dp(28))
         }
 
         // Üst satır: selam + sağ üstte yenile (⟳) ve ayarlar (⚙) düğmeleri
@@ -237,7 +238,19 @@ class MainActivity : Activity() {
                 }
                 insets
             }
-            addView(sutun)
+            if (plan.ikiSutunluMu) {
+                val hedefGenislik = minOf(resources.displayMetrics.widthPixels, dp(plan.maxGenislikDp))
+                addView(
+                    sutun,
+                    FrameLayout.LayoutParams(
+                        hedefGenislik,
+                        FrameLayout.LayoutParams.WRAP_CONTENT,
+                        Gravity.CENTER_HORIZONTAL,
+                    ),
+                )
+            } else {
+                addView(sutun)
+            }
         }
         kok.addView(
             kaydirici,
@@ -330,59 +343,169 @@ class MainActivity : Activity() {
             return
         }
 
-        val ozet = WidgetOzeti.jsondan(depo.widgetOzeti)
-        if (ozet == null) {
+        val hamOzet = WidgetOzeti.jsondan(depo.widgetOzeti)
+        if (hamOzet == null) {
             icerikKabi.addView(beklemeKarti())
             return
         }
+        val bekleyenler = IsaretKuyrugu.temizleBayatlar(
+            IsaretKuyrugu.oku(depo.bekleyenIsaretlerJson),
+            hamOzet.bugun,
+        )
+        val ozet = IsaretKuyrugu.ozeteUygula(hamOzet, bekleyenler)
         sonOzet = ozet
 
         val simdiMs = System.currentTimeMillis()
         val tema = depo.tema
         val gecen = Tempo.gunIlerlemesi(ozet, simdiMs)
+        val plan = yerlesimPlani()
 
-        // 1) "ŞİMDİ" odak kartı
         val odak = Tempo.odak(ozet, simdiMs)
-        if (odak != null) {
-            icerikKabi.addView(odakKarti(odak), kartYerlesim(ustBoslukDp = 0))
-        }
-
-        // 2) Zincir kutusu (iç içe halkalar + merkez sayı + unvan + kalkan)
-        icerikKabi.addView(zincirKutusu(ozet, tema), kartYerlesim(ustBoslukDp = if (odak != null) 12 else 0))
-
-        // 3) Hedef kartları (açık olanlar; her hedef kendi sıra rengini korur)
         val renkliKartlar = ozet.kartlar.mapIndexed { i, kart -> kart to Tema.hedefRengi(i) }
         val aciklar = renkliKartlar.filter { !Tempo.tamamMi(it.first) }
         val bitenler = renkliKartlar.filter { Tempo.tamamMi(it.first) }
+        val kartIdleri = ozet.kartlar.map { it.hedefId }.toSet()
+        val digerleri = ozet.isaretHedefleri.filter { it.hedefId !in kartIdleri }
+
+        if (plan.ikiSutunluMu) {
+            val ikiSutun = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                isBaselineAligned = false
+            }
+
+            // Sol sütun: Odak + Zincir halkaları + Hedefleri yönet
+            val solSutun = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            if (odak != null) {
+                solSutun.addView(odakKarti(odak), kartYerlesim(ustBoslukDp = 0))
+            }
+            solSutun.addView(
+                zincirKutusu(ozet, tema),
+                kartYerlesim(ustBoslukDp = if (odak != null) 12 else 0),
+            )
+            solSutun.addView(hedefleriYonetKarti(tema), kartYerlesim(ustBoslukDp = 12))
+
+            // Sağ sütun: Hedef kartları + Tamamlananlar + Manuel işaret hapları
+            val sagSutun = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            if (ozet.kartlar.isEmpty()) {
+                sagSutun.addView(bosHedefKarti(), kartYerlesim(ustBoslukDp = 0))
+            } else {
+                hedefKartlariniEkle(
+                    kap = sagSutun,
+                    aciklar = aciklar,
+                    gecen = gecen,
+                    ciftli = plan.hedefKartlariCiftliMi,
+                    ilkUstBoslukDp = 0,
+                )
+            }
+            if (bitenler.isNotEmpty()) {
+                sagSutun.addView(
+                    tamamlananlarKutusu(bitenler),
+                    kartYerlesim(ustBoslukDp = if (sagSutun.childCount > 0) 10 else 0),
+                )
+            }
+            if (digerleri.isNotEmpty()) {
+                sagSutun.addView(
+                    isaretKutusu(digerleri),
+                    kartYerlesim(ustBoslukDp = if (sagSutun.childCount > 0) 10 else 0),
+                )
+            }
+
+            ikiSutun.addView(
+                solSutun,
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, plan.solAgirlik),
+            )
+            ikiSutun.addView(
+                sagSutun,
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, plan.sagAgirlik).apply {
+                    marginStart = dp(plan.sutunArasiBoslukDp)
+                },
+            )
+            icerikKabi.addView(ikiSutun, kartYerlesim(ustBoslukDp = 0))
+            icerikKabi.addView(altBilgiSatiri(ozet, simdiMs, bekleyenler.size))
+            return
+        }
+
+        // Telefon (tek sütun): mevcut dikey düzen birebir korunur.
+        if (odak != null) {
+            icerikKabi.addView(odakKarti(odak), kartYerlesim(ustBoslukDp = 0))
+        }
+        icerikKabi.addView(zincirKutusu(ozet, tema), kartYerlesim(ustBoslukDp = if (odak != null) 12 else 0))
 
         if (ozet.kartlar.isEmpty()) {
             icerikKabi.addView(bosHedefKarti(), kartYerlesim(ustBoslukDp = 12))
         } else {
-            for ((kart, renk) in aciklar) {
-                val tempo = Tempo.hesapla(kart, gecen)
-                val gorunum = hedefKarti(kart, tempo, renk)
-                isaretTiklamasi(gorunum, kart.hedefId)
-                icerikKabi.addView(gorunum, kartYerlesim(ustBoslukDp = 10))
-            }
+            hedefKartlariniEkle(
+                kap = icerikKabi,
+                aciklar = aciklar,
+                gecen = gecen,
+                ciftli = false,
+                ilkUstBoslukDp = 10,
+            )
         }
 
-        // 4) Tamamlananlar (küçük üstü çizili haplar)
         if (bitenler.isNotEmpty()) {
             icerikKabi.addView(tamamlananlarKutusu(bitenler), kartYerlesim(ustBoslukDp = 10))
         }
-
-        // 4b) Kartı olmayan işaretlenebilir hedefler (ör. haftalık antrenman: Push/Pull/Bacak)
-        val kartIdleri = ozet.kartlar.map { it.hedefId }.toSet()
-        val digerleri = ozet.isaretHedefleri.filter { it.hedefId !in kartIdleri }
         if (digerleri.isNotEmpty()) {
             icerikKabi.addView(isaretKutusu(digerleri), kartYerlesim(ustBoslukDp = 10))
         }
-
-        // 4c) Web panelinde hedef yönetimi
         icerikKabi.addView(hedefleriYonetKarti(tema), kartYerlesim(ustBoslukDp = 12))
+        icerikKabi.addView(altBilgiSatiri(ozet, simdiMs, bekleyenler.size))
+    }
 
-        // 5) Alt güncelleme bilgisi + varsa durum notu
-        icerikKabi.addView(altBilgiSatiri(ozet, simdiMs))
+    private fun hedefKartlariniEkle(
+        kap: LinearLayout,
+        aciklar: List<Pair<WidgetKarti, Int>>,
+        gecen: Double,
+        ciftli: Boolean,
+        ilkUstBoslukDp: Int,
+    ) {
+        if (!ciftli || aciklar.size < 2) {
+            for ((indeks, oge) in aciklar.withIndex()) {
+                val (kart, renk) = oge
+                val gorunum = hedefKarti(kart, Tempo.hesapla(kart, gecen), renk)
+                isaretTiklamasi(gorunum, kart.hedefId)
+                kap.addView(gorunum, kartYerlesim(ustBoslukDp = if (indeks == 0) ilkUstBoslukDp else 10))
+            }
+            return
+        }
+
+        val satirlar = PanoYerlesimi.ciftliSatirlar(aciklar)
+        for ((satirIndeks, cift) in satirlar.withIndex()) {
+            val satir = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                isBaselineAligned = false
+            }
+            val (ilkKart, ilkRenk) = cift.first
+            val ilkGorunum = hedefKarti(ilkKart, Tempo.hesapla(ilkKart, gecen), ilkRenk)
+            isaretTiklamasi(ilkGorunum, ilkKart.hedefId)
+            satir.addView(
+                ilkGorunum,
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+            )
+
+            val ikinci = cift.second
+            val ikinciGorunum: View = if (ikinci != null) {
+                val (ikinciKart, ikinciRenk) = ikinci
+                hedefKarti(ikinciKart, Tempo.hesapla(ikinciKart, gecen), ikinciRenk).also {
+                    isaretTiklamasi(it, ikinciKart.hedefId)
+                }
+            } else {
+                View(this)
+            }
+            satir.addView(
+                ikinciGorunum,
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = dp(10)
+                },
+            )
+            kap.addView(satir, kartYerlesim(ustBoslukDp = if (satirIndeks == 0) ilkUstBoslukDp else 10))
+        }
+    }
+
+    private fun yerlesimPlani(): PanoYerlesimPlani {
+        val config = resources.configuration
+        return PanoYerlesimi.hesapla(config.screenWidthDp, config.smallestScreenWidthDp)
     }
 
     private fun karsilamaKarti(): View {
@@ -859,7 +982,7 @@ class MainActivity : Activity() {
         return satir
     }
 
-    private fun altBilgiSatiri(ozet: WidgetOzeti, simdiMs: Long): View {
+    private fun altBilgiSatiri(ozet: WidgetOzeti, simdiMs: Long, bekleyenSayisi: Int): View {
         val kap = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(4), dp(14), dp(4), dp(4))
@@ -872,6 +995,17 @@ class MainActivity : Activity() {
                 setTextColor(Tema.SOLUK)
             },
         )
+        val kuyrukNotu = IsaretKuyrugu.durumMetni(bekleyenSayisi)
+        if (kuyrukNotu != null) {
+            kap.addView(
+                TextView(this).apply {
+                    text = kuyrukNotu
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTextColor(Tema.KALKAN)
+                    setPadding(0, dp(3), 0, 0)
+                },
+            )
+        }
         val durumNotu = depo.widgetDurumu
         if (!durumNotu.isNullOrEmpty()) {
             kap.addView(

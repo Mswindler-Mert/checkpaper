@@ -39,6 +39,13 @@ data class IsaretHedefi(
     }
 }
 
+/** Manuel işaret gönderiminin sonucu: geçici hata çevrimdışı kuyruğa alınır, kalıcı hata alınmaz. */
+sealed interface IsaretGonderimSonucu {
+    data object Basarili : IsaretGonderimSonucu
+    data class GeciciHata(val mesaj: String) : IsaretGonderimSonucu
+    data class KaliciHata(val kod: Int, val mesaj: String) : IsaretGonderimSonucu
+}
+
 /** Manuel işaretin seçimi, gövdesi ve gönderimi (`cihaz` ucu, `isaretler` alanı). */
 object Isaretler {
     /** Sunucu kuralıyla aynı: en çok 200 karakter not. */
@@ -99,6 +106,35 @@ object Isaretler {
         return JSONObject().put("surum", Payload.SURUM).put("isaretler", JSONArray().put(satir)).toString()
     }
 
+    /**
+     * Tek bir işareti gönderir ve hatayı sınıflandırır:
+     * - `IOException`, HTTP `5xx` ve `429` geçici hatadır (kuyruğa alınabilir).
+     * - HTTP `401`, `403` ve diğer `4xx` kalıcı hatadır (kuyruğa alınmaz).
+     */
+    fun gonderSonuc(
+        istemci: EsitlemeIstemcisi,
+        adres: String,
+        anahtar: String,
+        hedefId: String,
+        tarih: String,
+        deger: Double?,
+        not: String,
+    ): IsaretGonderimSonucu {
+        val yanit = try {
+            istemci.gonder(adres, anahtar, govde(hedefId, tarih, deger, not))
+        } catch (e: IOException) {
+            return IsaretGonderimSonucu.GeciciHata("Gönderilemedi: ağ hatası")
+        }
+        return when {
+            yanit.kod in 200..299 -> IsaretGonderimSonucu.Basarili
+            yanit.kod == 403 -> IsaretGonderimSonucu.KaliciHata(403, "Bu cihaz anahtarının yazma izni yok")
+            yanit.kod == 429 || yanit.kod in 500..599 ->
+                IsaretGonderimSonucu.GeciciHata("Gönderilemedi: " + Payload.hataOzeti(yanit.kod, yanit.govde))
+            else ->
+                IsaretGonderimSonucu.KaliciHata(yanit.kod, "Gönderilemedi: " + Payload.hataOzeti(yanit.kod, yanit.govde))
+        }
+    }
+
     /** Tek bir işareti gönderir. Başarıda `null`, aksi halde kısa hata metni. Ağ çağrısı yapar. */
     fun gonder(
         istemci: EsitlemeIstemcisi,
@@ -108,16 +144,9 @@ object Isaretler {
         tarih: String,
         deger: Double?,
         not: String,
-    ): String? {
-        val yanit = try {
-            istemci.gonder(adres, anahtar, govde(hedefId, tarih, deger, not))
-        } catch (e: IOException) {
-            return "Gönderilemedi: ağ hatası"
-        }
-        return when (yanit.kod) {
-            in 200..299 -> null
-            403 -> "Bu cihaz anahtarının yazma izni yok"
-            else -> "Gönderilemedi: " + Payload.hataOzeti(yanit.kod, yanit.govde)
-        }
+    ): String? = when (val sonuc = gonderSonuc(istemci, adres, anahtar, hedefId, tarih, deger, not)) {
+        IsaretGonderimSonucu.Basarili -> null
+        is IsaretGonderimSonucu.GeciciHata -> sonuc.mesaj
+        is IsaretGonderimSonucu.KaliciHata -> sonuc.mesaj
     }
 }

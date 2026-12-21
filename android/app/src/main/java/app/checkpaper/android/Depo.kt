@@ -3,7 +3,7 @@ package app.checkpaper.android
 import android.content.Context
 
 /** Eşleştirme bilgisi ve eşitleme durumu. Anahtar şifreli, geri kalanı açık saklanır (sır değildir). */
-class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu, UyariGecmisi, WidgetDeposu {
+class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu, UyariGecmisi, WidgetDeposu, IsaretKuyrukDeposu {
     private val tercihler =
         context.applicationContext.getSharedPreferences(DOSYA, Context.MODE_PRIVATE)
     private val sifreleyici = AnahtarSifreleyici()
@@ -76,6 +76,13 @@ class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu,
         get() = tercihler.getString(WIDGET_DURUMU, null)
         set(deger) = tercihler.edit().putString(WIDGET_DURUMU, deger).apply()
 
+    // ---- M7: çevrimdışı manuel işaret kuyruğu (eşleştirme değişince / kalkınca silinir)
+
+    /** Ağ yokken ya da geçici hatada bekletilen manuel işaretlerin JSON dizisi. */
+    override var bekleyenIsaretlerJson: String?
+        get() = tercihler.getString(BEKLEYEN_ISARETLER, null)
+        set(deger) = tercihler.edit().putString(BEKLEYEN_ISARETLER, deger).apply()
+
     // ---- Görünüm ve akıllı bildirimler (cihaza özel tercihler; eşleştirme değişince korunur)
 
     /** Ana ekran ve widget teması (`Tema.kimlik`). */
@@ -131,6 +138,7 @@ class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu,
             .remove(UYARI_GONDERILEN)
             .remove(WIDGET_OZETI)
             .remove(WIDGET_DURUMU)
+            .remove(BEKLEYEN_ISARETLER)
             .putLong(SON_HEDEF_CEKME, 0L)
             .apply()
     }
@@ -164,6 +172,7 @@ class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu,
         const val UYARI_GONDERILEN = "uyari_gonderilen"
         const val WIDGET_OZETI = "widget_ozeti"
         const val WIDGET_DURUMU = "widget_durumu"
+        const val BEKLEYEN_ISARETLER = "bekleyen_isaretler"
         const val TEMA = "tema"
         const val AKILLI_BILDIRIM = "akilli_bildirim"
         const val AKILLI_SON = "akilli_son_"

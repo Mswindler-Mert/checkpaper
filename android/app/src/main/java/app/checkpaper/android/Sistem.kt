@@ -12,7 +12,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequest
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkManager
 import androidx.work.Worker
@@ -121,6 +123,7 @@ class HttpHedefKaynagi : HedefKaynagi {
 /** WorkManager zamanlaması ve ortak "şimdi eşitle" girişi. */
 object EsitlemeYonetici {
     private const val IS_ADI = "checkpaper_periyodik_esitleme"
+    private const val KUYRUK_IS_ADI = "checkpaper_isaret_kuyrugu_esitleme"
 
     /** 15 dakikada bir (WorkManager'ın alt sınırı), ağ varken. Zaten planlıysa dokunmaz (KEEP). */
     fun planla(context: Context) {
@@ -132,8 +135,20 @@ object EsitlemeYonetici {
             .enqueueUniquePeriodicWork(IS_ADI, ExistingPeriodicWorkPolicy.KEEP, istek)
     }
 
+    /** Çevrimdışı işaret kuyruğu için ağ bağlantısı geldiğinde çalışacak tek seferlik iş planlar. */
+    fun kuyrukIcinPlanla(context: Context) {
+        val kisit = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+        val istek = OneTimeWorkRequest.Builder(EsitlemeIsi::class.java)
+            .setConstraints(kisit)
+            .build()
+        WorkManager.getInstance(context.applicationContext)
+            .enqueueUniqueWork(KUYRUK_IS_ADI, ExistingWorkPolicy.REPLACE, istek)
+    }
+
     fun planiKaldir(context: Context) {
-        WorkManager.getInstance(context.applicationContext).cancelUniqueWork(IS_ADI)
+        val yonetici = WorkManager.getInstance(context.applicationContext)
+        yonetici.cancelUniqueWork(IS_ADI)
+        yonetici.cancelUniqueWork(KUYRUK_IS_ADI)
     }
 
     /**
@@ -152,6 +167,7 @@ object EsitlemeYonetici {
             kaynak = UsageOlayKaynagi(context),
             istemci = istemci,
             depo = depo,
+            isaretKuyrugu = depo,
             izinVarMi = { KullanimIzni.verilmisMi(context) },
         )
         val simdi = System.currentTimeMillis()

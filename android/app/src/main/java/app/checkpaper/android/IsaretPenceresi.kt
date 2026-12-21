@@ -88,18 +88,45 @@ object IsaretPenceresi {
         }
         val uygulama = etkinlik.applicationContext
         yurutucu.execute {
-            val hata = Isaretler.gonder(HttpEsitlemeIstemcisi(), adres, anahtar, hedef.hedefId, tarih, deger, not)
-            if (hata == null) {
-                // Özeti yeniden çek: pano, widget ve bildirimler yeni değeri görsün.
-                try {
-                    WidgetYenileyici.yenile(uygulama)
-                } catch (e: Exception) {
-                    // Önbellek bir sonraki eşitlemede yenilenir.
+            val sonuc = Isaretler.gonderSonuc(
+                HttpEsitlemeIstemcisi(),
+                adres,
+                anahtar,
+                hedef.hedefId,
+                tarih,
+                deger,
+                not,
+            )
+            val metin = when (sonuc) {
+                IsaretGonderimSonucu.Basarili -> {
+                    IsaretKuyrugu.kaldir(depo, hedef.hedefId, tarih)
+                    // Özeti yeniden çek: pano, widget ve bildirimler yeni değeri görsün.
+                    try {
+                        WidgetYenileyici.yenile(uygulama)
+                    } catch (e: Exception) {
+                        // Önbellek bir sonraki eşitlemede yenilenir.
+                    }
+                    if (deger == null) "İşaret kaldırıldı" else "${hedef.baslik} işaretlendi"
                 }
+                is IsaretGonderimSonucu.GeciciHata -> {
+                    IsaretKuyrugu.ekle(
+                        depo,
+                        BekleyenIsaret(hedef.hedefId, tarih, deger, not),
+                        bugun = tarih,
+                    )
+                    EsitlemeYonetici.kuyrukIcinPlanla(uygulama)
+                    // Widget bekleyen işareti hemen göstersin (ağa çıkmadan yeniden çizer).
+                    try {
+                        WidgetGoruntusu.hepsiniCiz(uygulama)
+                    } catch (e: Exception) {
+                        // Çizim bir sonraki yenilemede tamamlanır.
+                    }
+                    "Çevrimdışı kaydedildi, ağ gelince gönderilecek"
+                }
+                is IsaretGonderimSonucu.KaliciHata -> sonuc.mesaj
             }
             etkinlik.runOnUiThread {
                 if (etkinlik.isFinishing || etkinlik.isDestroyed) return@runOnUiThread
-                val metin = hata ?: if (deger == null) "İşaret kaldırıldı" else "${hedef.baslik} işaretlendi"
                 Toast.makeText(etkinlik, metin, Toast.LENGTH_SHORT).show()
                 bitti()
             }

@@ -325,7 +325,7 @@ object WidgetGoruntusu {
             mesaj(v, "Önce uygulamada cihaz anahtarıyla eşleştir.")
             return v
         }
-        val ozet = WidgetOzeti.jsondan(depo.widgetOzeti)
+        val ozet = IsaretKuyrugu.optimistikOzet(depo.widgetOzeti, depo.bekleyenIsaretlerJson)
         if (ozet == null) {
             v.setViewVisibility(R.id.w_icerik, View.GONE)
             mesaj(v, depo.widgetDurumu ?: "Güncelleniyor…")
@@ -366,7 +366,7 @@ object WidgetGoruntusu {
             mesaj(v, "Önce uygulamada cihaz anahtarıyla eşleştir.")
             return v
         }
-        val ozet = WidgetOzeti.jsondan(depo.widgetOzeti)
+        val ozet = IsaretKuyrugu.optimistikOzet(depo.widgetOzeti, depo.bekleyenIsaretlerJson)
         if (ozet == null) {
             v.setTextViewText(R.id.w_baslik_sol, "Checkpaper")
             v.setViewVisibility(R.id.w_govde, View.GONE)
