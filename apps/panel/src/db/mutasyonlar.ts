@@ -23,17 +23,23 @@ export async function ayarlariKaydet(ayarlar: Ayarlar): Promise<void> {
   if (dogrulamaHatasi) throw new Error(dogrulamaHatasi)
 
   const userId = await oturumKullaniciIdAl()
-  const { error } = await istemciAl().from('ayarlar').upsert(
-    {
-      user_id: userId,
-      gun_baslangici: ayarlar.gunBaslangici,
-      uyanik_baslangic: ayarlar.uyanikBaslangic,
-      uyanik_bitis: ayarlar.uyanikBitis,
-      gece_baslangici: ayarlar.geceBaslangici,
-      saat_dilimi: ayarlar.saatDilimi,
-    },
-    { onConflict: 'user_id' },
-  )
+  const { error } = await istemciAl()
+    .from('ayarlar')
+    .upsert(
+      {
+        user_id: userId,
+        gun_baslangici: ayarlar.gunBaslangici,
+        uyanik_baslangic: ayarlar.uyanikBaslangic,
+        uyanik_bitis: ayarlar.uyanikBitis,
+        gece_baslangici: ayarlar.geceBaslangici,
+        saat_dilimi: ayarlar.saatDilimi,
+        // Sütun canlıda yoksa (bkz. `ayarlarSatiriniDonustur`) alan hiç gönderilmez; kayıt bozulmaz.
+        ...(ayarlar.geceTasmasiBaslangic === undefined
+          ? {}
+          : { gece_tasmasi_baslangic: ayarlar.geceTasmasiBaslangic }),
+      },
+      { onConflict: 'user_id' },
+    )
   if (error) throw error
 }
 

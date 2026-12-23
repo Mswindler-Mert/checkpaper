@@ -2,10 +2,12 @@ import {
   gecePenceresiMs,
   gunAnahtari,
   gunAraligi,
+  gunEkle,
   gunPenceresiMs,
   type GunAnahtari,
 } from './gun.ts'
 import type { OturumMetrikKurali } from './metrikler.ts'
+import { calismaSinirlari, tasmayaUyanKategori } from './tasma.ts'
 import type { Ayarlar, Oturum, OturumKategorisi } from './tipler.ts'
 import { kanonikUygulama } from './uygulamalar.ts'
 
@@ -91,10 +93,13 @@ export function birlesikSureMs(araliklar: readonly ZamanAraligi[]): number {
 /**
  * Tüm oturumları mantıksal gün sınırlarında (`ayarlar.gunBaslangici`) bölerek günlere göre dizinler.
  * Yalnızca en az bir pozitif süreli oturum dilimi içeren günler haritada yer alır (K1: oturum telemetrisi varlığı).
+ *
+ * Gece taşması açıksa `ders` ve `satranc`, saat sınırı yerine o gecenin çalışma sınırında bölünür
+ * (bkz. `tasma.ts`); diğer kategoriler her zaman `gunBaslangici`nde bölünür.
  */
 export function oturumlariGunlereDilimle(
   oturumlar: readonly Oturum[],
-  ayarlar: Pick<Ayarlar, 'gunBaslangici' | 'saatDilimi'>,
+  ayarlar: Pick<Ayarlar, 'gunBaslangici' | 'saatDilimi' | 'geceTasmasiBaslangic'>,
 ): ReadonlyMap<GunAnahtari, readonly GunlukOturumDilimi[]> {
   const harita = new Map<GunAnahtari, GunlukOturumDilimi[]>()
   if (oturumlar.length === 0) return harita
@@ -109,6 +114,8 @@ export function oturumlariGunlereDilimle(
     return p
   }
 
+  const sinirlar = ayarlar.geceTasmasiBaslangic ? calismaSinirlari(oturumlar, ayarlar) : null
+
   for (const oturum of oturumlar) {
     if (!Number.isFinite(oturum.baslangicMs) || !Number.isFinite(oturum.bitisMs)) continue
     const baslangicMs = Math.round(oturum.baslangicMs)
@@ -119,8 +126,18 @@ export function oturumlariGunlereDilimle(
     const sonGun = gunAnahtari(new Date(bitisMs - 1), ayarlar.gunBaslangici, ayarlar.saatDilimi)
     const kanonik = kanonikUygulama(oturum.uygulama)
 
-    for (const gun of gunAraligi(ilkGun, sonGun)) {
-      const kesik = aralikKesisimi({ baslangicMs, bitisMs }, pencereAl(gun))
+    const calismaSiniri = tasmayaUyanKategori(oturum.kategori) ? sinirlar : null
+    // Sınır yalnızca ileri kayar: 04:00'ten sonra başlayan ders de bir önceki güne düşebilir.
+    const ilkAday = calismaSiniri ? gunEkle(ilkGun, -1) : ilkGun
+
+    for (const gun of gunAraligi(ilkAday, sonGun)) {
+      const pencere = calismaSiniri
+        ? {
+            baslangicMs: calismaSiniri.sinirMs(gun),
+            bitisMs: calismaSiniri.sinirMs(gunEkle(gun, 1)),
+          }
+        : pencereAl(gun)
+      const kesik = aralikKesisimi({ baslangicMs, bitisMs }, pencere)
       if (!kesik) continue
 
       const dilim: GunlukOturumDilimi = {

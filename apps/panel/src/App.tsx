@@ -37,7 +37,7 @@ export function App() {
 function PanelIcerigi() {
   const [aktifYol, yolaGit] = useSayfaYolu()
   const { girdi, ayarlarSatiriVarMi, yukleniyor, hata, yenile } = useGirdi()
-  const { bugun, simdi } = useBugun(girdi.ayarlar)
+  const { bugun, simdi } = useBugun(girdi.ayarlar, girdi.oturumlar)
   const ozet = useDurumOzeti(girdi, simdi)
 
   return (
@@ -54,7 +54,7 @@ function PanelIcerigi() {
         <>
           {aktifYol === 'ayarlar' && (
             <AyarlarSayfasi
-              key={`${girdi.ayarlar.gunBaslangici}-${girdi.ayarlar.uyanikBaslangic}-${girdi.ayarlar.uyanikBitis}-${girdi.ayarlar.geceBaslangici}`}
+              key={`${girdi.ayarlar.gunBaslangici}-${girdi.ayarlar.uyanikBaslangic}-${girdi.ayarlar.uyanikBitis}-${girdi.ayarlar.geceBaslangici}-${girdi.ayarlar.geceTasmasiBaslangic ?? ''}`}
               mevcutAyarlar={girdi.ayarlar}
               satirVarMi={ayarlarSatiriVarMi}
             />

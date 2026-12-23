@@ -73,6 +73,8 @@ object UyariHesabi {
         val zone: ZoneId,
         val gunBaslangici: LocalTime,
         val geceBaslangici: LocalTime,
+        /** Gece taşması kuralının ilk günü (bkz. [GeceTasmasi]); `null` = kapalı. */
+        val tasmaBaslangic: LocalDate? = null,
     )
 
     /** `core` `gunAnahtari`: gün sınırından önceki anlar bir önceki mantıksal güne yazılır. */
@@ -135,6 +137,8 @@ object UyariHesabi {
             zone = ZoneId.of(metin("saat_dilimi", "Europe/Istanbul")),
             gunBaslangici = LocalTime.parse(metin("gun_baslangici", "04:00")),
             geceBaslangici = LocalTime.parse(metin("gece_baslangici", "23:00")),
+            tasmaBaslangic = ayarlar?.takeUnless { it.isNull("gece_tasmasi_baslangic") }
+                ?.let { LocalDate.parse(it.getString("gece_tasmasi_baslangic")) },
         )
     }
 

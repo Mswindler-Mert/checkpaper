@@ -1,4 +1,4 @@
-import { gunBaslangiciDakika } from './gun.ts'
+import { gecerliGunMu, gunBaslangiciDakika } from './gun.ts'
 import type { Ayarlar } from './tipler.ts'
 
 const STANDART_SAAT_DESENI = /^([01]\d|2[0-3]):([0-5]\d)$/
@@ -85,6 +85,11 @@ export function ayarlariDogrula(ayarlar: Ayarlar): string | null {
   }
   if (geceDk < OGLEN_DAKIKASI) {
     return 'Gece başlangıcı en erken 12:00 olmalıdır.'
+  }
+
+  const tasma = ayarlar.geceTasmasiBaslangic
+  if (tasma !== null && tasma !== undefined && !gecerliGunMu(tasma)) {
+    return 'Gece taşması başlangıcı geçerli bir tarih olmalıdır.'
   }
 
   try {

@@ -1,4 +1,4 @@
-import { ayarlariDogrula, type Ayarlar } from '@checkpaper/core'
+import { ayarlariDogrula, gecerliGunMu, gunAnahtariYap, type Ayarlar } from '@checkpaper/core'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
@@ -20,6 +20,7 @@ export function AyarlarSayfasi({
   const [uyanikBaslangic, setUyanikBaslangic] = useState(mevcutAyarlar.uyanikBaslangic)
   const [uyanikBitis, setUyanikBitis] = useState(mevcutAyarlar.uyanikBitis)
   const [geceBaslangici, setGeceBaslangici] = useState(mevcutAyarlar.geceBaslangici)
+  const [geceTasmasi, setGeceTasmasi] = useState(mevcutAyarlar.geceTasmasiBaslangic ?? '')
   const [dogrulamaHatasi, setDogrulamaHatasi] = useState<string | null>(null)
   const [kaydedildi, setKaydedildi] = useState(false)
 
@@ -35,12 +36,24 @@ export function AyarlarSayfasi({
     olay.preventDefault()
     setKaydedildi(false)
 
+    const tasmaMetni = geceTasmasi.trim()
+    if (tasmaMetni !== '' && !gecerliGunMu(tasmaMetni)) {
+      setDogrulamaHatasi('Gece taşması başlangıcı geçerli bir tarih olmalıdır.')
+      return
+    }
+
     const aday: Ayarlar = {
       gunBaslangici: gunBaslangici.trim(),
       uyanikBaslangic: uyanikBaslangic.trim(),
       uyanikBitis: uyanikBitis.trim(),
       geceBaslangici: geceBaslangici.trim(),
       saatDilimi: mevcutAyarlar.saatDilimi,
+      geceTasmasiBaslangic:
+        mevcutAyarlar.geceTasmasiBaslangic === undefined
+          ? undefined
+          : tasmaMetni === ''
+            ? null
+            : gunAnahtariYap(tasmaMetni),
     }
 
     const hata = ayarlariDogrula(aday)
@@ -150,6 +163,29 @@ export function AyarlarSayfasi({
               &quot;Yolunda mısın&quot; temposu (M4) için kullanılır; gece yarısını geçebilir.
             </span>
           </label>
+
+          {mevcutAyarlar.geceTasmasiBaslangic !== undefined && (
+            <label className="flex flex-col gap-1.5 text-sm sm:col-span-2">
+              <span className="font-medium text-zinc-200">
+                Gece taşması başlangıcı (boş = kapalı)
+              </span>
+              <input
+                type="date"
+                value={geceTasmasi}
+                onChange={(o) => {
+                  setGeceTasmasi(o.target.value)
+                  setKaydedildi(false)
+                }}
+                className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-emerald-500"
+              />
+              <span className="text-xs text-zinc-500">
+                Bu tarihten sonra, gün başlangıcını kesintisiz (en çok 45 dk arayla) geçen ders
+                bloğu en geç 07:00&apos;ye kadar başladığı güne yazılır. Heatmap&apos;teki
+                gece_tasmasi_baslangic ile aynı olmalı. Geçmiş bir tarih seçersen o günlerin
+                halkaları yeniden hesaplanır.
+              </span>
+            </label>
+          )}
         </div>
 
         <div className="text-xs text-zinc-500">

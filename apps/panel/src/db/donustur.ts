@@ -2,6 +2,7 @@ import {
   gunAnahtariYap,
   VARSAYILAN_AYARLAR,
   type Ayarlar,
+  type GunAnahtari,
   type GunlukMetrik,
   type Hedef,
   type HedefSurumu,
@@ -46,6 +47,14 @@ export function ondalikSayiCoz(metin: string): number | null {
   return sayi
 }
 
+/**
+ * `undefined` = sütun yanıtta hiç yok (migration henüz canlıda değil): ayar gizlenir ve kayıtta
+ * gönderilmez. `null` = sütun var, kural kapalı.
+ */
+function geceTasmasiniCevir(deger: string | null | undefined): GunAnahtari | null | undefined {
+  return typeof deger === 'string' ? gunAnahtariYap(deger) : deger
+}
+
 export function ayarlarSatiriniDonustur(satir: AyarlarSatiri | null): Ayarlar {
   if (!satir) return { ...VARSAYILAN_AYARLAR }
   return {
@@ -54,6 +63,7 @@ export function ayarlarSatiriniDonustur(satir: AyarlarSatiri | null): Ayarlar {
     uyanikBitis: saatMetniNormallestir(satir.uyanik_bitis),
     geceBaslangici: saatMetniNormallestir(satir.gece_baslangici),
     saatDilimi: satir.saat_dilimi,
+    geceTasmasiBaslangic: geceTasmasiniCevir(satir.gece_tasmasi_baslangic),
   }
 }
 

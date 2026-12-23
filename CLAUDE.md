@@ -39,6 +39,12 @@ kendiliğinden tikleyen (üstünü çizen) bir sistem:
   Hiçbir anahtar, token veya kişisel veri repoya girmez.
 - **Gün sınırı ayarlanabilir, varsayılan 04:00.** Gece 00:00-04:00 arasındaki oturumlar (ders, satranç,
   sosyal medya) önceki güne yazılır. Heatmap'te de aynı ayar (`gun_baslangici`) kullanılır, iki proje aynı günü sayar.
+- **Gece taşması (varsayılan kapalı, `gece_tasmasi_baslangic`).** Seçilen tarihten sonra, gün sınırını kesintisiz geçen
+  ders bloğu başladığı güne yazılır: aralar en çok 45 dk (dahil), en geç 07:00. Bloğu yalnızca `ders` uzatır; kayan
+  sınır `ders` ve `satranc` süresine uygulanır, sosyal medya, gece kuralı, adım ve uyku saatte kalır. Blok sürerken
+  "bugün" dündür (elle işaretler de düne yazılır). Kural üç yerde yazılıdır ve birlikte değişir: `packages/core/src/tasma.ts`,
+  Android `GeceTasmasi.kt`, Heatmap `gun.py`. Üçü de `android/app/src/test/resources/tasma_vakalari.json` ile sınanır
+  (Heatmap'teki kopya `tests/tasma_vakalari.json`; eşitliği ekosistem-doctor denetler).
 - Hesaplanmış sonuçlar (gün durumu, halkalar) veritabanında **önbelleklenmez**; `packages/core` her okumada
   ham veriden hesaplar. Saklanan tek "geçmiş" hedef eşikleridir (`goal_versions`).
 
@@ -106,7 +112,7 @@ Her tabloda `user_id` (varsayılan `auth.uid()`) ve sahiplik RLS'i vardır. Ayr�
 
 - `ayarlar`: user_id (PK), gun_baslangici (04:00), uyanik_baslangic (08:00), uyanik_bitis (24:00),
   gece_baslangici (23:00), saat_dilimi (`Europe/Istanbul`), chess_com_kullanici (boş = kapalı),
-  hevy_etkin (varsayılan `false`)
+  hevy_etkin (varsayılan `false`), gece_tasmasi_baslangic (tarih, boş = kapalı)
 - `goals`: id, baslik, metrik, periyot (`gunluk` / `haftalik`), yon (`en_az` / `en_cok`),
   sira, arkaplanda_goster, bitis_tarihi (durdurulan hedefin son geçerli günü; geçmiş halkalar korunur; kimlik alanları `metrik`, `periyot`, `yon` sonradan değiştirilemez)
 - `goal_versions`: goal_id, gecerli_baslangic, tam_esik, bronz_esik, aktif_gunler (ISO 1-7).
@@ -222,7 +228,8 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
 - Hesaplama mantığı `packages/core` içinde saf fonksiyonlar olarak yazılır ve Vitest ile test edilir.
   Özellikle aralık birleşimi, hedef değerlendirme, kalkan ve zincir kurallarının testleri zorunlu.
 - Tüm hesaplar `Europe/Istanbul` saat dilimine göre. "Gün" kavramı her yerde tek bir yardımcı fonksiyondan
-  geçer (`gunAnahtari(zaman, gunBaslangici)`); tarih hesabı başka yerde elle yapılmaz.
+  geçer (`gunAnahtari(zaman, gunBaslangici)`); tarih hesabı başka yerde elle yapılmaz. Ekranda gösterilen gün için
+  `aktifGun` kullanılır (gece taşmasını hesaba katar).
 - Gün sınırı (`gun_baslangici`, varsayılan `04:00`) ayarlardan okunur. Sadece oturum tabanlı metriklere
   (ders, satranç, sosyal medya) uygulanır; adım ve uyku Health Connect'in takvim gününe göre alınır.
   Gece kuralı (23:00 sonrası sosyal medya) 23:00 ile gün sınırı arasını kapsar.

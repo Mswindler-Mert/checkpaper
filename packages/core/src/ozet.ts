@@ -7,12 +7,13 @@ import {
   haftaDegerCozumu,
   type GirdiDizini,
 } from './deger.ts'
-import { bugun, gunAraligi, haftaBaslangici, type GunAnahtari } from './gun.ts'
+import { gunAraligi, haftaBaslangici, type GunAnahtari } from './gun.ts'
 import { gunHalkasi, type HamHalka } from './halka.ts'
 import { haftalikGecerliSurum, haftaZinciriHesapla, type HaftaZinciriSonucu } from './hafta.ts'
 import { kilometreTasi, type KilometreUnvani } from './kilometre.ts'
 import { metrikBirimEtiketi, oturumMetrikKurali } from './metrikler.ts'
 import { gecerliSurum, hedefAktifMi, ilkGecerliBaslangic } from './surum.ts'
+import { aktifGun } from './tasma.ts'
 import type { Girdi, Halka, Hedef, Periyot, Sonuc, Yon } from './tipler.ts'
 import { androidPaketAdi } from './uygulamalar.ts'
 import { zincirHesapla } from './zincir.ts'
@@ -44,6 +45,7 @@ export interface Kart {
 }
 
 export interface DurumOzeti {
+  /** Gösterilen gün: gece bloğu 04:00'ü aşarak sürüyorsa hâlâ dün (bkz. `tasma.ts` `aktifGun`). */
   bugun: GunAnahtari
   gunHalkasi: HamHalka
   zincir: {
@@ -194,7 +196,7 @@ function haftalikKartlariHesapla(bugunGunu: GunAnahtari, dizin: GirdiDizini): Ka
  */
 export function durumOzeti(girdi: Girdi, simdi: Date): DurumOzeti {
   const dizin = dizinAl(girdi)
-  const bugunGunu = bugun(simdi, girdi.ayarlar)
+  const bugunGunu = aktifGun(simdi, girdi.ayarlar, girdi.oturumlar)
 
   let enErkenGunluk: GunAnahtari | undefined
   for (const hedef of girdi.hedefler) {
