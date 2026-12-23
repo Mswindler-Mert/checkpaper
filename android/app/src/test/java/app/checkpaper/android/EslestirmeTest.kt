@@ -61,6 +61,43 @@ class EslestirmeTest {
         assertNull(Eslestirme.sunucuAdresiniNormallestir("https://"))
     }
 
+    @Test
+    fun panelAdresiNormallestirilir() {
+        assertEquals(
+            "https://ornek.pages.dev",
+            Eslestirme.panelAdresiniNormallestir("https://ornek.pages.dev"),
+        )
+        assertEquals(
+            "https://ornek.pages.dev",
+            Eslestirme.panelAdresiniNormallestir("  https://ornek.pages.dev///  "),
+        )
+        assertEquals(
+            "https://ornek.pages.dev",
+            Eslestirme.panelAdresiniNormallestir("ornek.pages.dev"),
+        )
+        assertEquals(
+            "https://x.pages.dev/panel",
+            Eslestirme.panelAdresiniNormallestir("https://x.pages.dev/panel/"),
+        )
+        assertEquals(
+            "https://x.pages.dev/panel",
+            Eslestirme.panelAdresiniNormallestir("x.pages.dev/panel"),
+        )
+    }
+
+    @Test
+    fun gecersizPanelAdresleriReddedilir() {
+        assertNull(Eslestirme.panelAdresiniNormallestir(""))
+        assertNull(Eslestirme.panelAdresiniNormallestir("   "))
+        assertNull(Eslestirme.panelAdresiniNormallestir("http://ornek.pages.dev"))
+        assertNull(Eslestirme.panelAdresiniNormallestir("https://ornek.pages.dev?a=1"))
+        assertNull(Eslestirme.panelAdresiniNormallestir("ornek.pages.dev?a=1"))
+        assertNull(Eslestirme.panelAdresiniNormallestir("https://ornek.pages.dev#bolum"))
+        assertNull(Eslestirme.panelAdresiniNormallestir("https://kullanici:sifre@ornek.pages.dev"))
+        assertNull(Eslestirme.panelAdresiniNormallestir("https://"))
+        assertNull(Eslestirme.panelAdresiniNormallestir("http://"))
+    }
+
     /** Android'in izlediği her paket adı, core'daki izin listesinde (ve dolayısıyla veritabanında) bulunmalı. */
     @Test
     fun izlenenPaketlerCoreIzinListesindedir() {

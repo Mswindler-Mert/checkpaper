@@ -37,6 +37,10 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".AyarlarActivity"
+            android:exported="false" />
+
         <!-- Health Connect izin penceresindeki gizlilik/gerekçe ekranı (Android 13 ve öncesi). -->
         <activity
             android:name=".IzinGerekceActivity"

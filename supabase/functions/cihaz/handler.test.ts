@@ -7,6 +7,7 @@ import {
   GecersizVeriHatasi,
   cihazIstegiIsle,
   type CihazBagimliliklari,
+  type IsaretGirdisi,
   type MetrikGirdisi,
   type OturumGirdisi,
 } from './handler.ts'
@@ -17,6 +18,7 @@ const SIMDI = new Date('2026-12-14T12:00:00.000Z')
 interface Cagrilar {
   oturum: Array<{ anahtar: string; oturumlar: OturumGirdisi[] }>
   metrik: Array<{ anahtar: string; satirlar: MetrikGirdisi[] }>
+  isaret: Array<{ anahtar: string; isaretler: IsaretGirdisi[] }>
   loglar: string[]
 }
 
@@ -24,7 +26,7 @@ function bagimliliklar(gecersiz: Partial<CihazBagimliliklari> = {}): {
   bag: CihazBagimliliklari
   cagrilar: Cagrilar
 } {
-  const cagrilar: Cagrilar = { oturum: [], metrik: [], loglar: [] }
+  const cagrilar: Cagrilar = { oturum: [], metrik: [], isaret: [], loglar: [] }
   const bag: CihazBagimliliklari = {
     oturumYaz: (anahtar, oturumlar) => {
       cagrilar.oturum.push({ anahtar, oturumlar })
@@ -33,6 +35,10 @@ function bagimliliklar(gecersiz: Partial<CihazBagimliliklari> = {}): {
     metrikYaz: (anahtar, satirlar) => {
       cagrilar.metrik.push({ anahtar, satirlar })
       return Promise.resolve(satirlar.length)
+    },
+    isaretYaz: (anahtar, isaretler) => {
+      cagrilar.isaret.push({ anahtar, isaretler })
+      return Promise.resolve(isaretler.length)
     },
     simdi: () => SIMDI,
     log: (m) => cagrilar.loglar.push(m),
@@ -106,6 +112,7 @@ describe('cihaz ucu', () => {
       sunucuZamani: '2026-12-14T12:00:00.000Z',
       oturum: 2,
       metrik: 0,
+      isaret: 0,
     })
     expect(cagrilar.oturum[0]?.anahtar).toBe(GECERLI)
     expect(cagrilar.oturum[0]?.oturumlar[0]).toEqual({
@@ -153,6 +160,46 @@ describe('cihaz ucu', () => {
     const yanit = await cihazIstegiIsle(istek(govde), kapsamsiz)
     expect(yanit.status).toBe(403)
     expect(await yanit.json()).toEqual({ hata: 'kapsam_yok' })
+  })
+
+  it('manuel isaretleri normalize ederek yazar; kapsam yoksa 403, bozuksa 400', async () => {
+    const hedef = '0f0e0d0c-0000-4000-8000-000000000001'
+    const govde = {
+      surum: 1,
+      isaretler: [
+        { goal_id: hedef, tarih: '2026-12-14', deger: 1, not: ' Push ' },
+        { goal_id: hedef, tarih: '2026-12-13', deger: null, fazlalik: 'x' },
+      ],
+    }
+    const { bag, cagrilar } = bagimliliklar()
+    const tamam = await cihazIstegiIsle(istek(govde), bag)
+    expect(tamam.status).toBe(200)
+    expect((await tamam.json()) as { isaret: number }).toMatchObject({ isaret: 2 })
+    expect(cagrilar.isaret[0]?.isaretler).toEqual([
+      { goal_id: hedef, tarih: '2026-12-14', deger: 1, not: 'Push' },
+      { goal_id: hedef, tarih: '2026-12-13', deger: null, not: '' },
+    ])
+
+    const { bag: kapsamsiz } = bagimliliklar({ isaretYaz: () => Promise.resolve(null) })
+    expect((await cihazIstegiIsle(istek(govde), kapsamsiz)).status).toBe(403)
+
+    for (const kotu of [
+      { goal_id: 'hedef', tarih: '2026-12-14', deger: 1 },
+      { goal_id: hedef, tarih: '14.12.2026', deger: 1 },
+      { goal_id: hedef, tarih: '2026-12-14', deger: -1 },
+      { goal_id: hedef, tarih: '2026-12-14', deger: 1, not: 'x'.repeat(201) },
+    ]) {
+      const { bag: b, cagrilar: c } = bagimliliklar()
+      const yanit = await cihazIstegiIsle(istek({ surum: 1, isaretler: [kotu] }), b)
+      expect(yanit.status).toBe(400)
+      expect(c.oturum).toHaveLength(0)
+    }
+    const fazla = Array.from({ length: 21 }, () => ({
+      goal_id: hedef,
+      tarih: '2026-12-14',
+      deger: 1,
+    }))
+    expect((await cihazIstegiIsle(istek({ surum: 1, isaretler: fazla }), bag)).status).toBe(400)
   })
 
   it('bozuk govdeleri RPC cagirmadan 400 ile reddeder', async () => {

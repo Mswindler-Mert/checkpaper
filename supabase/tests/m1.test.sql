@@ -124,8 +124,8 @@ select ok(
 
 select is(
   (select kapsam from checkpaper.devices where id = current_setting('test.lively_id')::uuid),
-  array['okuma']::text[],
-  'cihaz_olustur: lively cihazi yalnizca okuma kapsami alir');
+  array['okuma', 'isaret_yazma']::text[],
+  'cihaz_olustur: lively cihazi okuma + isaret_yazma kapsami alir (M7)');
 
 select lives_ok(
   $$select set_config('test.lively2_id', c.cihaz_id::text, true),

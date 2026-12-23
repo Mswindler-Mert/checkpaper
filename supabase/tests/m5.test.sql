@@ -86,8 +86,8 @@ select is(
 select is(
   (select kapsam from checkpaper.devices
     where id = (select cihaz_id from m5_uretilen where tur = 'lively')),
-  array['okuma']::text[],
-  'cihaz_olustur: lively kapsami degismedi (yalnizca okuma)'
+  array['okuma', 'isaret_yazma']::text[],
+  'cihaz_olustur: lively kapsami okuma + isaret_yazma (M7)'
 );
 
 reset role;

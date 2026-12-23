@@ -28,6 +28,8 @@ sayısı da aynı oturumlardan `core`'da hesaplanır, Android'in ayrıca bir şe
   çıkılmaz). Dokununca uygulama açılır. Hesap (`OzetHesabi.kt`) `packages/core` hesabının Kotlin karşılığıdır; sapmayı
   `src/test/resources/ozet_vakalari.json` fixture'ı yakalar (beklenenler `durumOzeti` çıktısından üretilir; Kotlin testi +
   `apps/wallpaper/src/veri/android-ozet.test.ts`). Haftalık hedefler widget'ta gösterilmez.
+- **Çevrimdışı tıkla-tik kuyruğu:** manuel işaret ağ yokken ya da geçici hatada (`IOException`, 5xx, 429) cihazda sıraya alınır (en çok 20 kayıt, bugün-7..bugün+1; aynı hedef ve gün için son karar kazanır), pano ve widget bekleyen işareti hemen gösterir ve ağ gelince / 15 dakikalık eşitlemede `cihaz` ucuna toplu gönderilir. Kalıcı hata (401/403/400) kuyruğa alınmaz.
+- **Tablet düzeni:** `>= 600dp` genişlikte pano iki sütun olur (solda odak + zincir, sağda hedef kartları); `>= 840dp` yatay tablette hedef kartları ikişerli sıralanır. Karar saf JVM'de `PanoYerlesimi.kt`'dedir.
 - Backend: `supabase/functions/cihaz` (yazma) ve `arkaplan` (hedef okuma, `okuma` kapsamı) ve `checkpaper.android_oturum_yaz` / `android_metrik_yaz` RPC'leri.
 
 ## Derleme

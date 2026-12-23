@@ -7,6 +7,7 @@ import {
 } from '@checkpaper/core'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { AnalizPanosu } from '../bilesenler/AnalizPanosu.tsx'
 import { KART_GENISLIK, KART_YUKSEKLIK, ozetKartiniCiz } from '../bilesenler/ozetKarti.ts'
 import { haftaAraligiMetni } from '../bilesenler/ozetMetni.ts'
 
@@ -133,6 +134,8 @@ export function OzetSayfasi({ girdi, bugun }: { girdi: Girdi; bugun: GunAnahtari
         {durum ??
           'Kart 1080×1920 (story boyutu). Verin yalnızca bu tarayıcıda çizilir, hiçbir yere yüklenmez.'}
       </p>
+
+      <AnalizPanosu girdi={girdi} bugun={bugun} />
     </section>
   )
 }

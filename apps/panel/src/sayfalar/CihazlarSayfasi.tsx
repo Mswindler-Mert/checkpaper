@@ -8,7 +8,7 @@ import { cihazIptalEt, cihazOlustur, type CihazTuru } from '../db/mutasyonlar.ts
 import { cihazlariGetir, SORGU_ANAHTARLARI } from '../db/sorgular.ts'
 
 const TUR_ETIKETLERI: Record<CihazTuru, string> = {
-  lively: 'Lively arkaplan (salt okunur)',
+  lively: 'Lively arkaplan (okuma + tik)',
   android: 'Android yardımcı (telefon / tablet)',
   heatmap: 'Heatmap (anahtarsız, kullanıcı oturumuyla yazar)',
 }

@@ -1,82 +1,62 @@
 package app.checkpaper.android
 
 import android.app.Activity
-import android.Manifest
-import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.graphics.Color
 import android.graphics.Typeface
-import android.net.Uri
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
-import android.text.InputType
+import android.os.Handler
+import android.os.Looper
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.TextUtils
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.StrikethroughSpan
+import android.text.style.StyleSpan
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.view.WindowInsets
 import android.widget.Button
-import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Switch
 import android.widget.TextView
-import android.widget.Toast
-import androidx.health.connect.client.HealthConnectClient
-import androidx.health.connect.client.PermissionController
-import java.text.DateFormat
-import java.util.Date
+import java.time.Instant
+import java.time.ZoneId
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Tek ekran: eşleştirme, izinler ve eşitleme durumu. Arayüz kodla kurulur (ek kütüphane gerekmez).
- * Burada hesap yapılmaz; iş mantığı `Esitleyici` ve `OturumToplayici`dadır.
+ * Ana ekran panosu: masaüstü arkaplanının dikey telefon uyarlaması.
+ * Eşleşmişse önbellekteki özetten (`Depo.widgetOzeti`) anında çizer ve arka planda eşitleyip
+ * yeniler; eşleşmemişse kısa bir karşılama ve ayarlara geçiş düğmesi gösterir.
  */
 class MainActivity : Activity() {
     private lateinit var depo: Depo
+    private lateinit var arkaplan: SahneArkaplanGorunumu
+    private lateinit var selamMetni: TextView
+    private lateinit var saatMetni: SaatMetniGorunumu
+    private lateinit var tarihMetni: TextView
+    private lateinit var yenileDugmesi: TextView
+    private lateinit var icerikKabi: LinearLayout
 
-    private lateinit var eslesmeDurumu: TextView
-    private lateinit var sunucuGirdisi: EditText
-    private lateinit var anahtarGirdisi: EditText
-    private lateinit var kaldirDugmesi: Button
-    private lateinit var anahtarDegistirDugmesi: Button
-    private lateinit var eslesmeFormu: LinearLayout
-    private lateinit var izinDurumu: TextView
-    private lateinit var pilDurumu: TextView
-    private lateinit var esitleDugmesi: Button
-    private lateinit var sonEsitleme: TextView
-    private lateinit var sonHata: TextView
-    private lateinit var saglikAnahtari: Switch
-    private lateinit var saglikIzinDurumu: TextView
-    private lateinit var saglikNotu: TextView
-    private lateinit var saglikIzinDugmesi: Button
-    private lateinit var arkaPlanIzinDugmesi: Button
-    private lateinit var bildirimDurumu: TextView
-    private lateinit var bildirimNotu: TextView
-    private lateinit var bildirimDugmesi: Button
+    private val yenileniyor = AtomicBoolean(false)
+    private val saatHandler = Handler(Looper.getMainLooper())
+    private val trLocale = Locale.forLanguageTag("tr-TR")
 
-    /** Health Connect izin durumu (IPC olduğundan arka planda okunur, burada önbelleklenir). */
-    @Volatile
-    private var saglikIzinleri: Set<String>? = null
-
-    @Volatile
-    private var saglikKullanilabilir = false
-
-    /** Son izin isteği: ne istendi, ne zaman başladı (sistem penceresi hiç açılmadan döndü mü anlamak için). */
-    private var saglikIstenen: Set<String> = emptySet()
-    private var saglikIstekMs = 0L
-
-    /** İzin akışından kalan kısa yönlendirme notu (ana ekranda sağlık bölümünde gösterilir). */
-    private var saglikIzinNotu: String? = null
-
-    /** Eşleşmiş cihazda "Anahtarı değiştir" ile açılan eşleştirme formu görünür mü. */
-    private var eslesmeFormuAcik = false
-
-    /** Anahtarı programatik güncellerken dinleyicinin tetiklenmemesi için. */
-    private var anahtarGuncelleniyor = false
-
-    @Volatile
-    private var esitleniyor = false
+    /** Dakika başına hizalı saat yenileyicisi; aynı zamanda tempo ve "X dk önce" metnini de tazeler. */
+    private val saatGuncelleyici = object : Runnable {
+        override fun run() {
+            if (isFinishing || isDestroyed) return
+            saatiGuncelle()
+            if (depo.eslesmisMi()) panoyuCiz()
+            val kalanMs = 60_000L - (System.currentTimeMillis() % 60_000L) + 50L
+            saatHandler.postDelayed(this, kalanMs)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,448 +66,170 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        temayiUygula()
+        saatiBaslat()
+        panoyuCiz()
         if (depo.eslesmisMi()) {
             EsitlemeYonetici.planla(this)
-            // Uygulama açılışında otomatik eşitleme (30 sn içinde tekrar denenmez).
-            val sonDeneme = depo.sonDenemeMs
-            if (System.currentTimeMillis() - sonDeneme > 30_000L) {
-                esitle(elle = false)
-            }
-        }
-        guncelle()
-        saglikDurumunuYenile()
-    }
-
-    @Deprecated("Deprecated in Java")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        @Suppress("DEPRECATION")
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == ISTEK_SAGLIK) {
-            saglikIzniSonucu(resultCode, data)
-            saglikDurumunuYenile()
-            if (depo.saglikGonder) esitle(elle = false)
+            arkaPlandaYenile()
         }
     }
 
-    @Deprecated("Deprecated in Java")
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        @Suppress("DEPRECATION")
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == ISTEK_BILDIRIM) {
-            guncelle()
-            if (Bildirimci.izinVarMi(this)) esitle(elle = false)
-        }
+    override fun onPause() {
+        super.onPause()
+        saatiDurdur()
     }
 
-    // ------------------------------------------------------------------ Eylemler
+    // ------------------------------------------------------------------ Saat ve eşitleme
 
-    private fun eslestir() {
-        val adres = Eslestirme.sunucuAdresiniNormallestir(sunucuGirdisi.text.toString())
-        if (adres == null) {
-            bildir("Adres https:// ile başlamalı (örn. https://abc.supabase.co)")
-            return
-        }
-        val anahtar = anahtarGirdisi.text.toString().trim()
-        if (!Eslestirme.anahtarGecerliMi(anahtar)) {
-            bildir("Anahtar ck_xxxxxxxx_… biçiminde olmalı (panelde Cihazlar sayfası)")
-            return
-        }
-        depo.eslestir(adres, anahtar)
-        anahtarGirdisi.text.clear()
-        eslesmeFormuAcik = false
-        EsitlemeYonetici.planla(this)
-        guncelle()
-        esitle(elle = true)
+    private fun saatiBaslat() {
+        saatiDurdur()
+        saatiGuncelle()
+        val kalanMs = 60_000L - (System.currentTimeMillis() % 60_000L) + 50L
+        saatHandler.postDelayed(saatGuncelleyici, kalanMs)
     }
 
-    private fun eslesmeyiKaldir() {
-        EsitlemeYonetici.planiKaldir(this)
-        depo.eslesmeyiKaldir()
-        eslesmeFormuAcik = false
-        guncelle()
+    private fun saatiDurdur() {
+        saatHandler.removeCallbacks(saatGuncelleyici)
     }
 
-    private fun esitle(elle: Boolean) {
-        if (esitleniyor || !depo.eslesmisMi()) return
-        esitleniyor = true
-        guncelle()
+    private fun saatiGuncelle() {
+        val simdi = Instant.ofEpochMilli(System.currentTimeMillis()).atZone(ZoneId.systemDefault())
+        selamMetni.text = PanoMetni.selam(simdi.hour)
+        saatMetni.text = PanoMetni.saatMetni(simdi.hour, simdi.minute)
+        tarihMetni.text = PanoMetni.tarihMetni(simdi.toLocalDate())
+    }
+
+    private fun temayiUygula() {
+        val tema = depo.tema
+        arkaplan.temaAyarla(tema)
+        selamMetni.setTextColor(tema.vurgu)
+        saatMetni.altRenkAyarla(tema.saatAlt)
+    }
+
+    /** Ana iş parçacığında ağ çağrısı yapılmaz; sürerken ikinci bir eşitleme başlatılmaz. */
+    private fun arkaPlandaYenile() {
+        if (!depo.eslesmisMi()) return
+        if (!yenileniyor.compareAndSet(false, true)) return
+        yenileDugmesiniGuncelle()
+        panoyuCiz()
         Thread {
-            val sonuc = EsitlemeYonetici.calistir(applicationContext, arkaPlan = false)
-            runOnUiThread {
-                esitleniyor = false
-                if (isFinishing || isDestroyed) return@runOnUiThread
-                guncelle()
-                if (elle) {
-                    bildir(
-                        when (sonuc) {
-                            is EsitlemeSonucu.Basarili -> "Eşitlendi (${sonuc.gonderilen} oturum)"
-                            is EsitlemeSonucu.Basarisiz -> "Eşitlenemedi: ${sonuc.ozet}"
-                            null -> "Önce eşleştir"
-                        },
-                    )
+            try {
+                EsitlemeYonetici.calistir(applicationContext, arkaPlan = false)
+            } finally {
+                yenileniyor.set(false)
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        yenileDugmesiniGuncelle()
+                        panoyuCiz()
+                    }
                 }
             }
         }.start()
     }
 
-    // ---- Sağlık verisi (Health Connect)
-
-    private fun saglikAnahtariDegisti(acik: Boolean) {
-        if (anahtarGuncelleniyor) return
-        depo.saglikGonder = acik
-        if (acik) {
-            if (!saglikKullanilabilir) {
-                bildir("Health Connect bu cihazda kullanılamıyor (kurulu değil ya da güncellenmeli)")
-            } else if (saglikIzinleri?.containsAll(HealthConnectKaynagi.OKUMA_IZINLERI) != true) {
-                saglikIzniIste(HealthConnectKaynagi.OKUMA_IZINLERI)
-            } else {
-                esitle(elle = false)
-            }
-        }
-        guncelle()
+    private fun ayarlariAc() {
+        startActivity(Intent(this, AyarlarActivity::class.java))
     }
 
-    private fun saglikIzniIste(izinler: Set<String>) {
-        saglikIzinNotu = null
-        saglikIstenen = izinler
-        saglikIstekMs = System.currentTimeMillis()
-        try {
-            val sozlesme = PermissionController.createRequestPermissionResultContract()
-            @Suppress("DEPRECATION")
-            startActivityForResult(sozlesme.createIntent(this, izinler), ISTEK_SAGLIK)
-        } catch (e: Exception) {
-            // Sistem izin ekranı hiç açılamadı: doğrudan Health Connect ayarlarına yönlendir.
-            saglikAyarlariniAc("İzin penceresi açılamadı")
-        }
-    }
-
-    /**
-     * Sistem izin ekranından dönüş. Hiçbir istenen izin verilmediyse ve ekran neredeyse hiç görünmeden
-     * döndüyse (Health Connect, izin iki kez reddedilince pencereyi artık göstermez) ayarlara yönlendirir.
-     * Kullanıcı pencereyi gerçekten görüp reddettiyse zorla ayara götürmez; not düşer ve düğme hazır durur.
-     */
-    private fun saglikIzniSonucu(resultCode: Int, data: Intent?) {
-        val verilen: Set<String> = try {
-            PermissionController.createRequestPermissionResultContract().parseResult(resultCode, data)
-        } catch (e: Exception) {
-            emptySet()
-        }
-        if (verilen.containsAll(saglikIstenen) && saglikIstenen.isNotEmpty()) {
-            saglikIzinNotu = null
-            return
-        }
-        val gecenMs = System.currentTimeMillis() - saglikIstekMs
-        if (verilen.isEmpty() && gecenMs < HIZLI_DONUS_MS) {
-            saglikAyarlariniAc("İzin penceresi açılmadı")
-        } else {
-            saglikIzinNotu = "İzin verilmedi. İstersen Health Connect ayarlarından Checkpaper'a izin verebilirsin."
-        }
-    }
-
-    /** Health Connect ayarları; bulunamazsa sırayla Android 14+ ana ekranı ve uygulama bilgisi. */
-    private fun saglikAyarlariniAc(neden: String? = null) {
-        val eylemler = listOf(
-            HealthConnectClient.ACTION_HEALTH_CONNECT_SETTINGS,
-            "android.health.connect.action.HEALTH_HOME_SETTINGS",
-        )
-        var acildi = false
-        for (eylem in eylemler) {
-            try {
-                startActivity(Intent(eylem))
-                acildi = true
-                break
-            } catch (e: Exception) {
-                // sıradaki eylemi dene
-            }
-        }
-        if (!acildi) {
-            try {
-                startActivity(
-                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")),
-                )
-            } catch (e: Exception) {
-                bildir("Health Connect ayarları açılamadı")
-                return
-            }
-        }
-        saglikIzinNotu = (neden?.let { "$it; " }.orEmpty()) +
-            "Health Connect ayarlarında Checkpaper › Adımlar ve Uyku izinlerini aç."
-    }
-
-    private fun saglikDurumunuYenile() {
-        Thread {
-            val kullanilabilir = try {
-                HealthConnectKaynagi.kullanilabilirMi(this)
-            } catch (e: Exception) {
-                false
-            }
-            val izinler = if (kullanilabilir) HealthConnectKaynagi.verilenIzinler(this) else null
-            saglikKullanilabilir = kullanilabilir
-            saglikIzinleri = izinler
-            runOnUiThread { if (!isFinishing && !isDestroyed) guncelle() }
-        }.start()
-    }
-
-    private fun bildirimIzniIste() {
-        val izinGerekli = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        if (izinGerekli && !(depo.bildirimIstendi && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) {
-            depo.bildirimIstendi = true
-            @Suppress("DEPRECATION")
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), ISTEK_BILDIRIM)
-            return
-        }
-        // İzin verilmiş (kanal/uygulama bazlı ayar için) ya da kalıcı reddedilmiş: sistem bildirim ayarları.
-        ayarAc(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-    }
-
-    private fun ayarAc(vararg eylemler: String) {
-        for (eylem in eylemler) {
-            try {
-                startActivity(Intent(eylem).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
-                return
-            } catch (e: ActivityNotFoundException) {
-                // sıradaki eylemi dene
-            }
-        }
-        startActivity(
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")),
-        )
-    }
-
-    // ------------------------------------------------------------------ Görünüm
-
-    private fun guncelle() {
+    private fun yenileDugmesiniGuncelle() {
         val eslesmis = depo.eslesmisMi()
-        val anahtar = depo.anahtar
-        val adres = depo.sunucuAdresi
-
-        when {
-            eslesmis && anahtar != null ->
-                durum(eslesmeDurumu, true, "Eşleşti · ${Eslestirme.anahtarOnegi(anahtar)}_… · $adres")
-
-            adres != null ->
-                durum(eslesmeDurumu, false, "Anahtar okunamadı; yeniden eşleştir")
-
-            else -> durum(eslesmeDurumu, false, "Eşleşmedi")
-        }
-        // Eşleşmiş cihazda kompakt görünüm: form yalnızca "Anahtarı değiştir" ile açılır; eşleşme yokken hep açık.
-        val formGorunur = !eslesmis || eslesmeFormuAcik
-        eslesmeFormu.visibility = if (formGorunur) View.VISIBLE else View.GONE
-        anahtarDegistirDugmesi.visibility = if (eslesmis) View.VISIBLE else View.GONE
-        anahtarDegistirDugmesi.text = if (eslesmeFormuAcik) "Vazgeç" else "Anahtarı değiştir"
-        kaldirDugmesi.visibility = if (adres != null) View.VISIBLE else View.GONE
-        if (formGorunur && adres != null && sunucuGirdisi.text.isNullOrEmpty()) sunucuGirdisi.setText(adres)
-
-        val izin = KullanimIzni.verilmisMi(this)
-        durum(izinDurumu, izin, if (izin) "Kullanım erişimi verildi" else "Kullanım erişimi verilmedi")
-
-        val kisitsiz = PilKisitlamasi.kisitsizMi(this)
-        // Zorunlu bir uyarı değil, isteğe bağlı bir seçenek: kısıtlama açıkken kırmızı ✖ gösterilmez.
-        pilDurumu.text = if (kisitsiz) {
-            "✔ Pil kısıtlaması kapalı (anlık güncelleme)"
-        } else {
-            "Pil kısıtlaması açık (varsayılan; güncelleme biraz gecikebilir)"
-        }
-        pilDurumu.setTextColor(Color.parseColor(if (kisitsiz) YESIL else GRI))
-
-        esitleDugmesi.isEnabled = eslesmis && !esitleniyor
-        esitleDugmesi.text = if (esitleniyor) "Eşitleniyor…" else "Şimdi eşitle"
-
-        val sonBasarili = depo.sonBasariliMs
-        sonEsitleme.text = if (sonBasarili > 0L) {
-            "Son başarılı eşitleme: ${tarihMetni(sonBasarili)}"
-        } else {
-            "Henüz başarılı eşitleme yok"
-        }
-
-        val izinler = saglikIzinleri
-        val saglikIzinli = izinler?.containsAll(HealthConnectKaynagi.OKUMA_IZINLERI) == true
-        anahtarGuncelleniyor = true
-        saglikAnahtari.isChecked = depo.saglikGonder
-        anahtarGuncelleniyor = false
-        when {
-            !saglikKullanilabilir ->
-                durum(saglikIzinDurumu, false, "Health Connect bu cihazda yok ya da güncellenmeli")
-            saglikIzinli -> durum(saglikIzinDurumu, true, "Adım ve uyku okuma izni verildi")
-            else -> durum(saglikIzinDurumu, false, "Adım ve uyku okuma izni verilmedi")
-        }
-        saglikIzinDugmesi.isEnabled = saglikKullanilabilir && !saglikIzinli
-        arkaPlanIzinDugmesi.isEnabled = saglikKullanilabilir && saglikIzinli &&
-            izinler?.contains(HealthConnectKaynagi.ARKA_PLAN_IZNI) != true
-        arkaPlanIzinDugmesi.text = if (izinler?.contains(HealthConnectKaynagi.ARKA_PLAN_IZNI) == true) {
-            "Arka planda okuma izni verildi"
-        } else {
-            "Arka planda okuma iznini ver (isteğe bağlı)"
-        }
-        val saglikMetni = StringBuilder()
-        if (!depo.saglikGonder) saglikMetni.append("Kapalı: adım ve uyku gönderilmiyor.")
-        depo.saglikDurumu?.let { if (saglikMetni.isNotEmpty()) saglikMetni.append('\n'); saglikMetni.append(it) }
-        if (depo.saglikSonBasariliMs > 0L) {
-            if (saglikMetni.isNotEmpty()) saglikMetni.append('\n')
-            saglikMetni.append("Son gönderim: ${tarihMetni(depo.saglikSonBasariliMs)}")
-        }
-        if (saglikIzinli) saglikIzinNotu = null
-        saglikIzinNotu?.let {
-            if (saglikMetni.isNotEmpty()) saglikMetni.append('\n')
-            saglikMetni.append(it)
-        }
-        saglikNotu.text = saglikMetni.toString()
-
-        val bildirimIzinli = Bildirimci.izinVarMi(this)
-        durum(bildirimDurumu, bildirimIzinli, if (bildirimIzinli) "Bildirim izni verildi" else "Bildirim izni verilmedi")
-        bildirimDugmesi.text = if (bildirimIzinli) "Bildirim ayarlarını aç" else "Bildirim izni ver"
-        bildirimNotu.text = depo.bildirimDurumu.orEmpty()
-
-        val hata = depo.sonHata
-        sonHata.visibility = if (hata.isNullOrEmpty()) View.GONE else View.VISIBLE
-        sonHata.text = if (hata.isNullOrEmpty()) "" else "Son hata: $hata"
+        yenileDugmesi.visibility = if (eslesmis) View.VISIBLE else View.GONE
+        val mesgul = yenileniyor.get()
+        yenileDugmesi.isEnabled = eslesmis && !mesgul
+        yenileDugmesi.alpha = if (mesgul) 0.45f else 1f
     }
 
-    private fun tarihMetni(ms: Long): String =
-        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.forLanguageTag("tr-TR"))
-            .format(Date(ms))
-
-    private fun durum(gorunum: TextView, iyi: Boolean, metin: String) {
-        gorunum.text = (if (iyi) "✔ " else "✖ ") + metin
-        gorunum.setTextColor(Color.parseColor(if (iyi) YESIL else KIRMIZI))
-    }
-
-    private fun bildir(metin: String) = Toast.makeText(this, metin, Toast.LENGTH_LONG).show()
-
-    private fun dp(deger: Int): Int =
-        TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP,
-            deger.toFloat(),
-            resources.displayMetrics,
-        ).toInt()
+    // ------------------------------------------------------------------ Arayüz kurulumu
 
     private fun arayuzuKur(): View {
-        val kok = LinearLayout(this).apply {
+        val kok = FrameLayout(this)
+
+        // Tam ekran statik arka plan (kenardan kenara sistem çubuklarının arkasında da çizilir).
+        arkaplan = SahneArkaplanGorunumu(this)
+        kok.addView(
+            arkaplan,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT,
+            ),
+        )
+
+        val plan = yerlesimPlani()
+        val sutun = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            val bosluk = dp(16)
-            setPadding(bosluk, bosluk, bosluk, bosluk)
+            setPadding(dp(plan.yatayBoslukDp), dp(12), dp(plan.yatayBoslukDp), dp(28))
         }
 
-        kok.addView(baslik("Checkpaper", 26))
-        kok.addView(
-            aciklama(
-                "Seçili uygulamaların (Instagram, X, TikTok, YouTube) kullanım süresini ve açılış " +
-                    "sayısını panele gönderir. Başka hiçbir uygulama ya da içerik okunmaz.",
-            ),
+        // Üst satır: selam + sağ üstte yenile (⟳) ve ayarlar (⚙) düğmeleri
+        val ustSatir = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        selamMetni = TextView(this).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            letterSpacing = 0.03f
+        }
+        ustSatir.addView(
+            selamMetni,
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+        )
+        yenileDugmesi = ustSimgeDugmesi("⟳", "Yenile") { arkaPlandaYenile() }
+        ustSatir.addView(
+            yenileDugmesi,
+            LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(8) },
+        )
+        val ayarDugmesi = ustSimgeDugmesi("⚙", "Ayarlar") { ayarlariAc() }
+        ustSatir.addView(ayarDugmesi, LinearLayout.LayoutParams(dp(40), dp(40)))
+        sutun.addView(ustSatir)
+
+        // Büyük ince saat ve tarih
+        saatMetni = SaatMetniGorunumu(this).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 64f)
+            typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
+            letterSpacing = -0.04f
+            includeFontPadding = false
+            fontFeatureSettings = "tnum"
+        }
+        sutun.addView(
+            saatMetni,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(2) },
         )
 
-        kok.addView(bolum("Eşleştirme"))
-        eslesmeDurumu = durumGorunumu()
-        kok.addView(eslesmeDurumu)
-        eslesmeFormu = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        eslesmeFormu.addView(
-            aciklama(
-                "Panel › Cihazlar sayfasında “Android yardımcı” türünde bir cihaz oluştur; " +
-                    "anahtarı ve Supabase proje adresini buraya yapıştır. Telefon ve tablet için ayrı cihaz oluştur.",
-            ),
-        )
-        sunucuGirdisi = girdi("Supabase proje adresi (https://…supabase.co)").apply {
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+        tarihMetni = TextView(this).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+            setTextColor(0xFFC4C8D8.toInt())
         }
-        eslesmeFormu.addView(sunucuGirdisi)
-        anahtarGirdisi = girdi("Cihaz anahtarı (ck_…)").apply {
-            inputType = InputType.TYPE_CLASS_TEXT or
-                InputType.TYPE_TEXT_VARIATION_PASSWORD or
-                InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-        }
-        eslesmeFormu.addView(anahtarGirdisi)
-        eslesmeFormu.addView(dugme("Eşleştir") { eslestir() })
-        kok.addView(eslesmeFormu)
-        anahtarDegistirDugmesi = dugme("Anahtarı değiştir") {
-            eslesmeFormuAcik = !eslesmeFormuAcik
-            guncelle()
-        }
-        kok.addView(anahtarDegistirDugmesi)
-        kaldirDugmesi = dugme("Eşleştirmeyi kaldır") { eslesmeyiKaldir() }
-        kok.addView(kaldirDugmesi)
-
-        kok.addView(bolum("Kullanım erişimi"))
-        izinDurumu = durumGorunumu()
-        kok.addView(izinDurumu)
-        kok.addView(dugme("Kullanım erişimini aç") { ayarAc(Settings.ACTION_USAGE_ACCESS_SETTINGS) })
-
-        kok.addView(bolum("Anlık güncelleme (isteğe bağlı)"))
-        kok.addView(
-            aciklama(
-                "Duvar kağıdı ve widget'ın 15 dakikada bir anında güncellenmesini istersen pil kısıtlamasını " +
-                    "kapat. Kapatmazsan da hiçbir veri kaybolmaz: sistem eşitlemeyi geciktirebilir, " +
-                    "uygulamayı açtığında geri kalanı gönderilir.",
-            ),
-        )
-        pilDurumu = durumGorunumu()
-        kok.addView(pilDurumu)
-        kok.addView(
-            aciklama(
-                "Samsung: Ayarlar › Pil › Arka plan kullanım sınırları › Hiç uyutulmayacak uygulamalar " +
-                    "listesine Checkpaper'ı ekle.",
-            ),
-        )
-        kok.addView(
-            dugme("Pil ayarlarını aç") {
-                ayarAc(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+        sutun.addView(
+            tarihMetni,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                topMargin = dp(2)
+                bottomMargin = dp(16)
             },
         )
 
-        kok.addView(bolum("Sağlık verisi (adım, uyku)"))
-        kok.addView(
-            aciklama(
-                "Health Connect'ten yalnızca günlük toplam adım ve uyku süresi okunur. Yalnızca telefonda aç; " +
-                    "tablette kapalı kalsın (aynı adımlar iki kez sayılmasın).",
+        icerikKabi = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        sutun.addView(
+            icerikKabi,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
             ),
         )
-        saglikAnahtari = Switch(this).apply {
-            text = "Sağlık verisi gönder"
-            isChecked = false
-            setOnCheckedChangeListener { _, acik -> saglikAnahtariDegisti(acik) }
-        }
-        kok.addView(saglikAnahtari)
-        saglikIzinDurumu = durumGorunumu()
-        kok.addView(saglikIzinDurumu)
-        saglikIzinDugmesi = dugme("Sağlık izinlerini ver") { saglikIzniIste(HealthConnectKaynagi.OKUMA_IZINLERI) }
-        kok.addView(saglikIzinDugmesi)
-        arkaPlanIzinDugmesi = dugme("Arka planda okuma iznini ver (isteğe bağlı)") {
-            saglikIzniIste(setOf(HealthConnectKaynagi.ARKA_PLAN_IZNI))
-        }
-        kok.addView(arkaPlanIzinDugmesi)
-        kok.addView(dugme("Health Connect ayarlarını aç") { saglikAyarlariniAc() })
-        saglikNotu = aciklama("")
-        kok.addView(saglikNotu)
 
-        kok.addView(bolum("Limit bildirimleri"))
-        kok.addView(
-            aciklama(
-                "Sosyal medya gibi üst sınırlı hedefler limitin %80'ine ulaşınca ve aşılınca, hedef ve eşik " +
-                    "başına günde en çok bir kez bildirim gelir.",
-            ),
-        )
-        bildirimDurumu = durumGorunumu()
-        kok.addView(bildirimDurumu)
-        bildirimDugmesi = dugme("Bildirim izni ver") { bildirimIzniIste() }
-        kok.addView(bildirimDugmesi)
-        bildirimNotu = aciklama("")
-        kok.addView(bildirimNotu)
-
-        kok.addView(bolum("Eşitleme"))
-        esitleDugmesi = dugme("Şimdi eşitle") { esitle(elle = true) }
-        kok.addView(esitleDugmesi)
-        sonEsitleme = aciklama("")
-        kok.addView(sonEsitleme)
-        sonHata = aciklama("").apply { setTextColor(Color.parseColor(KIRMIZI)) }
-        kok.addView(sonHata)
-
-        return ScrollView(this).apply {
+        val kaydirici = ScrollView(this).apply {
             isFillViewport = true
-            // Sistem çubuğu boşlukları ScrollView'a verilir (içeriğe değil): padding alanı kırpıldığından
-            // kaydırılan içerik üstte saat/pil çubuğunun, altta gezinme çubuğunun altına girmez.
+            // Sistem çubuğu boşlukları ScrollView'a verilir: içerik saat/gezinme çubuğuna girmez,
+            // arka plan ise kenardan kenara tüm ekranı doldurmaya devam eder.
             clipToPadding = true
             setOnApplyWindowInsetsListener { gorunum, insets ->
-                // targetSdk 35 (Android 15): pencere kenardan kenara çizilir, boşluklar elle eklenir.
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     val cubuk = insets.getInsets(
                         WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
@@ -536,52 +238,807 @@ class MainActivity : Activity() {
                 }
                 insets
             }
-            addView(kok)
+            if (plan.ikiSutunluMu) {
+                val hedefGenislik = minOf(resources.displayMetrics.widthPixels, dp(plan.maxGenislikDp))
+                addView(
+                    sutun,
+                    FrameLayout.LayoutParams(
+                        hedefGenislik,
+                        FrameLayout.LayoutParams.WRAP_CONTENT,
+                        Gravity.CENTER_HORIZONTAL,
+                    ),
+                )
+            } else {
+                addView(sutun)
+            }
+        }
+        kok.addView(
+            kaydirici,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT,
+            ),
+        )
+        return kok
+    }
+
+    private fun ustSimgeDugmesi(simge: String, aciklama: String, tiklama: () -> Unit): TextView =
+        TextView(this).apply {
+            text = simge
+            contentDescription = aciklama
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 19f)
+            setTextColor(Tema.YAZI)
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Tema.CAM)
+                setStroke(dp(1), 0x26FFFFFF)
+            }
+            setOnClickListener { tiklama() }
+        }
+
+    // ------------------------------------------------------------------ Pano çizimi
+
+    /** Son çizilen özet: kart/hap dokunuşları manuel tik penceresini bununla açar. */
+    private var sonOzet: WidgetOzeti? = null
+
+    /** Hedef manuel işaretlenebiliyorsa görünüme dokununca tik penceresini açar. */
+    private fun isaretTiklamasi(gorunum: View, hedefId: String) {
+        val ozet = sonOzet ?: return
+        val hedef = ozet.isaretHedefleri.firstOrNull { it.hedefId == hedefId } ?: return
+        gorunum.isClickable = true
+        gorunum.setOnClickListener {
+            IsaretPenceresi.ac(this, hedef, ozet.bugun) { panoyuCiz() }
         }
     }
 
-    private fun baslik(metin: String, sp: Int) = TextView(this).apply {
-        text = metin
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, sp.toFloat())
-        setTypeface(typeface, Typeface.BOLD)
-        setTextColor(Color.parseColor("#0F172A"))
+    /** Panoda kartı olmayan (haftalık vb.) işaretlenebilir hedefler için tek dokunuşluk haplar. */
+    private fun isaretKutusu(hedefler: List<IsaretHedefi>): View {
+        val kutu = camKutu(paddingYatayDp = 14, paddingDikeyDp = 12)
+        kutu.addView(
+            TextView(this).apply {
+                text = "MANUEL İŞARET"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                letterSpacing = 0.14f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(Tema.SOLUK)
+            },
+        )
+        val akis = AkisYerlesimi(this).apply {
+            yatayBosluk = dp(8)
+            dikeyBosluk = dp(8)
+        }
+        for (h in hedefler) {
+            val ek = h.bugunkuDeger?.let { " · bugün ${Tempo.miktar(it, h.birim)}" }.orEmpty()
+            val hap = TextView(this).apply {
+                text = "＋ ${h.baslik}$ek"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTextColor(Tema.YAZI)
+                setPadding(dp(12), dp(7), dp(12), dp(7))
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(14).toFloat()
+                    setColor(0x14FFFFFF)
+                    setStroke(dp(1), 0x26FFFFFF)
+                }
+            }
+            isaretTiklamasi(hap, h.hedefId)
+            akis.addView(hap)
+        }
+        kutu.addView(
+            akis,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(8) },
+        )
+        return kutu
     }
 
-    private fun bolum(metin: String) = baslik(metin, 18).apply {
-        setPadding(0, dp(24), 0, dp(4))
+    private fun panoyuCiz() {
+        yenileDugmesiniGuncelle()
+        icerikKabi.removeAllViews()
+
+        if (!depo.eslesmisMi()) {
+            icerikKabi.addView(karsilamaKarti())
+            return
+        }
+
+        val hamOzet = WidgetOzeti.jsondan(depo.widgetOzeti)
+        if (hamOzet == null) {
+            icerikKabi.addView(beklemeKarti())
+            return
+        }
+        val bekleyenler = IsaretKuyrugu.temizleBayatlar(
+            IsaretKuyrugu.oku(depo.bekleyenIsaretlerJson),
+            hamOzet.bugun,
+        )
+        val ozet = IsaretKuyrugu.ozeteUygula(hamOzet, bekleyenler)
+        sonOzet = ozet
+
+        val simdiMs = System.currentTimeMillis()
+        val tema = depo.tema
+        val gecen = Tempo.gunIlerlemesi(ozet, simdiMs)
+        val plan = yerlesimPlani()
+
+        val odak = Tempo.odak(ozet, simdiMs)
+        val renkliKartlar = ozet.kartlar.mapIndexed { i, kart -> kart to Tema.hedefRengi(i) }
+        val aciklar = renkliKartlar.filter { !Tempo.tamamMi(it.first) }
+        val bitenler = renkliKartlar.filter { Tempo.tamamMi(it.first) }
+        val kartIdleri = ozet.kartlar.map { it.hedefId }.toSet()
+        val digerleri = ozet.isaretHedefleri.filter { it.hedefId !in kartIdleri }
+
+        if (plan.ikiSutunluMu) {
+            val ikiSutun = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                isBaselineAligned = false
+            }
+
+            // Sol sütun: Odak + Zincir halkaları + Hedefleri yönet
+            val solSutun = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            if (odak != null) {
+                solSutun.addView(odakKarti(odak), kartYerlesim(ustBoslukDp = 0))
+            }
+            solSutun.addView(
+                zincirKutusu(ozet, tema),
+                kartYerlesim(ustBoslukDp = if (odak != null) 12 else 0),
+            )
+            solSutun.addView(hedefleriYonetKarti(tema), kartYerlesim(ustBoslukDp = 12))
+
+            // Sağ sütun: Hedef kartları + Tamamlananlar + Manuel işaret hapları
+            val sagSutun = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            if (ozet.kartlar.isEmpty()) {
+                sagSutun.addView(bosHedefKarti(), kartYerlesim(ustBoslukDp = 0))
+            } else {
+                hedefKartlariniEkle(
+                    kap = sagSutun,
+                    aciklar = aciklar,
+                    gecen = gecen,
+                    ciftli = plan.hedefKartlariCiftliMi,
+                    ilkUstBoslukDp = 0,
+                )
+            }
+            if (bitenler.isNotEmpty()) {
+                sagSutun.addView(
+                    tamamlananlarKutusu(bitenler),
+                    kartYerlesim(ustBoslukDp = if (sagSutun.childCount > 0) 10 else 0),
+                )
+            }
+            if (digerleri.isNotEmpty()) {
+                sagSutun.addView(
+                    isaretKutusu(digerleri),
+                    kartYerlesim(ustBoslukDp = if (sagSutun.childCount > 0) 10 else 0),
+                )
+            }
+
+            ikiSutun.addView(
+                solSutun,
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, plan.solAgirlik),
+            )
+            ikiSutun.addView(
+                sagSutun,
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, plan.sagAgirlik).apply {
+                    marginStart = dp(plan.sutunArasiBoslukDp)
+                },
+            )
+            icerikKabi.addView(ikiSutun, kartYerlesim(ustBoslukDp = 0))
+            icerikKabi.addView(altBilgiSatiri(ozet, simdiMs, bekleyenler.size))
+            return
+        }
+
+        // Telefon (tek sütun): mevcut dikey düzen birebir korunur.
+        if (odak != null) {
+            icerikKabi.addView(odakKarti(odak), kartYerlesim(ustBoslukDp = 0))
+        }
+        icerikKabi.addView(zincirKutusu(ozet, tema), kartYerlesim(ustBoslukDp = if (odak != null) 12 else 0))
+
+        if (ozet.kartlar.isEmpty()) {
+            icerikKabi.addView(bosHedefKarti(), kartYerlesim(ustBoslukDp = 12))
+        } else {
+            hedefKartlariniEkle(
+                kap = icerikKabi,
+                aciklar = aciklar,
+                gecen = gecen,
+                ciftli = false,
+                ilkUstBoslukDp = 10,
+            )
+        }
+
+        if (bitenler.isNotEmpty()) {
+            icerikKabi.addView(tamamlananlarKutusu(bitenler), kartYerlesim(ustBoslukDp = 10))
+        }
+        if (digerleri.isNotEmpty()) {
+            icerikKabi.addView(isaretKutusu(digerleri), kartYerlesim(ustBoslukDp = 10))
+        }
+        icerikKabi.addView(hedefleriYonetKarti(tema), kartYerlesim(ustBoslukDp = 12))
+        icerikKabi.addView(altBilgiSatiri(ozet, simdiMs, bekleyenler.size))
     }
 
-    private fun aciklama(metin: String) = TextView(this).apply {
-        text = metin
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-        setTextColor(Color.parseColor("#475569"))
-        setPadding(0, dp(4), 0, dp(4))
+    private fun hedefKartlariniEkle(
+        kap: LinearLayout,
+        aciklar: List<Pair<WidgetKarti, Int>>,
+        gecen: Double,
+        ciftli: Boolean,
+        ilkUstBoslukDp: Int,
+    ) {
+        if (!ciftli || aciklar.size < 2) {
+            for ((indeks, oge) in aciklar.withIndex()) {
+                val (kart, renk) = oge
+                val gorunum = hedefKarti(kart, Tempo.hesapla(kart, gecen), renk)
+                isaretTiklamasi(gorunum, kart.hedefId)
+                kap.addView(gorunum, kartYerlesim(ustBoslukDp = if (indeks == 0) ilkUstBoslukDp else 10))
+            }
+            return
+        }
+
+        val satirlar = PanoYerlesimi.ciftliSatirlar(aciklar)
+        for ((satirIndeks, cift) in satirlar.withIndex()) {
+            val satir = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                isBaselineAligned = false
+            }
+            val (ilkKart, ilkRenk) = cift.first
+            val ilkGorunum = hedefKarti(ilkKart, Tempo.hesapla(ilkKart, gecen), ilkRenk)
+            isaretTiklamasi(ilkGorunum, ilkKart.hedefId)
+            satir.addView(
+                ilkGorunum,
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+            )
+
+            val ikinci = cift.second
+            val ikinciGorunum: View = if (ikinci != null) {
+                val (ikinciKart, ikinciRenk) = ikinci
+                hedefKarti(ikinciKart, Tempo.hesapla(ikinciKart, gecen), ikinciRenk).also {
+                    isaretTiklamasi(it, ikinciKart.hedefId)
+                }
+            } else {
+                View(this)
+            }
+            satir.addView(
+                ikinciGorunum,
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = dp(10)
+                },
+            )
+            kap.addView(satir, kartYerlesim(ustBoslukDp = if (satirIndeks == 0) ilkUstBoslukDp else 10))
+        }
     }
 
-    private fun durumGorunumu() = TextView(this).apply {
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-        setPadding(0, dp(4), 0, dp(4))
+    private fun yerlesimPlani(): PanoYerlesimPlani {
+        val config = resources.configuration
+        return PanoYerlesimi.hesapla(config.screenWidthDp, config.smallestScreenWidthDp)
     }
 
-    private fun girdi(ipucu: String) = EditText(this).apply {
-        hint = ipucu
-        setSingleLine()
-        importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+    private fun karsilamaKarti(): View {
+        val tema = depo.tema
+        val kart = camKutu(paddingYatayDp = 20, paddingDikeyDp = 20)
+        kart.addView(
+            TextView(this).apply {
+                text = "Checkpaper'a hoş geldin"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Tema.YAZI)
+            },
+        )
+        kart.addView(
+            TextView(this).apply {
+                text = "Günlük hedeflerini, tempo durumunu ve zincirini burada takip etmek için cihazını " +
+                    "paneldeki anahtarla eşleştir."
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setTextColor(Tema.SOLUK)
+                setLineSpacing(0f, 1.3f)
+                setPadding(0, dp(8), 0, dp(16))
+            },
+        )
+        kart.addView(
+            Button(this).apply {
+                text = "Ayarları aç / Eşleştir"
+                isAllCaps = false
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(0xFF0A0B1A.toInt())
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(14).toFloat()
+                    setColor(tema.vurgu)
+                }
+                val y = dp(12)
+                setPadding(dp(18), y, dp(18), y)
+                minimumHeight = dp(46)
+                setOnClickListener { ayarlariAc() }
+            },
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+        kart.addView(
+            TextView(this).apply {
+                text = "Paneli aç ↗"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTextColor(tema.vurgu)
+                gravity = Gravity.CENTER
+                setPadding(dp(8), dp(12), dp(8), dp(2))
+                isClickable = true
+                setOnClickListener { AyarlarActivity.paneliAc(this@MainActivity) }
+            },
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(4) },
+        )
+        return kart
     }
 
-    private fun dugme(metin: String, tiklama: () -> Unit) = Button(this).apply {
-        text = metin
-        isAllCaps = false
-        setOnClickListener { tiklama() }
+    private fun beklemeKarti(): View {
+        val kart = camKutu(paddingYatayDp = 18, paddingDikeyDp = 18)
+        kart.addView(
+            TextView(this).apply {
+                text = "Veri bekleniyor…"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                setTextColor(Tema.YAZI)
+            },
+        )
+        val durum = depo.widgetDurumu
+        if (!durum.isNullOrEmpty()) {
+            kart.addView(
+                TextView(this).apply {
+                    text = durum
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                    setTextColor(0xFFFDBA74.toInt())
+                    setPadding(0, dp(6), 0, 0)
+                },
+            )
+        }
+        return kart
     }
 
-    private companion object {
-        const val YESIL = "#047857"
-        const val KIRMIZI = "#B91C1C"
-        const val GRI = "#475569"
-        /** İzin penceresi bu süreden kısa sürede sonuçla döndüyse hiç gösterilmemiş sayılır. */
-        const val HIZLI_DONUS_MS = 1_500L
-        const val ISTEK_SAGLIK = 4101
-        const val ISTEK_BILDIRIM = 4102
+    private fun bosHedefKarti(): View {
+        val kart = camKutu(paddingYatayDp = 16, paddingDikeyDp = 16)
+        kart.addView(
+            TextView(this).apply {
+                text = "Bugün için görünen günlük hedef yok."
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setTextColor(Tema.SOLUK)
+            },
+        )
+        return kart
     }
+
+    /** Sol renkli dikey çizgili "ŞİMDİ / DİKKAT / BUGÜN" kartı. */
+    private fun odakKarti(odak: Odak): View {
+        val (cizgiUst, cizgiAlt, vurguRenk) = when (odak.ton) {
+            "yetismez" -> Triple(Tema.KIRMIZI, 0xFFE11D48.toInt(), 0xFFFCA5A5.toInt())
+            "geride" -> Triple(Tema.TURUNCU, 0xFFF43F5E.toInt(), 0xFFFDBA74.toInt())
+            else -> Triple(Tema.YESIL, 0xFF22D3EE.toInt(), 0xFF6EE7B7.toInt())
+        }
+
+        val kart = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            background = camArkaPlan(resources.displayMetrics.density)
+            setPadding(dp(14), dp(14), dp(16), dp(14))
+        }
+
+        val cizgi = View(this).apply {
+            minimumHeight = dp(38)
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(cizgiUst, cizgiAlt),
+            ).apply {
+                cornerRadius = dp(4).toFloat()
+            }
+        }
+        kart.addView(
+            cizgi,
+            LinearLayout.LayoutParams(dp(4), LinearLayout.LayoutParams.MATCH_PARENT).apply {
+                marginEnd = dp(12)
+            },
+        )
+
+        val metinAlani = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        metinAlani.addView(
+            TextView(this).apply {
+                text = PanoMetni.odakEtiketi(odak.ton)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                setTypeface(null, Typeface.BOLD)
+                letterSpacing = 0.16f
+                setTextColor(vurguRenk)
+            },
+        )
+
+        val cumle = SpannableStringBuilder().apply {
+            append(odak.on)
+            val bas = length
+            append(odak.vurgu)
+            val bit = length
+            setSpan(StyleSpan(Typeface.BOLD), bas, bit, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(ForegroundColorSpan(vurguRenk), bas, bit, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            append(odak.son)
+        }
+        metinAlani.addView(
+            TextView(this).apply {
+                text = cumle
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTextColor(Tema.YAZI)
+                setLineSpacing(0f, 1.25f)
+                setPadding(0, dp(4), 0, 0)
+            },
+        )
+        kart.addView(
+            metinAlani,
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+        )
+        return kart
+    }
+
+    /** Üstte unvan rozeti, ortada iç içe halkalar + zincir sayısı, altta kalkan bilgisi. */
+    private fun zincirKutusu(ozet: WidgetOzeti, tema: Tema): View {
+        val kart = camKutu(paddingYatayDp = 16, paddingDikeyDp = 16)
+
+        // Üst: unvan rozeti
+        val unvanStil = PanoMetni.unvanStili(ozet.unvan)
+        val unvanRozeti = TextView(this).apply {
+            text = ozet.unvan.uppercase(trLocale)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            setTypeface(null, Typeface.BOLD)
+            letterSpacing = 0.10f
+            setTextColor(unvanStil.yaziRengi)
+            setPadding(dp(12), dp(5), dp(12), dp(5))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(unvanStil.renk1, unvanStil.renk2, unvanStil.renk3),
+            ).apply {
+                cornerRadius = dp(999).toFloat()
+            }
+        }
+        kart.addView(
+            unvanRozeti,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+
+        // Orta: iç içe halkalar ve merkezdeki büyük zincir sayısı + "GÜN"
+        val halkaAlani = FrameLayout(this)
+        val halkalarGorunumu = ZincirHalkalariGorunumu(this).apply {
+            halkalariAyarla(
+                ozet.kartlar.mapIndexed { i, k ->
+                    HalkaVerisi(Tema.hedefRengi(i), PanoMetni.halkaOrani(k).toFloat())
+                },
+            )
+        }
+        val halkaBoyutu = dp(212)
+        halkaAlani.addView(
+            halkalarGorunumu,
+            FrameLayout.LayoutParams(halkaBoyutu, halkaBoyutu, Gravity.CENTER),
+        )
+
+        val merkez = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+        }
+        merkez.addView(
+            TextView(this).apply {
+                text = ozet.zincir.toString()
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 44f)
+                typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
+                letterSpacing = -0.03f
+                includeFontPadding = false
+                setTextColor(Tema.YAZI)
+            },
+        )
+        merkez.addView(
+            TextView(this).apply {
+                text = "GÜN"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                setTypeface(null, Typeface.BOLD)
+                letterSpacing = 0.16f
+                setTextColor(tema.vurgu)
+                setPadding(0, dp(2), 0, 0)
+            },
+        )
+        halkaAlani.addView(
+            merkez,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER,
+            ),
+        )
+        kart.addView(
+            halkaAlani,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply {
+                topMargin = dp(10)
+                bottomMargin = dp(10)
+            },
+        )
+
+        // Alt: kalkan hakkı + varsa "Kalkan kullanıldı" notu
+        val altSatir = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        altSatir.addView(
+            TextView(this).apply {
+                text = "🛡 ${ozet.hak}/2 kalkan"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTextColor(0xFFB4B9CC.toInt())
+            },
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+        )
+        if (ozet.kalkanKullanildi) {
+            altSatir.addView(
+                TextView(this).apply {
+                    text = "Kalkan kullanıldı"
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                    setTextColor(Tema.KALKAN)
+                    setPadding(dp(10), dp(4), dp(10), dp(4))
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(999).toFloat()
+                        setColor(0x2438BDF8)
+                    }
+                },
+            )
+        }
+        kart.addView(altSatir)
+        return kart
+    }
+
+    /** Açık bir günlük hedefin cam kutusu: başlık + tempo hapı, büyük rakam, parlayan ilerleme rayı. */
+    private fun hedefKarti(kart: WidgetKarti, tempo: TempoSonucu, renk: Int): View {
+        val kutu = camKutu(paddingYatayDp = 16, paddingDikeyDp = 14)
+
+        // Üst: renkli nokta + BÜYÜK HARF başlık + sağda tempo hapı
+        val ust = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val nokta = View(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(renk)
+            }
+        }
+        ust.addView(
+            nokta,
+            LinearLayout.LayoutParams(dp(8), dp(8)).apply { marginEnd = dp(8) },
+        )
+        ust.addView(
+            TextView(this).apply {
+                text = kart.baslik.uppercase(trLocale)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTypeface(null, Typeface.BOLD)
+                letterSpacing = 0.12f
+                setTextColor(Tema.SOLUK)
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            },
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(8)
+            },
+        )
+
+        val (hapZemin, hapYazi) = when (tempo.durum) {
+            TempoDurumu.YOLUNDA -> 0x2634D399 to 0xFF6EE7B7.toInt()
+            TempoDurumu.GERIDE -> 0x29FB923C to 0xFFFDBA74.toInt()
+            TempoDurumu.YETISMEZ -> 0x29F87171 to 0xFFFCA5A5.toInt()
+        }
+        ust.addView(
+            TextView(this).apply {
+                text = Tempo.etiket(tempo.durum, kart.yon)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(hapYazi)
+                setPadding(dp(10), dp(4), dp(10), dp(4))
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(999).toFloat()
+                    setColor(hapZemin)
+                }
+            },
+        )
+        kutu.addView(ust)
+
+        // Orta: büyük rakam + küçük birim / kalan özeti
+        val rakam = PanoMetni.kartAnaRakam(kart)
+        val rakamMetni = SpannableStringBuilder().apply {
+            append(rakam.buyuk)
+            append("  ")
+            val altBas = length
+            append(rakam.alt)
+            setSpan(RelativeSizeSpan(0.46f), altBas, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(ForegroundColorSpan(0xFF8A90A6.toInt()), altBas, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        kutu.addView(
+            TextView(this).apply {
+                text = rakamMetni
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f)
+                typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+                letterSpacing = -0.02f
+                setTextColor(Tema.YAZI)
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+                fontFeatureSettings = "tnum"
+            },
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(6) },
+        )
+
+        // Alt: parlayan ilerleme rayı + beklenen tempo çizgisi
+        val isaret = if (PanoMetni.isaretGosterilsinMi(kart, tempo.beklenenOran)) {
+            tempo.beklenenOran?.toFloat()
+        } else {
+            null
+        }
+        val ray = IlerlemeRayiGorunumu(this).apply {
+            ayarla(
+                oran = PanoMetni.rayOrani(kart).toFloat(),
+                renk = renk,
+                asim = PanoMetni.asimMi(kart),
+                beklenenOran = isaret,
+            )
+        }
+        kutu.addView(
+            ray,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { topMargin = dp(6) },
+        )
+        return kutu
+    }
+
+    /** Tamamlanan hedefler küçük, üstü çizili haplar halinde toplanır. */
+    private fun tamamlananlarKutusu(bitenler: List<Pair<WidgetKarti, Int>>): View {
+        val kutu = camKutu(paddingYatayDp = 12, paddingDikeyDp = 12)
+        val akis = AkisYerlesimi(this).apply {
+            yatayBosluk = dp(8)
+            dikeyBosluk = dp(8)
+        }
+        for ((kart, renk) in bitenler) {
+            val bronz = kart.sonuc == "bronz"
+            val hapMetni = SpannableStringBuilder().apply {
+                append("✓ ")
+                setSpan(ForegroundColorSpan(renk), 0, 2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(StyleSpan(Typeface.BOLD), 0, 2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+
+                val cizgiBas = length
+                val degerBit = cizgiBas + PanoMetni.hapDegeri(kart).length
+                append(PanoMetni.tamamlananHapMetni(kart))
+                setSpan(ForegroundColorSpan(0xFFE5E7F0.toInt()), cizgiBas, degerBit, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                setSpan(StyleSpan(Typeface.BOLD), cizgiBas, degerBit, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                if (degerBit < length) {
+                    setSpan(ForegroundColorSpan(Tema.SOLUK), degerBit, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                setSpan(StrikethroughSpan(), cizgiBas, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            val hap = TextView(this).apply {
+                text = hapMetni
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setPadding(dp(11), dp(6), dp(11), dp(6))
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(14).toFloat()
+                    setColor(if (bronz) 0x1AD08A54 else 0x1434D399)
+                    setStroke(dp(1), if (bronz) 0x4DD08A54 else 0x3834D399)
+                }
+            }
+            isaretTiklamasi(hap, kart.hedefId)
+            akis.addView(hap)
+        }
+        kutu.addView(
+            akis,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+        return kutu
+    }
+
+    /** Web panelini açan cam kutu satırı: hedef ekleme, eşik değiştirme ve silme. */
+    private fun hedefleriYonetKarti(tema: Tema): View {
+        val satir = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = camArkaPlan(resources.displayMetrics.density)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            isClickable = true
+            setOnClickListener { AyarlarActivity.paneliAc(this@MainActivity) }
+        }
+        val metinler = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        metinler.addView(
+            TextView(this).apply {
+                text = "Hedefleri yönet"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(Tema.YAZI)
+            },
+        )
+        metinler.addView(
+            TextView(this).apply {
+                text = "Hedef ekle, eşikleri değiştir, sil"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTextColor(Tema.SOLUK)
+                setPadding(0, dp(2), 0, 0)
+            },
+        )
+        satir.addView(
+            metinler,
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dp(12)
+            },
+        )
+        satir.addView(
+            TextView(this).apply {
+                text = "↗"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(tema.vurgu)
+            },
+        )
+        return satir
+    }
+
+    private fun altBilgiSatiri(ozet: WidgetOzeti, simdiMs: Long, bekleyenSayisi: Int): View {
+        val kap = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(4), dp(14), dp(4), dp(4))
+        }
+        val sure = PanoMetni.gecenSureMetni(ozet.hesapMs, simdiMs)
+        kap.addView(
+            TextView(this).apply {
+                text = if (yenileniyor.get()) "$sure · Güncelleniyor…" else sure
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                setTextColor(Tema.SOLUK)
+            },
+        )
+        val kuyrukNotu = IsaretKuyrugu.durumMetni(bekleyenSayisi)
+        if (kuyrukNotu != null) {
+            kap.addView(
+                TextView(this).apply {
+                    text = kuyrukNotu
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTextColor(Tema.KALKAN)
+                    setPadding(0, dp(3), 0, 0)
+                },
+            )
+        }
+        val durumNotu = depo.widgetDurumu
+        if (!durumNotu.isNullOrEmpty()) {
+            kap.addView(
+                TextView(this).apply {
+                    text = durumNotu
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    setTextColor(0xFFFDBA74.toInt())
+                    setPadding(0, dp(3), 0, 0)
+                },
+            )
+        }
+        return kap
+    }
+
+    // ------------------------------------------------------------------ Yardımcılar
+
+    private fun camKutu(paddingYatayDp: Int, paddingDikeyDp: Int): LinearLayout =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = camArkaPlan(resources.displayMetrics.density)
+            setPadding(dp(paddingYatayDp), dp(paddingDikeyDp), dp(paddingYatayDp), dp(paddingDikeyDp))
+        }
+
+    private fun kartYerlesim(ustBoslukDp: Int): LinearLayout.LayoutParams =
+        LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { topMargin = dp(ustBoslukDp) }
+
+    private fun dp(deger: Int): Int =
+        TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP,
+            deger.toFloat(),
+            resources.displayMetrics,
+        ).toInt()
 }

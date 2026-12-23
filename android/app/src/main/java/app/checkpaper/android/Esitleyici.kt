@@ -1,6 +1,8 @@
 package app.checkpaper.android
 
 import java.io.IOException
+import java.time.Instant
+import java.time.ZoneId
 
 data class SunucuYaniti(val kod: Int, val govde: String)
 
@@ -37,8 +39,24 @@ class Esitleyici(
     private val kaynak: OlayKaynagi,
     private val istemci: EsitlemeIstemcisi,
     private val depo: DurumDeposu,
+    private val isaretKuyrugu: IsaretKuyrukDeposu?,
+    private val bugunTarihi: (Long) -> String = { ms ->
+        Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDate().toString()
+    },
     private val izinVarMi: () -> Boolean,
 ) {
+    constructor(
+        kaynak: OlayKaynagi,
+        istemci: EsitlemeIstemcisi,
+        depo: DurumDeposu,
+        izinVarMi: () -> Boolean,
+    ) : this(
+        kaynak = kaynak,
+        istemci = istemci,
+        depo = depo,
+        isaretKuyrugu = null,
+        izinVarMi = izinVarMi,
+    )
     private sealed interface ParcaSonucu {
         data object Tamam : ParcaSonucu
         data class Reddedildi(val ozet: String) : ParcaSonucu
@@ -50,6 +68,8 @@ class Esitleyici(
 
     private fun esitleKilitli(adres: String, anahtar: String, simdiMs: Long): EsitlemeSonucu {
         depo.sonDenemeMs = simdiMs
+        // Çevrimdışı manuel işaretler oturum eşitlemesinin sonucundan bağımsız boşaltılır.
+        bekleyenIsaretleriBosalt(adres, anahtar, simdiMs)
         if (!izinVarMi()) return basarisiz("Kullanım erişimi izni verilmemiş")
 
         val baslangicMs = if (depo.sonBasariliMs <= 0L) {
@@ -100,6 +120,11 @@ class Esitleyici(
         depo.sonBasariliMs = simdiMs
         depo.sonHata = if (reddedilen > 0) "$reddedilen oturum reddedildi (${sonRed.orEmpty()})" else null
         return EsitlemeSonucu.Basarili(gonderilen, reddedilen)
+    }
+
+    private fun bekleyenIsaretleriBosalt(adres: String, anahtar: String, simdiMs: Long) {
+        val kuyruk = isaretKuyrugu ?: return
+        IsaretKuyrugu.bosalt(istemci, adres, anahtar, kuyruk, bugunTarihi(simdiMs))
     }
 
     private fun parcaGonder(adres: String, anahtar: String, parca: List<Oturum>): ParcaSonucu {

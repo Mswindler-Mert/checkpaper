@@ -1,45 +1,110 @@
-import type { GorunumDurumu } from '../veri/useArkaplanVerisi.ts'
+import { memo } from 'react'
 
-const MESAJLAR: Record<GorunumDurumu, string> = {
+import type { BaglantiHataNedeni } from '../veri/istemci.ts'
+import type { GorunumDurumu } from '../veri/useArkaplanVerisi.ts'
+import { baglantiHatasiBasligi, gecenSureMetni, sonrakiDenemeMetni } from './durumMetni.ts'
+
+type KartDurumu = Exclude<GorunumDurumu, 'tamam'>
+type DurumTonu = 'amber' | 'rose' | 'vurgu'
+
+const DURUM_MESAJLARI: Record<Exclude<KartDurumu, 'cevrimdisi'>, string> = {
   anahtar_yok: "Cihaz anahtarı yok: Lively'de Customise menüsünden gir.",
   anahtar_gecersiz: 'Cihaz anahtarı biçimi geçersiz (ck_ ile başlamalı).',
   sunucu_yok: 'Sunucu adresi eksik ya da geçersiz (https://<proje-ref>.supabase.co).',
   yukleniyor: 'Yükleniyor…',
-  tamam: '',
-  cevrimdisi: 'Çevrimdışı — son bilinen veri gösteriliyor.',
   yetkisiz: 'Anahtar geçersiz ya da iptal edildi. Panelden yenisini oluştur.',
 }
 
-function gecenSure(alindi: number, simdi: number): string {
-  const dk = Math.max(0, Math.round((simdi - alindi) / 60_000))
-  return dk < 1 ? 'az önce' : `${dk} dk önce`
+function durumTonu(durum: KartDurumu): DurumTonu {
+  if (durum === 'cevrimdisi') return 'amber'
+  if (durum === 'yetkisiz' || durum === 'anahtar_gecersiz' || durum === 'sunucu_yok') return 'rose'
+  return 'vurgu'
 }
 
-export function DurumSatiri({
+export const DurumSatiri = memo(function DurumSatiri({
   durum,
   alindi,
   simdi,
   saatSapmasi,
+  baglantiHatasi,
+  sonrakiDeneme,
+  yenileniyor,
+  onYenile,
 }: {
   durum: GorunumDurumu
   alindi: number | null
   simdi: number
   saatSapmasi: boolean
+  baglantiHatasi: BaglantiHataNedeni | null
+  sonrakiDeneme: number | null
+  yenileniyor: boolean
+  onYenile: () => void
 }) {
-  const mesaj =
-    durum === 'tamam' && alindi !== null
-      ? `Son güncelleme ${gecenSure(alindi, simdi)}`
-      : durum === 'cevrimdisi' && alindi !== null
-        ? `${MESAJLAR.cevrimdisi} (${gecenSure(alindi, simdi)})`
-        : MESAJLAR[durum]
-  const uyari = durum === 'yetkisiz' || durum === 'cevrimdisi'
+  if (durum === 'tamam') {
+    return (
+      <div className="durum-kapsayici">
+        <div className="durum-satir">
+          <span aria-hidden className="durum-nokta" data-ton="tamam" />
+          <span>
+            {alindi !== null ? `Son güncelleme ${gecenSureMetni(alindi, simdi)}` : 'Güncel'}
+          </span>
+          <button
+            type="button"
+            disabled={yenileniyor}
+            className="durum-dugme-ince"
+            onClick={onYenile}
+          >
+            {yenileniyor ? 'Yenileniyor…' : 'Yenile'}
+          </button>
+        </div>
+        {saatSapmasi && (
+          <p className="saat-uyari" role="status">
+            <span aria-hidden className="durum-nokta" data-ton="amber" />
+            <span>Cihaz saati sunucu saatinden 5 dk&apos;dan fazla farklı.</span>
+          </p>
+        )}
+      </div>
+    )
+  }
+
+  const ton = durumTonu(durum)
+  const hataMi = ton === 'rose'
+  const baslik =
+    durum === 'cevrimdisi'
+      ? baglantiHatasiBasligi(baglantiHatasi, alindi !== null)
+      : DURUM_MESAJLARI[durum]
+
+  const altParcalar: string[] = []
+  if (alindi !== null) {
+    altParcalar.push(`Son güncelleme ${gecenSureMetni(alindi, simdi)}`)
+  }
+  if (durum === 'cevrimdisi' && !yenileniyor) {
+    const deneme = sonrakiDenemeMetni(sonrakiDeneme, simdi)
+    if (deneme) altParcalar.push(deneme)
+  }
 
   return (
-    <div className="flex shrink-0 flex-col gap-1 text-[0.72rem]">
-      <p className={uyari ? 'text-amber-300' : 'text-zinc-400'}>{mesaj}</p>
+    <div className="durum-kapsayici">
+      <div role={hataMi ? 'alert' : 'status'} className="durum-kart" data-ton={ton}>
+        <div className="durum-icerik">
+          <span aria-hidden className="durum-nokta" data-ton={ton} />
+          <div className="min-w-0">
+            <p className="durum-baslik">{baslik}</p>
+            {altParcalar.length > 0 && <p className="durum-alt">{altParcalar.join(' · ')}</p>}
+          </div>
+        </div>
+        {durum === 'cevrimdisi' && (
+          <button type="button" disabled={yenileniyor} className="durum-dugme" onClick={onYenile}>
+            {yenileniyor ? 'Yenileniyor…' : 'Tekrar dene'}
+          </button>
+        )}
+      </div>
       {saatSapmasi && (
-        <p className="text-amber-300">Cihaz saati sunucu saatinden 5 dk'dan fazla farklı.</p>
+        <p className="saat-uyari" role="status">
+          <span aria-hidden className="durum-nokta" data-ton="amber" />
+          <span>Cihaz saati sunucu saatinden 5 dk&apos;dan fazla farklı.</span>
+        </p>
       )}
     </div>
   )
-}
+})

@@ -1,68 +1,101 @@
 import {
   kartDegeriBicimlendir,
-  kartTamamlandiMi,
   tempoEtiketi,
   type Kart,
   type SiradakiAntrenmanMetni,
   type TempoSonucu,
 } from '@checkpaper/core'
-import type { CSSProperties } from 'react'
+import { memo, type CSSProperties } from 'react'
 
+import { miktar } from '../gorunum.ts'
 import { IlerlemeCubugu } from './IlerlemeCubugu.tsx'
+import type { MenuKonumu } from './IsaretMenusu.tsx'
 import { KutlamaKatmani } from './KutlamaKatmani.tsx'
-import { TEMPO_STILI } from './tempoStili.ts'
 
 const sayi = (n: number) => n.toLocaleString('tr-TR')
 
-export function HedefKarti({
+/** Açık (henüz tamamlanmamış) bir hedefin cam kutusu. Tamamlananlar `TamamlananlarKutusu`nda durur. */
+export const HedefKarti = memo(function HedefKarti({
   kart,
   tempo,
+  renk,
   antrenman,
   kutlaniyor,
+  bekliyor,
+  menuAcik,
   sira,
+  onSec,
 }: {
   kart: Kart
   tempo: TempoSonucu
+  renk: string
   /** Yalnızca antrenman hedefinde dolu: Push → Pull → Bacak sırasındaki sıradaki tür. */
   antrenman: SiradakiAntrenmanMetni | null
   kutlaniyor: boolean
+  bekliyor: boolean
+  menuAcik: boolean
   sira: number
+  onSec: (kart: Kart, konum: MenuKonumu) => void
 }) {
-  // Tam bir en_az hedef kesindir; en_cok hedefin üstü yalnızca gün kapanınca çizilir (kesin).
-  const ustuCizili = kartTamamlandiMi(kart)
-  const karsilastirma = kart.yon === 'en_az' ? '≥' : '≤'
-  const stil = TEMPO_STILI[tempo.durum]
-  const altSatirVar = !ustuCizili || antrenman !== null
+  const haftalik = kart.periyot === 'haftalik'
+  const deger = kart.deger ?? 0
+  const asim = kart.yon === 'en_cok' && kart.deger !== undefined && deger > kart.tamEsik
 
   return (
     <li
-      className={`kart-giris relative flex flex-col gap-[0.4rem] rounded-xl border bg-black/55 py-[0.7rem] pr-[0.8rem] pl-[1rem] ${
-        kart.yon === 'en_cok' && kart.sonuc === 'bronz' ? 'border-amber-400/40' : 'border-white/10'
-      }`}
-      style={{ '--sira': sira } as CSSProperties}
+      data-hedef-kart={kart.hedefId}
+      data-bekliyor={bekliyor ? 'true' : undefined}
+      aria-busy={bekliyor || undefined}
+      aria-haspopup="dialog"
+      aria-expanded={menuAcik}
+      role="button"
+      tabIndex={0}
+      className="cam hedef-kutusu kart-giris hedef-etkilesim"
+      style={{ '--renk': renk, '--parilti': renk, '--sira': sira } as CSSProperties}
+      onClick={(e) => onSec(kart, e.currentTarget.getBoundingClientRect())}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onSec(kart, e.currentTarget.getBoundingClientRect())
+        }
+      }}
     >
-      <span
-        aria-hidden
-        className={`absolute top-2 bottom-2 left-0 w-[0.22rem] rounded-r-full ${stil.serit}`}
-      />
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="flex min-w-0 items-baseline gap-2">
-          <span
-            data-cizili={ustuCizili}
-            className={`ustu-cizili truncate text-[1.05rem] font-medium ${
-              ustuCizili ? 'text-zinc-500' : 'text-zinc-100'
-            }`}
-          >
-            {kart.baslik}
-          </span>
+      <div className="hedef-ust">
+        <span className="hedef-etiket">
+          <i />
+          <span className="truncate">{kart.baslik.toLocaleUpperCase('tr-TR')}</span>
           {kart.acilisSayisi !== undefined && (
-            <span className="shrink-0 text-[0.7rem] text-zinc-500">{kart.acilisSayisi} açılış</span>
+            <span className="hedef-ek">{kart.acilisSayisi} açılış</span>
           )}
         </span>
-        <span className="shrink-0 font-mono text-[0.85rem] text-zinc-300">
-          {kartDegeriBicimlendir(kart)} / {karsilastirma} {sayi(kart.tamEsik)} {kart.birim}
+        <span className="hedef-ust-sag">
+          {bekliyor && <span className="bekliyor-etiket">Kaydediliyor</span>}
+          <span className="tempo-hap" data-durum={tempo.durum}>
+            {tempoEtiketi(tempo.durum, kart.yon)}
+          </span>
         </span>
       </div>
+
+      {kart.yon === 'en_az' ? (
+        <p className="hedef-buyuk">
+          {kartDegeriBicimlendir(kart)}
+          <span>
+            / {sayi(kart.tamEsik)} {kart.birim}
+            {haftalik ? ' bu hafta' : ''}
+          </span>
+        </p>
+      ) : (
+        <p className="hedef-buyuk">
+          {asim
+            ? `+${miktar(deger - kart.tamEsik, kart.birim)}`
+            : miktar(kart.tamEsik - deger, kart.birim)}
+          <span>
+            {asim ? 'aşım' : 'kalan'} · {kartDegeriBicimlendir(kart)} / {sayi(kart.tamEsik)}{' '}
+            {kart.birim}
+          </span>
+        </p>
+      )}
+
       <IlerlemeCubugu
         deger={kart.deger}
         tamEsik={kart.tamEsik}
@@ -71,24 +104,13 @@ export function HedefKarti({
         sonuc={kart.sonuc}
         beklenenOran={tempo.beklenenOran}
       />
-      {altSatirVar && (
-        <div className="flex items-baseline justify-between gap-3 text-[0.78rem] leading-tight">
-          {ustuCizili ? (
-            <span />
-          ) : (
-            <span className={`font-medium ${stil.yazi}`}>
-              {tempoEtiketi(tempo.durum, kart.yon)}
-            </span>
-          )}
-          {antrenman && (
-            <span className="text-zinc-300">
-              Sıradaki: <b className="font-semibold text-sky-300">{antrenman.siradaki}</b>
-              <span className="text-zinc-500"> · {antrenman.ayrinti}</span>
-            </span>
-          )}
-        </div>
+
+      {antrenman && (
+        <p className="hedef-not">
+          Sıradaki: <b>{antrenman.siradaki}</b> · {antrenman.ayrinti}
+        </p>
       )}
       {kutlaniyor && <KutlamaKatmani />}
     </li>
   )
-}
+})

@@ -44,4 +44,27 @@ object Eslestirme {
     /** Eşleşmiş `.../functions/v1/cihaz` adresinden salt okunur `.../functions/v1/arkaplan` adresini türetir. */
     fun arkaplanAdresi(cihazAdresi: String): String =
         cihazAdresi.removeSuffix(FONKSIYON_YOLU) + ARKAPLAN_YOLU
+
+    /**
+     * Web paneli adresini (`https://ornek.pages.dev` veya şemasız `ornek.pages.dev`) doğrular ve
+     * normalleştirir. Yalnızca `https`, host'lu, kimlik bilgisi, sorgu ve parça içermeyen adresler
+     * kabul edilir; varsa yol korunur, sondaki `/` atılır; geçersizse `null`.
+     */
+    fun panelAdresiniNormallestir(girdi: String): String? {
+        val kirpilmis = girdi.trim()
+        if (kirpilmis.isEmpty()) return null
+        val semali = if (kirpilmis.contains("://")) kirpilmis else "https://$kirpilmis"
+        val temiz = semali.trimEnd('/')
+        val uri = try {
+            URI(temiz)
+        } catch (e: URISyntaxException) {
+            return null
+        }
+        if (uri.scheme?.lowercase() != "https") return null
+        val host: String = uri.host ?: return null
+        if (host.isEmpty() || uri.userInfo != null || uri.rawQuery != null || uri.rawFragment != null) {
+            return null
+        }
+        return temiz
+    }
 }
