@@ -22,6 +22,27 @@ describe('panel DB donusturuculeri', () => {
     expect(ayarlarSatiriniDonustur(null).uyanikBitis).toBe('24:00')
   })
 
+  it('gece tasmasi: sutun yoksa undefined (gizli), bossa null, doluysa tarih', () => {
+    const satir = {
+      chess_com_kullanici: null,
+      gece_baslangici: '23:00:00',
+      gun_baslangici: '04:00:00',
+      guncellendi: '2026-12-24T00:00:00Z',
+      hevy_etkin: false,
+      saat_dilimi: 'Europe/Istanbul',
+      user_id: '22222222-2222-4222-8222-222222222222',
+      uyanik_baslangic: '08:00:00',
+      uyanik_bitis: '24:00:00',
+    }
+    // Migration oncesi yanit: sutun hic gelmez.
+    const eski = satir as Parameters<typeof ayarlarSatiriniDonustur>[0]
+    expect(ayarlarSatiriniDonustur(eski).geceTasmasiBaslangic).toBeUndefined()
+    const yeni = (tarih: string | null) =>
+      ayarlarSatiriniDonustur({ ...satir, gece_tasmasi_baslangic: tarih }).geceTasmasiBaslangic
+    expect(yeni(null)).toBeNull()
+    expect(yeni('2026-12-28')).toBe('2026-12-28')
+  })
+
   it('Turkce virgullu ve noktali ondalik sayilari cozer', () => {
     expect(ondalikSayiCoz('3,5')).toBe(3.5)
     expect(ondalikSayiCoz('10000')).toBe(10000)

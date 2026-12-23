@@ -598,6 +598,40 @@ describe('ozetAl', () => {
     expect(iyimserOzet).not.toBe(ozet1)
     expect(iyimserOzet.gunlukKartlar.find((k) => k.hedefId === 'g1')?.deger).toBe(12000)
   })
+
+  it('gece tasmasi: blok surerken dunu gosterir, bitince (aradan 45 dk gecince) yeniden hesaplar', () => {
+    const veri = (tarih: string | null | undefined) =>
+      apiVerisiniGirdiyeCevir({
+        ...ornekVeri,
+        ayarlar: {
+          gun_baslangici: '04:00',
+          uyanik_baslangic: '08:00',
+          uyanik_bitis: '24:00',
+          gece_baslangici: '23:00',
+          saat_dilimi: 'Europe/Istanbul',
+          ...(tarih === undefined ? {} : { gece_tasmasi_baslangic: tarih }),
+        },
+        sessions: [
+          {
+            kategori: 'ders',
+            uygulama: null,
+            baslangic: '2026-12-13T03:00:00+03:00',
+            bitis: '2026-12-13T04:30:00+03:00',
+          },
+        ],
+      })
+    const an = (saat: string) => Date.parse(`2026-12-13T${saat}+03:00`)
+
+    const acik = veri('2026-12-01')
+    const gece = ozetAl(acik, an('03:30:00'))
+    expect(ozetAl(acik, an('05:15:00'))).toBe(gece)
+    expect(gece.bugun).toBe('2026-12-12')
+    expect(ozetAl(acik, an('05:16:00')).bugun).toBe('2026-12-13')
+
+    // Eski sunucu (alan yok) ve kapali kural: saat siniri.
+    expect(ozetAl(veri(undefined), an('04:10:00')).bugun).toBe('2026-12-13')
+    expect(ozetAl(veri(null), an('04:10:00')).bugun).toBe('2026-12-13')
+  })
 })
 
 describe('onbellek', () => {

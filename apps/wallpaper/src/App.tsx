@@ -83,7 +83,7 @@ export function App() {
     const zaman = new Date(simdi)
     return [...ozet.gunlukKartlar, ...ozet.haftalikKartlar]
       .filter((k) => k.arkaplandaGoster)
-      .map((kart) => ({ kart, tempo: tempoHesapla(kart, zaman, girdi.ayarlar) }))
+      .map((kart) => ({ kart, tempo: tempoHesapla(kart, zaman, girdi.ayarlar, ozet.bugun) }))
   }, [ozet, girdi, simdi])
 
   const odak = useMemo(

@@ -1,11 +1,25 @@
-import { bugun, sonrakiGunSiniri, type Ayarlar, type GunAnahtari } from '@checkpaper/core'
-import { useEffect, useState } from 'react'
+import {
+  aktifGun,
+  sonrakiGunSiniri,
+  type Ayarlar,
+  type GunAnahtari,
+  type Oturum,
+} from '@checkpaper/core'
+import { useEffect, useMemo, useState } from 'react'
+
+const OTURUM_YOK: readonly Oturum[] = []
 
 /**
  * Kullanıcı ayarlarına göre şu anki mantıksal günü ve zamanı döndürür.
  * Dakikada bir, sekme görünür olduğunda ve tam gün sınırında (`gun_baslangici`) otomatik yenilenir.
+ *
+ * `oturumlar` verilirse gece taşması da uygulanır: ders bloğu 04:00'ü aşarak sürüyorsa gün hâlâ
+ * dündür. Oturumlar yüklenmeden (ör. sorgu penceresi hesabında) yalnızca saat esas alınır.
  */
-export function useBugun(ayarlar: Ayarlar): { bugun: GunAnahtari; simdi: Date } {
+export function useBugun(
+  ayarlar: Ayarlar,
+  oturumlar: readonly Oturum[] = OTURUM_YOK,
+): { bugun: GunAnahtari; simdi: Date } {
   const [simdi, setSimdi] = useState(() => new Date())
 
   useEffect(() => {
@@ -29,8 +43,6 @@ export function useBugun(ayarlar: Ayarlar): { bugun: GunAnahtari; simdi: Date } 
     }
   }, [ayarlar])
 
-  return {
-    bugun: bugun(simdi, ayarlar),
-    simdi,
-  }
+  const bugun = useMemo(() => aktifGun(simdi, ayarlar, oturumlar), [simdi, ayarlar, oturumlar])
+  return { bugun, simdi }
 }

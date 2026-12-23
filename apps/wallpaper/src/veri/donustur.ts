@@ -51,6 +51,11 @@ function ayarlariCevir(ham: unknown): Ayarlar {
     uyanikBitis: metin(n, 'uyanik_bitis'),
     geceBaslangici: metin(n, 'gece_baslangici'),
     saatDilimi: metin(n, 'saat_dilimi'),
+    // Eski sunucu bu alanı göndermez: kural kapalı sayılır.
+    geceTasmasiBaslangic:
+      n['gece_tasmasi_baslangic'] === undefined || n['gece_tasmasi_baslangic'] === null
+        ? null
+        : gunAnahtariYap(metin(n, 'gece_tasmasi_baslangic')),
   }
 }
 

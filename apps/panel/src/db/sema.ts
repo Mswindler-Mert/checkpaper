@@ -11,6 +11,7 @@ export type Database = {
         Row: {
           chess_com_kullanici: string | null
           gece_baslangici: string
+          gece_tasmasi_baslangic: string | null
           gun_baslangici: string
           guncellendi: string
           hevy_etkin: boolean
@@ -22,6 +23,7 @@ export type Database = {
         Insert: {
           chess_com_kullanici?: string | null
           gece_baslangici?: string
+          gece_tasmasi_baslangic?: string | null
           gun_baslangici?: string
           guncellendi?: string
           hevy_etkin?: boolean
@@ -33,6 +35,7 @@ export type Database = {
         Update: {
           chess_com_kullanici?: string | null
           gece_baslangici?: string
+          gece_tasmasi_baslangic?: string | null
           gun_baslangici?: string
           guncellendi?: string
           hevy_etkin?: boolean

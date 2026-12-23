@@ -28,7 +28,7 @@ export function BugunSayfasi({
     kart,
     gun: ozet.bugun,
     gunKapandi: false,
-    tempo: tempoHesapla(kart, simdi, ayarlar),
+    tempo: tempoHesapla(kart, simdi, ayarlar, ozet.bugun),
     antrenman: kart.metrik === ANTRENMAN_METRIGI ? antrenman : null,
   })
   const bos = ozet.gunlukKartlar.length === 0 && ozet.haftalikKartlar.length === 0
