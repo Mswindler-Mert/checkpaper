@@ -154,12 +154,13 @@ object OzetHesabi {
 
     fun hesapla(veri: JSONObject, simdiMs: Long): WidgetOzeti {
         val ayar = UyariHesabi.ayarlariOku(veri.optJSONObject("ayarlar"))
-        val bugun = UyariHesabi.mantiksalGun(simdiMs, ayar.zone, ayar.gunBaslangici)
+        val tasma = geceTasmasi(veri.optJSONArray("sessions"), ayar)
+        val bugun = tasma.aktifGun(simdiMs)
         val hedefler = hedefleriOku(veri).filter { it.surumler.isNotEmpty() }
         val gunluk = hedefler
         val manuel = manuelIsaretler(veri.optJSONArray("manual_marks"))
         val metrikler = gunlukMetrikler(veri.optJSONArray("daily_metrics"))
-        val dilimler = gunlereDilimle(veri.optJSONArray("sessions"), ayar)
+        val dilimler = gunlereDilimle(veri.optJSONArray("sessions"), ayar, tasma)
 
         fun cozum(hedef: Hedef, gun: LocalDate): Cozum? {
             val dk = hedef.metrik in DK_METRIKLERI
@@ -170,19 +171,19 @@ object OzetHesabi {
             if (kural != null) {
                 val gunDilimleri = dilimler[gun]
                 if (gunDilimleri != null) {
-                    val gunBas = UyariHesabi.duvarSaatiMs(gun, ayar.gunBaslangici, ayar.zone)
+                    // Dilimler gün penceresine zaten kırpılı (ders/satranç taşan gecede 04:00'ü geçebilir);
+                    // yalnızca gece kuralı ek kırpma ister.
                     val pencereBas = if (kural.gece) {
                         UyariHesabi.duvarSaatiMs(gun, ayar.geceBaslangici, ayar.zone)
                     } else {
-                        gunBas
+                        Long.MIN_VALUE
                     }
-                    val gunBit = UyariHesabi.duvarSaatiMs(gun.plusDays(1), ayar.gunBaslangici, ayar.zone)
                     val adaylar = ArrayList<LongArray>()
                     for (d in gunDilimleri) {
                         if (kural.kategori != null && d.kategori != kural.kategori) continue
                         if (kural.uygulama != null && d.uygulama != kural.uygulama) continue
                         val bas = maxOf(d.baslangicMs, pencereBas)
-                        val bit = min(d.bitisMs, gunBit)
+                        val bit = d.bitisMs
                         if (bit > bas) adaylar.add(longArrayOf(bas, bit))
                     }
                     val ms = UyariHesabi.birlesikSureMs(adaylar)
@@ -497,8 +498,30 @@ object OzetHesabi {
         return harita
     }
 
-    /** core `oturumlariGunlereDilimle`: oturumlar mantıksal gün sınırlarında bölünür. */
-    private fun gunlereDilimle(oturumlar: JSONArray?, ayar: UyariHesabi.Ayar): Map<LocalDate, List<UyariHesabi.Dilim>> {
+    /** Ders oturumlarından o gecelerin çalışma sınırlarını kurar (kural kapalıysa hep gün başlangıcı). */
+    internal fun geceTasmasi(oturumlar: JSONArray?, ayar: UyariHesabi.Ayar): GeceTasmasi {
+        val dersler = ArrayList<LongArray>()
+        if (oturumlar != null && ayar.tasmaBaslangic != null) {
+            for (i in 0 until oturumlar.length()) {
+                val o = oturumlar.optJSONObject(i) ?: continue
+                if (o.optString("kategori") != "ders") continue
+                val bas = UyariHesabi.zamanMs(o.optString("baslangic")) ?: continue
+                val bit = UyariHesabi.zamanMs(o.optString("bitis")) ?: continue
+                dersler.add(longArrayOf(bas, bit))
+            }
+        }
+        return GeceTasmasi(ayar, dersler)
+    }
+
+    /**
+     * core `oturumlariGunlereDilimle`: oturumlar mantıksal gün sınırlarında bölünür. Ders ve satranç
+     * gece taşması sınırını, diğer kategoriler her zaman gün başlangıcını kullanır.
+     */
+    internal fun gunlereDilimle(
+        oturumlar: JSONArray?,
+        ayar: UyariHesabi.Ayar,
+        tasma: GeceTasmasi,
+    ): Map<LocalDate, List<UyariHesabi.Dilim>> {
         val harita = HashMap<LocalDate, MutableList<UyariHesabi.Dilim>>()
         if (oturumlar == null) return harita
         val zone: ZoneId = ayar.zone
@@ -508,16 +531,21 @@ object OzetHesabi {
             val bit = UyariHesabi.zamanMs(o.optString("bitis")) ?: continue
             if (bit <= bas) continue
             val uygulama = if (o.isNull("uygulama")) null else UyariHesabi.kanonik(o.optString("uygulama"))
+            val kategori = o.optString("kategori")
+            val calisma = GeceTasmasi.uyanKategori(kategori)
             var gun = UyariHesabi.mantiksalGun(bas, zone, ayar.gunBaslangici)
+            // Sınır yalnızca ileri kayar: 04:00'ten sonra başlayan ders de bir önceki güne düşebilir.
+            if (calisma) gun = gun.minusDays(1)
             val son = UyariHesabi.mantiksalGun(bit - 1, zone, ayar.gunBaslangici)
             while (!gun.isAfter(son)) {
-                val pb = UyariHesabi.duvarSaatiMs(gun, ayar.gunBaslangici, zone)
-                val pe = UyariHesabi.duvarSaatiMs(gun.plusDays(1), ayar.gunBaslangici, zone)
+                val pb = if (calisma) tasma.sinirMs(gun) else UyariHesabi.duvarSaatiMs(gun, ayar.gunBaslangici, zone)
+                val pe = if (calisma) tasma.sinirMs(gun.plusDays(1))
+                else UyariHesabi.duvarSaatiMs(gun.plusDays(1), ayar.gunBaslangici, zone)
                 val kb = maxOf(bas, pb)
                 val ke = min(bit, pe)
                 if (ke > kb) {
                     harita.getOrPut(gun) { ArrayList() }
-                        .add(UyariHesabi.Dilim(o.optString("kategori"), uygulama, kb, ke))
+                        .add(UyariHesabi.Dilim(kategori, uygulama, kb, ke))
                 }
                 gun = gun.plusDays(1)
             }
