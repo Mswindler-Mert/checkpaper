@@ -242,7 +242,7 @@ export function bugun(
  * Verilen takvim günündeki bir duvar saatinin (`0 <= dakika < 1440`) saat dilimine göre
  * tam epoch milisaniyesini hesaplar. Yaz saati ileri/geri geçişlerinde duvar saati sınırını korur.
  */
-function duvarSaatiMs(gun: GunAnahtari, dakika: number, saatDilimi: string): number {
+export function duvarSaatiMs(gun: GunAnahtari, dakika: number, saatDilimi: string): number {
   const parcalar = gunParcalari(gun)
   if (!parcalar) {
     throw new RangeError(`Geçersiz gün anahtarı: "${gun}"`)

@@ -14,6 +14,8 @@ export interface Ayarlar {
   uyanikBitis: string
   geceBaslangici: string
   saatDilimi: string
+  /** Gece taşması kuralının ilk günü (bkz. `tasma.ts`); boşsa kural kapalıdır. */
+  geceTasmasiBaslangic?: GunAnahtari | null | undefined
 }
 
 export const VARSAYILAN_AYARLAR: Readonly<Ayarlar> = Object.freeze({

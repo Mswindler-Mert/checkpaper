@@ -1,4 +1,10 @@
-import { bugun as bugunHesapla, gunBaslangiciDakika, isoHaftaGunu, yerelDakika } from './gun.ts'
+import {
+  bugun as bugunHesapla,
+  gunBaslangiciDakika,
+  isoHaftaGunu,
+  yerelDakika,
+  type GunAnahtari,
+} from './gun.ts'
 import { bitisSaatiDakika, mantiksalGunDakikasi, saatDakika } from './saat.ts'
 import type { Ayarlar, Periyot, Sonuc, Yon } from './tipler.ts'
 
@@ -62,8 +68,15 @@ export function gunIlerlemesi(simdi: Date, ayarlar: Ayarlar): number {
  * - `en_az`: değer, beklenenin `TEMPO_TOLERANS` payı altına inmediyse yeşil. Gerisinde kalınırsa kalan
  *   sürede gereken hız planlanan hızın `TEMPO_YETISME_CARPANI` katını aşıyorsa kırmızı, yoksa turuncu.
  * - `en_cok`: limitin %80'ine kadar yeşil, limite kadar turuncu, aşım kırmızı.
+ *
+ * `gosterilenGun`: gece bloğu sürerken ekran saate göre dünü gösterir; o günün uyanık saatleri bitmiştir.
  */
-export function tempoHesapla(kart: TempoKarti, simdi: Date, ayarlar: Ayarlar): TempoSonucu {
+export function tempoHesapla(
+  kart: TempoKarti,
+  simdi: Date,
+  ayarlar: Ayarlar,
+  gosterilenGun?: GunAnahtari,
+): TempoSonucu {
   const deger = kart.deger ?? 0
 
   if (kart.yon === 'en_cok') {
@@ -74,9 +87,10 @@ export function tempoHesapla(kart: TempoKarti, simdi: Date, ayarlar: Ayarlar): T
     return { durum, beklenenOran: null }
   }
 
-  const gun = gunIlerlemesi(simdi, ayarlar)
-  const gecen =
-    kart.periyot === 'haftalik' ? (isoHaftaGunu(bugunHesapla(simdi, ayarlar)) - 1 + gun) / 7 : gun
+  const saatGunu = bugunHesapla(simdi, ayarlar)
+  const kartGunu = gosterilenGun ?? saatGunu
+  const gun = kartGunu < saatGunu ? 1 : gunIlerlemesi(simdi, ayarlar)
+  const gecen = kart.periyot === 'haftalik' ? (isoHaftaGunu(kartGunu) - 1 + gun) / 7 : gun
 
   if (kart.tamEsik <= 0 || deger >= kart.tamEsik) {
     return { durum: 'yolunda', beklenenOran: gecen }

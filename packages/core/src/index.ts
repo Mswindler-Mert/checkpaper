@@ -21,6 +21,16 @@ export {
   type GunAnahtari,
 } from './gun.ts'
 
+export {
+  TASMA_EN_COK_ARA_DK,
+  TASMA_TAVANI,
+  aktifGun,
+  calismaSinirlari,
+  tasmaEtkinMi,
+  tasmayaUyanKategori,
+  type CalismaSinirlari,
+} from './tasma.ts'
+
 export { ayarlariDogrula, bitisSaatiDakika, mantiksalGunDakikasi, saatDakika } from './saat.ts'
 
 export {
