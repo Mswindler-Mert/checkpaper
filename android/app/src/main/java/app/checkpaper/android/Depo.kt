@@ -31,6 +31,10 @@ class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu,
         get() = tercihler.getString(SON_HATA, null)
         set(deger) = tercihler.edit().putString(SON_HATA, deger).apply()
 
+    override var sonrakiTaramaMs: Long
+        get() = tercihler.getLong(SONRAKI_TARAMA, 0L)
+        set(deger) = tercihler.edit().putLong(SONRAKI_TARAMA, deger).apply()
+
     // ---- M5b: sağlık verisi (varsayılan kapalı; her cihazda elle açılır, tablet için kapalı kalır)
 
     override var saglikGonder: Boolean
@@ -127,12 +131,10 @@ class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu,
     fun eslesmisMi(): Boolean = sunucuAdresi != null && anahtar != null
 
     fun eslestir(adres: String, yeniAnahtar: String) {
+        eslesmeDurumunuSifirla()
         tercihler.edit()
             .putString(SUNUCU, adres)
             .putString(ANAHTAR, sifreleyici.sifrele(yeniAnahtar))
-            .putLong(SON_BASARILI, 0L)
-            .putLong(SON_DENEME, 0L)
-            .remove(SON_HATA)
             .remove(SAGLIK_DURUMU)
             .remove(BILDIRIM_DURUMU)
             .remove(UYARI_GONDERILEN)
@@ -162,6 +164,7 @@ class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu,
         const val SON_BASARILI = "son_basarili_ms"
         const val SON_DENEME = "son_deneme_ms"
         const val SON_HATA = "son_hata"
+        const val SONRAKI_TARAMA = "sonraki_tarama_ms"
         const val SAGLIK_GONDER = "saglik_gonder"
         const val SAGLIK_SON_BASARILI = "saglik_son_basarili_ms"
         const val SAGLIK_DURUMU = "saglik_durumu"

@@ -20,6 +20,17 @@ interface DurumDeposu {
     var sonBasariliMs: Long
     var sonDenemeMs: Long
     var sonHata: String?
+
+    /** Bir sonraki taramanın başlangıcı (`OturumToplayici.bolmeyenBaslangic`); 0 = henüz yok. */
+    var sonrakiTaramaMs: Long
+
+    /** Eşleştirme değişince çağrılır: yeni cihaz satırı için ilk eşitleme son 36 saati baştan tarar. */
+    fun eslesmeDurumunuSifirla() {
+        sonBasariliMs = 0L
+        sonDenemeMs = 0L
+        sonHata = null
+        sonrakiTaramaMs = 0L
+    }
 }
 
 sealed interface EsitlemeSonucu {
@@ -30,10 +41,12 @@ sealed interface EsitlemeSonucu {
 /**
  * Olayları okur, oturumlara çevirir ve sunucuya gönderir.
  *  - İlk eşitlemede son 36 saat, sonrakilerde son başarılı eşitlemeden 2 saat öncesi taranır (en fazla 3 gün).
- *    Örtüşme zararsızdır: oturum kimliği sabit olduğundan sunucu aynı satırı günceller.
+ *    O an bir oturumun ortasına düşüyorsa tarama oturumun başından başlar; böylece uzun oturumun başlangıcı ve
+ *    kimliği değişmez, bitişi uzar. Örtüşme zararsızdır: kimlik sabit olduğundan sunucu aynı satırı günceller.
  *  - Hiç oturum olmasa da bir istek atılır (boş dizi): eşleştirmeyi doğrular, sunucuda `son_gorulme` güncellenir.
  *  - Sunucu bir parçayı 400 ile reddederse oturumlar tek tek denenir; yalnızca bozuk olan atılır, kuyruk takılmaz.
- *  - 401, 403, 5xx ve ağ hatalarında durulur; `sonBasariliMs` ilerlemez, sonraki deneme aynı veriyi tekrar gönderir.
+ *  - 401, 403, 5xx ve ağ hatalarında durulur; `sonBasariliMs` ve tarama başlangıcı ilerlemez, sonraki deneme
+ *    aynı veriyi tekrar gönderir.
  */
 class Esitleyici(
     private val kaynak: OlayKaynagi,
@@ -72,19 +85,22 @@ class Esitleyici(
         bekleyenIsaretleriBosalt(adres, anahtar, simdiMs)
         if (!izinVarMi()) return basarisiz("Kullanım erişimi izni verilmemiş")
 
-        val baslangicMs = if (depo.sonBasariliMs <= 0L) {
-            simdiMs - ILK_GERI_ALIS_MS
-        } else {
-            maxOf(simdiMs - EN_FAZLA_GERI_ALIS_MS, depo.sonBasariliMs - ORTUSME_MS)
+        val baslangicMs = when {
+            depo.sonBasariliMs <= 0L -> simdiMs - ILK_GERI_ALIS_MS
+            // 0.5.0 öncesinden güncellenen kurulumda henüz kayıtlı başlangıç yoktur.
+            depo.sonrakiTaramaMs <= 0L ->
+                maxOf(simdiMs - EN_FAZLA_GERI_ALIS_MS, depo.sonBasariliMs - ORTUSME_MS)
+            else -> maxOf(simdiMs - EN_FAZLA_GERI_ALIS_MS, depo.sonrakiTaramaMs)
         }
 
-        val oturumlar = try {
-            OturumToplayici.topla(kaynak.olaylar(baslangicMs, simdiMs), simdiMs)
+        val olaylar = try {
+            kaynak.olaylar(baslangicMs, simdiMs)
         } catch (e: SecurityException) {
             return basarisiz("Kullanım erişimi reddedildi")
         } catch (e: RuntimeException) {
             return basarisiz("Olaylar okunamadı: ${e.javaClass.simpleName}")
         }
+        val oturumlar = OturumToplayici.topla(olaylar, simdiMs)
 
         val parcalar: List<List<Oturum>> =
             if (oturumlar.isEmpty()) listOf(emptyList()) else oturumlar.chunked(Payload.PARCA_BOYUTU)
@@ -118,6 +134,7 @@ class Esitleyici(
         }
 
         depo.sonBasariliMs = simdiMs
+        depo.sonrakiTaramaMs = OturumToplayici.bolmeyenBaslangic(olaylar, simdiMs, simdiMs - ORTUSME_MS)
         depo.sonHata = if (reddedilen > 0) "$reddedilen oturum reddedildi (${sonRed.orEmpty()})" else null
         return EsitlemeSonucu.Basarili(gonderilen, reddedilen)
     }

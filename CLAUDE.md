@@ -279,7 +279,8 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
   "yeni açılış" sayılmaz), <1 sn atılır, tek oturum en çok 6 saat. YouTube `diger` kategorisiyle gider (yalnızca `youtube_dk`,
   sosyal toplamı şişirmez); Instagram, X, TikTok `sosyal`. Açılış sayısı = o uygulamanın Android paket adıyla gelen oturum sayısı
   (başlangıcının mantıksal günü); yalnızca Android oturumu olan kullanıcıda gösterilir. İlk eşitleme son 36 saati, sonrakiler son
-  başarılı eşitlemeden 2 saat öncesini tarar (en çok 3 gün). Android `minSdk 28`, `targetSdk 35`; arka plan WorkManager 15 dk +
+  başarılı eşitlemeden 2 saat öncesini tarar (en çok 3 gün); o an bir oturumun ortasına düşerse tarama o oturumun başından
+  başlar (`Depo.sonrakiTaramaMs`), böylece uzun oturum tek kimlikle uzar ve sahte açılış oluşmaz. Android `minSdk 28`, `targetSdk 35`; arka plan WorkManager 15 dk +
   `BOOT_COMPLETED` + uygulama açılışı + elle eşitleme (kalıcı bildirimli servis yok). Anahtar Android Keystore (AES-GCM) ile saklanır.
 - M5b Health Connect: `androidx.health.connect:connect-client` aggregate (`aggregateGroupByPeriod`, günlük dilimler; kayıtlar tek tek
   toplanmaz). Adım/uyku takvim gününe göre (cihazın yerel takvim günü, gün sınırı uygulanmaz); bugün + önceki 2 gün gönderilir,
