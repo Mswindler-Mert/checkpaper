@@ -389,7 +389,8 @@
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: 7.8rem;
+  /* Normalde 7.8rem; satırlar sığmazsa (8+ hedef) hepsi eşit kısalır, üstteki kart kesilmez. */
+  grid-auto-rows: minmax(0, 7.8rem);
   grid-auto-flow: row dense;
   align-content: end;
   gap: 1rem;
@@ -549,7 +550,22 @@
   flex-direction: column;
   justify-content: safe center;
   gap: 0.15rem;
-  padding: 0.75rem 1.2rem;
+  padding: 0.3rem 1.2rem;
+}
+
+/* Satırlar kısaldığında (bkz. `bentoYogunMu`) kart yazıları aynı kalır, yalnızca aralar daralır. */
+.bento[data-yogun='true'] .hedef-kutusu {
+  gap: 0;
+}
+.bento[data-yogun='true'] .ray {
+  margin-top: 0.25rem;
+}
+.bento[data-yogun='true'] .hedef-not {
+  margin-top: 0;
+}
+/* Halkalar kutuyla birlikte küçülür; ortadaki sayı da aynı oranda küçülür ki halkaya değmesin. */
+.bento[data-yogun='true'] .halka-merkez {
+  transform: scale(0.78);
 }
 
 .hedef-kutusu > * {

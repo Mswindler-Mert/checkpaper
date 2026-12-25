@@ -22,6 +22,7 @@ import { TamamlananlarKutusu } from './bilesenler/TamamlananlarKutusu.tsx'
 import { YillikIzgara } from './bilesenler/YillikIzgara.tsx'
 import { ZincirKutusu } from './bilesenler/ZincirKutusu.tsx'
 import {
+  bentoYogunMu,
   eloRozetMetni,
   haftalikKritikIpucu,
   halkaOrani,
@@ -269,7 +270,7 @@ function Pano({
 
   return (
     <div className="sag-alan">
-      <ul className="bento">
+      <ul className="bento" data-yogun={bentoYogunMu(acik.length, biten.length)}>
         <ZincirKutusu
           ozet={ozet}
           halkalar={halkalar}
