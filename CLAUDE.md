@@ -72,7 +72,7 @@ kendiliğinden tikleyen (üstünü çizen) bir sistem:
 |---|---|---|
 | `packages/core` | TypeScript, bağımlılıksız saf fonksiyonlar, import'lar `.ts` uzantılı (Deno uyumu) | Gün anahtarı, aralık birleşimi, hedef değerlendirme, zincir/kalkan, "yolunda mısın" hesabı. Panel, arkaplan ve Edge Functions aynı kodu kullanır. |
 | `apps/panel` | React + TypeScript + Vite + Tailwind (Chess Coach ile aynı yığın) | Hedef CRUD, manuel tik, geçmiş, ayarlar, cihaz anahtarları. Cloudflare Pages'te (`*.pages.dev`, ayrı origin) yayınlanır, telefonda da açılır (PWA). |
-| `apps/wallpaper` | Ayrı küçük Vite build (`base: './'`) | Lively'de çalışan salt okunur arkaplan. **Lively yerel paketi** olarak dağıtılır (GitHub Releases'te zip: `index.html` + `LivelyInfo.json` + `LivelyProperties.json`). Son durumu önbelleğe alır, internet yokken onu gösterir. |
+| `apps/wallpaper` | Ayrı küçük Vite build (`base: './'`) | Lively'de çalışan arkaplan; veriyi okur, hedefler tıklanarak işaretlenebilir (hedef düzenleme panelde). **Lively yerel paketi** olarak dağıtılır (GitHub Releases'te zip: `index.html` + `LivelyInfo.json` + `LivelyProperties.json`). Son durumu önbelleğe alır, internet yokken onu gösterir. |
 | `supabase/` | Postgres (`checkpaper` şeması), RLS, Edge Functions (Deno/TS), pg_cron, migration'lar, pgTAP testleri | Veri, yetki, entegrasyonlar, veri alım uçları. |
 | Heatmap senkronu | Heatmap reposunda (Python), `bulut.py` genişletilir | İsteğe bağlı, **ayrı açık onay ayarıyla**. Aynı Supabase projesine kullanıcının kendi JWT'siyle `checkpaper.sessions`'a yazar. Sadece başlangıç, bitiş, kategori ve **izin listesindeki** alan adları (instagram.com, x.com, Chess Coach…) gider; diğer siteler yalnızca kategori olarak gider. **Pencere başlıkları ve tam URL asla gönderilmez.** |
 | `android/` | Kotlin | UsageStatsManager olaylarından uygulama oturumları; Health Connect'ten günlük adım/uyku toplamları. İleride bildirimler ve telefon widget'ı. |
@@ -297,7 +297,9 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
   saklanır, ertesi gün temizlenir); %80'i atlayıp aşıma çıkan hedef için tek (aşım) bildirim gelir; bildirim gösterilemezse
   (izin kapalı) eşik gönderilmiş sayılmaz. Bildirim kanalı `limit_uyarilari`, Android 13+ `POST_NOTIFICATIONS`. Haftalık ve
   `daily_metrics` tabanlı hedefler için uyarı yok.
-- Android CI/imza: yerelde SDK gerekmez; `android.yml` birim test + lint + debug APK artifact üretir. Keystore secret'ları
+- Android yayını: `android-v<versionName>` etiketi `android-release.yml`'i çalıştırır (test + lint + imzalı release APK + SHA-256 → GitHub
+  Release, `--latest=false`). Etiket `versionName` ile uyuşmazsa ya da keystore secret'ı eksikse hata verir. Şu anki sürüm 0.5.0 (`versionCode = 6`).
+- Android CI/imza: yerelde SDK gerekmez; `android.yml` birim test + lint + debug APK artifact üretir, release'i yalnızca derler. Keystore secret'ları
   (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) tanımlı değilse standart debug
   imzasına düşer. Gradle wrapper repoda yok (sürüm workflow'da sabit).
 - Lively sunucu adresi: self-host uyumu için `LivelyProperties.json`'da `sunucuAdresi` alanı bulunur (boşsa build'deki `VITE_SUPABASE_URL` kullanılır).

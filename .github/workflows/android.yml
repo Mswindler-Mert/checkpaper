@@ -90,14 +90,15 @@ jobs:
             exit 1
           fi
 
+      # Release derlemesi yalnizca kontrol icindir (yayin: android-release.yml); artifact debug APK'dir.
       - name: Debug APK
         working-directory: android
         run: |
           set -o pipefail
-          if ! gradle --no-daemon --stacktrace assembleDebug 2>&1 | tee "$RUNNER_TEMP/assemble.log"; then
+          if ! gradle --no-daemon --stacktrace assembleDebug assembleRelease 2>&1 | tee "$RUNNER_TEMP/assemble.log"; then
             # Log indirmek oturum gerektirir; hatanin ozeti annotation olarak herkese acik gorunsun.
             ozet=$(grep -E "What went wrong|Execution failed|error:|Caused by|FAILED" -A3 "$RUNNER_TEMP/assemble.log" | head -30 | sed ':a;N;$!ba;s/\n/%0A/g')
-            echo "::error title=assembleDebug::$ozet"
+            echo "::error title=APK derleme::$ozet"
             exit 1
           fi
 

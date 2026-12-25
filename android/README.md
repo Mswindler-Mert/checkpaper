@@ -35,7 +35,8 @@ sayısı da aynı oturumlardan `core`'da hesaplanır, Android'in ayrıca bir şe
 ## Derleme
 
 Yerelde Android SDK gerekmez. `.github/workflows/android.yml` birim testlerini, `lintDebug`'ı ve
-`assembleDebug`'ı çalıştırır; APK, çalıştırmanın **Artifacts** bölümünde `checkpaper-android-debug-apk` adıyla durur.
+`assembleDebug`'ı çalıştırır; APK, çalıştırmanın **Artifacts** bölümünde `checkpaper-android-debug-apk` adıyla durur
+(30 gün, indirmek için GitHub girişi gerekir).
 
 Android Studio ile açmak istersen `android/` klasörünü aç (Gradle wrapper repoda yok; Studio kendisi önerir).
 Sürümler: AGP 8.9.1, Kotlin 2.1.0, Gradle 8.12.1, compileSdk 36 (targetSdk 35), JDK 17.
@@ -53,4 +54,16 @@ düşülür (güncellemek için önce eskisini kaldırman gerekir):
 | `ANDROID_KEY_ALIAS`         | Anahtar takma adı (ör. `checkpaper`)       |
 | `ANDROID_KEY_PASSWORD`      | Anahtar parolası                           |
 
+Yayın iş akışı (aşağıda) debug imzasına düşmez; dört secret'tan biri eksikse hata verir.
+
 Keystore dosyası ve parolalar **asla** repoya girmez (`*.jks` ve `*.keystore` `.gitignore`'dadır).
+
+## Yayınlama (kalıcı APK bağlantısı)
+
+1. `app/build.gradle.kts` içinde `versionCode` ve `versionName` değerlerini artır, `main`'e al.
+2. `android-v<versionName>` etiketini at (ör. `android-v0.5.0`) ve gönder.
+
+`.github/workflows/android-release.yml` testleri ve lint'i çalıştırır, release APK'yı keystore'unla imzalar, imzayı
+doğrular ve `checkpaper-android.apk` ile `checkpaper-android.apk.sha256` dosyalarını GitHub Release'e koyar. Etiket
+`versionName` ile uyuşmuyorsa ya da keystore secret'ları eksikse yayın yapılmaz. Sürüm "latest" işaretlenmez; o işaret
+duvar kağıdı yayınında kalır.
