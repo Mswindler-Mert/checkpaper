@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
+import { cihazTuruAdi, kapsamMetni } from '../bilesenler/adlar.ts'
 import { HataKutusu } from '../bilesenler/HataKutusu.tsx'
 import { Modal } from '../bilesenler/Modal.tsx'
 import type { CihazSatiri } from '../db/donustur.ts'
@@ -139,7 +140,7 @@ export function CihazlarSayfasi() {
               <div className="flex flex-col gap-0.5">
                 <span className="font-medium text-zinc-100">{cihaz.ad}</span>
                 <span className="text-xs text-zinc-400">
-                  {cihaz.tur} · kapsam: {cihaz.kapsam.length > 0 ? cihaz.kapsam.join(', ') : '—'}
+                  {cihazTuruAdi(cihaz.tur)} · kapsam: {kapsamMetni(cihaz.kapsam)}
                   {cihaz.anahtar_onek ? ` · ${cihaz.anahtar_onek}_…` : ''}
                 </span>
                 <span className="text-xs text-zinc-500">

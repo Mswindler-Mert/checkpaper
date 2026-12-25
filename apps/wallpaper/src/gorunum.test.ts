@@ -2,6 +2,7 @@ import type { Kart, TempoSonucu } from '@checkpaper/core'
 import { describe, expect, it } from 'vitest'
 
 import {
+  bentoYogunMu,
   eloRozetMetni,
   haftalikKritikIpucu,
   halkaOrani,
@@ -232,5 +233,17 @@ describe('eloRozetMetni ve haftalikKritikIpucu', () => {
         ],
       }),
     ).toBe('Haftada 4 antrenman: bugün 1 adet kritik')
+  })
+})
+
+describe('bentoYogunMu', () => {
+  it('7 hucreye kadar kartlar tam boyda kalir', () => {
+    expect(bentoYogunMu(7, 0)).toBe(false)
+    expect(bentoYogunMu(6, 2)).toBe(false)
+  })
+
+  it('8 hedefin 7 si acikken satirlar kisalir', () => {
+    expect(bentoYogunMu(7, 1)).toBe(true)
+    expect(bentoYogunMu(8, 0)).toBe(true)
   })
 })

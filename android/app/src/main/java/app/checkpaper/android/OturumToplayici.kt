@@ -24,7 +24,27 @@ object OturumToplayici {
     const val BIRLESTIRME_ARALIGI_MS = 5_000L
     const val EN_FAZLA_SURE_MS = 6L * 60 * 60 * 1000
 
-    fun topla(olaylar: List<OlayKaydi>, simdiMs: Long): List<Oturum> {
+    fun topla(olaylar: List<OlayKaydi>, simdiMs: Long): List<Oturum> =
+        birlesikOturumlar(olaylar, simdiMs)
+            .map { it.copy(bitisMs = minOf(it.bitisMs, it.baslangicMs + EN_FAZLA_SURE_MS)) }
+            .filter { it.bitisMs - it.baslangicMs >= EN_AZ_SURE_MS }
+            .sortedWith(compareBy({ it.baslangicMs }, { it.paket }))
+
+    /**
+     * [adayMs] ya da daha öncesi: sonraki tarama hiçbir oturumun ortasından başlamasın diye, adayı kapsayan
+     * oturumun (hâlâ açık ya da kapanmış) başlangıcına çekilir. Tarama oturumun ortasından başlarsa öne geçme
+     * olayı görünmez: oturum uzamaz, içindeki ekran değişimi de yeni kimlikli sahte bir açılış üretir.
+     */
+    fun bolmeyenBaslangic(olaylar: List<OlayKaydi>, simdiMs: Long, adayMs: Long): Long =
+        // Geç başlayandan erkene: bir oturumun başına çekilen sınırı kapsayan daha eski oturum da yakalanır.
+        birlesikOturumlar(olaylar, simdiMs)
+            .sortedByDescending { it.baslangicMs }
+            .fold(adayMs) { sinir, oturum ->
+                if (sinir in oturum.baslangicMs..oturum.bitisMs) oturum.baslangicMs else sinir
+            }
+
+    /** Süre sınırı ve kısa oturum elemesi uygulanmamış, uygulama başına birleştirilmiş oturumlar. */
+    private fun birlesikOturumlar(olaylar: List<OlayKaydi>, simdiMs: Long): List<Oturum> {
         val sirali = olaylar.sortedBy { it.zamanMs }
         val aktifSiniflar = HashMap<String, MutableSet<String>>()
         val baslangiclar = HashMap<String, Long>()
@@ -81,8 +101,5 @@ object OturumToplayici {
             mevcut?.let { sonuc.add(it) }
         }
         return sonuc
-            .map { it.copy(bitisMs = minOf(it.bitisMs, it.baslangicMs + EN_FAZLA_SURE_MS)) }
-            .filter { it.bitisMs - it.baslangicMs >= EN_AZ_SURE_MS }
-            .sortedWith(compareBy({ it.baslangicMs }, { it.paket }))
     }
 }

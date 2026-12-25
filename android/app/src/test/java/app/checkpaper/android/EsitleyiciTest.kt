@@ -17,6 +17,7 @@ class EsitleyiciTest {
         override var sonBasariliMs = 0L
         override var sonDenemeMs = 0L
         override var sonHata: String? = null
+        override var sonrakiTaramaMs = 0L
     }
 
     private class SahteKaynak(val olaylar: List<OlayKaydi>) : OlayKaynagi {

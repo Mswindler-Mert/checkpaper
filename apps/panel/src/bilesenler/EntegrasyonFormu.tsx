@@ -79,8 +79,8 @@ function EntegrasyonAlanlari({ mevcut }: { mevcut: EntegrasyonAyarlari }) {
           className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-emerald-500"
         />
         <span className="text-xs text-zinc-500">
-          Oynanan oyun sayısı &quot;Satranç oyun sayısı&quot; (<code>satranc_oyun</code>) hedefine
-          yazılır; satranç süresi yalnızca Heatmap oturumlarından gelir.
+          Oynanan oyun sayısı &quot;Satranç oyun sayısı&quot; hedefine yazılır; satranç süresi
+          yalnızca Heatmap oturumlarından gelir.
         </span>
       </label>
 

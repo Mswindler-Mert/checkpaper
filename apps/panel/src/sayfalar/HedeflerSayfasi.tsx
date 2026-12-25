@@ -11,6 +11,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { metrikAdi } from '../bilesenler/adlar.ts'
 import { HataKutusu } from '../bilesenler/HataKutusu.tsx'
 import { Modal } from '../bilesenler/Modal.tsx'
 import {
@@ -272,7 +273,7 @@ export function HedeflerSayfasi({
                     )}
                   </div>
                   <p className="text-xs text-zinc-400">
-                    <span className="font-mono">{hedef.metrik}</span> ·{' '}
+                    {metrikAdi(hedef.metrik)} ·{' '}
                     {surum ? (
                       <>
                         {hedef.yon === 'en_az' ? '≥' : '≤'} {surum.tamEsik} {birim}

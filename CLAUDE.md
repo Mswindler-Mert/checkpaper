@@ -72,7 +72,7 @@ kendiliğinden tikleyen (üstünü çizen) bir sistem:
 |---|---|---|
 | `packages/core` | TypeScript, bağımlılıksız saf fonksiyonlar, import'lar `.ts` uzantılı (Deno uyumu) | Gün anahtarı, aralık birleşimi, hedef değerlendirme, zincir/kalkan, "yolunda mısın" hesabı. Panel, arkaplan ve Edge Functions aynı kodu kullanır. |
 | `apps/panel` | React + TypeScript + Vite + Tailwind (Chess Coach ile aynı yığın) | Hedef CRUD, manuel tik, geçmiş, ayarlar, cihaz anahtarları. Cloudflare Pages'te (`*.pages.dev`, ayrı origin) yayınlanır, telefonda da açılır (PWA). |
-| `apps/wallpaper` | Ayrı küçük Vite build (`base: './'`) | Lively'de çalışan salt okunur arkaplan. **Lively yerel paketi** olarak dağıtılır (GitHub Releases'te zip: `index.html` + `LivelyInfo.json` + `LivelyProperties.json`). Son durumu önbelleğe alır, internet yokken onu gösterir. |
+| `apps/wallpaper` | Ayrı küçük Vite build (`base: './'`) | Lively'de çalışan arkaplan; veriyi okur, hedefler tıklanarak işaretlenebilir (hedef düzenleme panelde). **Lively yerel paketi** olarak dağıtılır (GitHub Releases'te zip: `index.html` + `LivelyInfo.json` + `LivelyProperties.json`). Son durumu önbelleğe alır, internet yokken onu gösterir. |
 | `supabase/` | Postgres (`checkpaper` şeması), RLS, Edge Functions (Deno/TS), pg_cron, migration'lar, pgTAP testleri | Veri, yetki, entegrasyonlar, veri alım uçları. |
 | Heatmap senkronu | Heatmap reposunda (Python), `bulut.py` genişletilir | İsteğe bağlı, **ayrı açık onay ayarıyla**. Aynı Supabase projesine kullanıcının kendi JWT'siyle `checkpaper.sessions`'a yazar. Sadece başlangıç, bitiş, kategori ve **izin listesindeki** alan adları (instagram.com, x.com, Chess Coach…) gider; diğer siteler yalnızca kategori olarak gider. **Pencere başlıkları ve tam URL asla gönderilmez.** |
 | `android/` | Kotlin | UsageStatsManager olaylarından uygulama oturumları; Health Connect'ten günlük adım/uyku toplamları. İleride bildirimler ve telefon widget'ı. |
@@ -279,7 +279,8 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
   "yeni açılış" sayılmaz), <1 sn atılır, tek oturum en çok 6 saat. YouTube `diger` kategorisiyle gider (yalnızca `youtube_dk`,
   sosyal toplamı şişirmez); Instagram, X, TikTok `sosyal`. Açılış sayısı = o uygulamanın Android paket adıyla gelen oturum sayısı
   (başlangıcının mantıksal günü); yalnızca Android oturumu olan kullanıcıda gösterilir. İlk eşitleme son 36 saati, sonrakiler son
-  başarılı eşitlemeden 2 saat öncesini tarar (en çok 3 gün). Android `minSdk 28`, `targetSdk 35`; arka plan WorkManager 15 dk +
+  başarılı eşitlemeden 2 saat öncesini tarar (en çok 3 gün); o an bir oturumun ortasına düşerse tarama o oturumun başından
+  başlar (`Depo.sonrakiTaramaMs`), böylece uzun oturum tek kimlikle uzar ve sahte açılış oluşmaz. Android `minSdk 28`, `targetSdk 35`; arka plan WorkManager 15 dk +
   `BOOT_COMPLETED` + uygulama açılışı + elle eşitleme (kalıcı bildirimli servis yok). Anahtar Android Keystore (AES-GCM) ile saklanır.
 - M5b Health Connect: `androidx.health.connect:connect-client` aggregate (`aggregateGroupByPeriod`, günlük dilimler; kayıtlar tek tek
   toplanmaz). Adım/uyku takvim gününe göre (cihazın yerel takvim günü, gün sınırı uygulanmaz); bugün + önceki 2 gün gönderilir,
@@ -296,7 +297,9 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
   saklanır, ertesi gün temizlenir); %80'i atlayıp aşıma çıkan hedef için tek (aşım) bildirim gelir; bildirim gösterilemezse
   (izin kapalı) eşik gönderilmiş sayılmaz. Bildirim kanalı `limit_uyarilari`, Android 13+ `POST_NOTIFICATIONS`. Haftalık ve
   `daily_metrics` tabanlı hedefler için uyarı yok.
-- Android CI/imza: yerelde SDK gerekmez; `android.yml` birim test + lint + debug APK artifact üretir. Keystore secret'ları
+- Android yayını: `android-v<versionName>` etiketi `android-release.yml`'i çalıştırır (test + lint + imzalı release APK + SHA-256 → GitHub
+  Release, `--latest=false`). Etiket `versionName` ile uyuşmazsa ya da keystore secret'ı eksikse hata verir. Şu anki sürüm 0.5.0 (`versionCode = 6`).
+- Android CI/imza: yerelde SDK gerekmez; `android.yml` birim test + lint + debug APK artifact üretir, release'i yalnızca derler. Keystore secret'ları
   (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) tanımlı değilse standart debug
   imzasına düşer. Gradle wrapper repoda yok (sürüm workflow'da sabit).
 - Lively sunucu adresi: self-host uyumu için `LivelyProperties.json`'da `sunucuAdresi` alanı bulunur (boşsa build'deki `VITE_SUPABASE_URL` kullanılır).
@@ -333,6 +336,9 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
   yalnızca `Anahtarı değiştir` ile açılır. Haftalık özet kartı: `ozetYerlesim.ts` (hedef sayısına göre dikey yerleşim; `ALT_BOLGE_Y = 1770`
   altı filigrana ayrılmıştır, 7 satıra kadar sığar, fazlası `+N hedef`); sürmekte olan bugün (`HaftalikOzetGunu.devam`) kırmızı değil
   nötr koyu zemin + çerçeveyle çizilir; önizleme genişliği `min(100%, 26rem, 78vh·9/16)`.
+- Yedek (panel, Ayarlar): `db/yedek.ts` saf dönüştürme (`YEDEK_SURUMU = 1`, alanlar beyaz listeli; `user_id`, `devices` satırları ve
+  anahtar bilgisi girmez), `yedekVerisiniGetir` bütün satırları 1000'lik sayfalarla okur ve sunucunun bildirdiği toplam sayıya
+  ulaşamazsa hata verir. Geri yükleme yoktur. Dosya biçimi değişirse sürüm artırılır.
 - M7 arkaplan + telefon yenilemesi (Android 0.4.0, `versionCode = 5`):
   - Arkaplan: sahne düzeni (solda selam + büyük saat + "Şimdi" satırı, sağda cam kutular: iç içe hedef halkalı zincir kutusu,
     hedef kutuları, tamamlananlar hapları, hafta halkaları + yıllık ızgara). "Şimdi" metni `apps/wallpaper/src/gorunum.ts`

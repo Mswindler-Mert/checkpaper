@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 
 import { EntegrasyonFormu } from '../bilesenler/EntegrasyonFormu.tsx'
 import { HataKutusu } from '../bilesenler/HataKutusu.tsx'
+import { YedekKutusu } from '../bilesenler/YedekKutusu.tsx'
 import { hataMesajiCoz } from '../db/hatalar.ts'
 import { ayarlariKaydet } from '../db/mutasyonlar.ts'
 import { SORGU_ANAHTARLARI } from '../db/sorgular.ts'
@@ -160,7 +161,7 @@ export function AyarlarSayfasi({
               className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-emerald-500"
             />
             <span className="text-xs text-zinc-500">
-              &quot;Yolunda mısın&quot; temposu (M4) için kullanılır; gece yarısını geçebilir.
+              &quot;Yolunda mısın&quot; temposu için kullanılır; gece yarısını geçebilir.
             </span>
           </label>
 
@@ -176,13 +177,13 @@ export function AyarlarSayfasi({
                   setGeceTasmasi(o.target.value)
                   setKaydedildi(false)
                 }}
-                className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-emerald-500"
+                className="scheme-dark rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-emerald-500"
               />
               <span className="text-xs text-zinc-500">
                 Bu tarihten sonra, gün başlangıcını kesintisiz (en çok 45 dk arayla) geçen ders
                 bloğu en geç 07:00&apos;ye kadar başladığı güne yazılır. Heatmap&apos;teki
-                gece_tasmasi_baslangic ile aynı olmalı. Geçmiş bir tarih seçersen o günlerin
-                halkaları yeniden hesaplanır.
+                &quot;Gece taşması başlangıcı&quot; ayarıyla aynı olmalı. Geçmiş bir tarih seçersen
+                o günlerin halkaları yeniden hesaplanır.
               </span>
             </label>
           )}
@@ -218,6 +219,8 @@ export function AyarlarSayfasi({
       </form>
 
       <EntegrasyonFormu />
+
+      <YedekKutusu saatDilimi={mevcutAyarlar.saatDilimi} />
     </section>
   )
 }

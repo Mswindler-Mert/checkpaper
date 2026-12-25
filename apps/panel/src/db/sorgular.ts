@@ -21,6 +21,7 @@ import {
   type HedefSatiri,
   type HedefSurumuSatiri,
 } from './donustur.ts'
+import { tumSayfalariGetir, type YedekVerisi } from './yedek.ts'
 
 /** PostgREST varsayılan `max_rows = 1000` sınırına takılmamak için sayfa boyutu. */
 const SAYFA_BOYUTU = 1000
@@ -180,6 +181,62 @@ export async function tumOturumlariGetir(pencereBaslangicIso: string): Promise<O
   }
 
   return sonuc
+}
+
+/**
+ * Yedek için bütün satırları pencere sınırı olmadan okur (RLS yalnızca kullanıcının kendi satırlarını verir).
+ * Sıralama benzersiz ve değişmeyen sütunlarladır: okuma sürerken gelen yeni oturum sayfaları kaydırmaz.
+ */
+export async function yedekVerisiniGetir(): Promise<YedekVerisi> {
+  const istemci = istemciAl()
+  const sayim = { count: 'exact' } as const
+
+  const [ayarlar, hedefler, hedefSurumleri, isaretler, gunlukMetrikler, oturumlar] =
+    await Promise.all([
+      istemci.from('ayarlar').select('*').maybeSingle(),
+      tumSayfalariGetir(
+        (ilk, son) => istemci.from('goals').select('*', sayim).order('id').range(ilk, son),
+        SAYFA_BOYUTU,
+      ),
+      tumSayfalariGetir(
+        (ilk, son) => istemci.from('goal_versions').select('*', sayim).order('id').range(ilk, son),
+        SAYFA_BOYUTU,
+      ),
+      tumSayfalariGetir(
+        (ilk, son) => istemci.from('manual_marks').select('*', sayim).order('id').range(ilk, son),
+        SAYFA_BOYUTU,
+      ),
+      tumSayfalariGetir(
+        (ilk, son) =>
+          istemci
+            .from('daily_metrics')
+            .select('*', sayim)
+            .order('tarih')
+            .order('metrik')
+            .order('kaynak')
+            .range(ilk, son),
+        SAYFA_BOYUTU,
+      ),
+      tumSayfalariGetir(
+        (ilk, son) =>
+          istemci
+            .from('sessions')
+            .select('cihaz_id, kaynak_oturum_id, kategori, uygulama, baslangic, bitis', sayim)
+            .order('id')
+            .range(ilk, son),
+        SAYFA_BOYUTU,
+      ),
+    ])
+  if (ayarlar.error) throw ayarlar.error
+
+  return {
+    ayarlar: ayarlar.data,
+    hedefler,
+    hedefSurumleri,
+    isaretler,
+    gunlukMetrikler,
+    oturumlar,
+  }
 }
 
 export async function cihazlariGetir(): Promise<CihazSatiri[]> {

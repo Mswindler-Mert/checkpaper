@@ -47,6 +47,8 @@ function EloCizgiGrafigi({ seri }: { seri: readonly HayatEloGunKaydi[] }) {
     <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/60 p-2.5">
       <svg
         viewBox={`0 0 ${grafik.genislik} ${grafik.yukseklik}`}
+        // Çizgi, altındaki tarih ekseniyle aynı genişliğe yayılsın (varsayılan oran koruma ortada bırakır).
+        preserveAspectRatio="none"
         className="block h-20 w-full"
         role="img"
         aria-label={`Son ${grafik.gunSayisi} günlük Hayat ELO grafiği`}
@@ -56,6 +58,7 @@ function EloCizgiGrafigi({ seri }: { seri: readonly HayatEloGunKaydi[] }) {
           fill="none"
           stroke="#34d399"
           strokeWidth="2.2"
+          vectorEffect="non-scaling-stroke"
           strokeLinecap="round"
           strokeLinejoin="round"
           points={grafik.cizgi}

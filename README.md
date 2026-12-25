@@ -12,10 +12,11 @@ ile çalışır, hedefler telefondan da açılan bir web panelinden yönetilir; 
 
 - Hedef yönetimi: günlük ve haftalık hedefler, tam/bronz eşik geçmişi (eski günler bozulmaz), seçilebilir başlangıç şablonları, sıralama, sonlandırma ve manuel tik/değer girişi.
 - Zincir ve kalkan: tam ve bronz halkalar, 7 kesintisiz tam günde kazanılan ve boş günleri otomatik kapatan gümüş kalkan (en çok 2 hak), kilometre taşları, ayrı haftalık zincir.
-- Salt okunur Lively arkaplanı: tek dosyalık yerel paket, cihaz anahtarıyla okuma, çevrimdışı önbellek ve gün dönümünde otomatik yeniden hesaplama.
+- Lively arkaplanı: tek dosyalık yerel paket, cihaz anahtarıyla okuma, çevrimdışı önbellek ve gün dönümünde otomatik yeniden hesaplama. Hedef kartına tıklayarak elle işaret girilebilir (Lively'de **Duvar kağıdı girişi: Fare** açık olmalı; eski, yalnızca okuyan anahtarlar için panelden yeni anahtar üret). Hedef ekleme ve düzenleme panelden yapılır.
 - Veri kaynakları: ders ve satranç süresi ([Heatmap](https://github.com/Mswindler-Mert/Heatmap) oturumları), Chess.com oyun sayısı (`satranc_oyun`, herkese açık API), antrenman (manuel tik veya Hevy Pro API, "sıradaki antrenman" Push → Pull → Bacak).
 - Android yardımcı (M5a): Instagram, X, TikTok ve YouTube için uygulama oturumları ve açılış sayısı (UsageStats), Heatmap oturumlarıyla aralık birleşimi (çift sayma yok). M5b: adım ve uyku (Health Connect, varsayılan kapalı), `en_cok` hedefler için %80 ve aşım bildirimi. M6: ana ekran widget'ı (güncel zincir + bugünkü günlük hedefler, periyodik eşitlemeyle ve elle yenilenir).
 - Haftalık özet kartı (M6): panelde **Haftalık özet** sekmesi; seçilen haftanın halkaları, zinciri ve hedef özeti Instagram story boyutunda (1080×1920) çizilir, PNG olarak indirilir ya da paylaşılır. Çizim tarayıcıda olur, hiçbir yere yüklenmez.
+- Yedek: panelde **Ayarlar → Yedeği indir** bütün verini tek JSON dosyası olarak indirir (bkz. [Yedek](#yedek)).
 
 ## Mimari
 
@@ -45,6 +46,18 @@ ile çalışır, hedefler telefondan da açılan bir web panelinden yönetilir; 
 - Her tablo satır düzeyinde güvenlikle (RLS) korunur: herkes yalnızca kendi verisini görür.
 - Android yardımcı yalnızca izin listesindeki dört uygulamanın (Instagram, X, TikTok, YouTube) ön plan zamanlarını okur; başka uygulama, içerik veya pencere bilgisi okunmaz. Cihaz anahtarı Android Keystore ile şifreli saklanır.
 - Lively cihaz anahtarı yalnızca istek başlığında (`x-checkpaper-anahtar`) gönderilir; URL'ye, loglara veya çevrimdışı önbelleğe yazılmaz.
+
+## Yedek
+
+Panelde **Ayarlar → Yedeği indir**, `checkpaper-yedek-YYYY-AA-GG.json` dosyasını indirir. Dosyada ayarlar, hedefler,
+hedef sürümleri (eşik geçmişi), işaretler, günlük metrikler ve tarih sınırı olmadan bütün oturumlar bulunur; `surum`
+alanı dosya biçiminin numarasıdır.
+
+- **Geri yükleme yok:** panel bu dosyayı henüz içeri alamaz. Yedek, verinin sende de bir kopyası olsun diyedir;
+  yanlışlıkla silinen bir hedef dosyadan elle bakılarak yeniden oluşturulur.
+- Hesap kimliği, cihaz adları, cihaz anahtarları ve anahtar özetleri dosyaya girmez. Oturumlardaki `cihaz_id` yalnızca
+  hangi oturumların aynı cihazdan geldiğini gösterir.
+- Dosya şifresizdir ve kullanım geçmişini içerir; herkese açık bir yere koyma.
 
 ## Kendi Checkpaper'ını kur
 
@@ -106,8 +119,10 @@ Her kullanıcı kendi ücretsiz Supabase projesini ve Cloudflare Pages dağıtı
 11. **Android yardımcı (telefon ve tablet, M5a):**
     1. `cihaz` fonksiyonunu dağıt (migration'dan sonra): `npx supabase functions deploy cihaz --no-verify-jwt`.
     2. Panelde **Cihazlar** sekmesinden her cihaz için `Android yardımcı` türünde ayrı bir cihaz oluştur ve anahtarı kopyala.
-    3. GitHub **Actions → Android** çalıştırmasının `checkpaper-android-debug-apk` çıktısını indirip kur
-       (bkz. [android/README.md](android/README.md): imza için keystore secret'ları).
+    3. [Android sürümlerinden](https://github.com/Mswindler-Mert/CheckPaper/releases?q=android-v) en yenisini aç,
+       `checkpaper-android.apk` dosyasını telefona indirip kur (GitHub girişi gerekmez; `checkpaper-android.apk.sha256`
+       dosyanın özetidir). Henüz sürüm yoksa ya da ara derleme istersen **Actions → Android** çalıştırmasının
+       `checkpaper-android-debug-apk` çıktısını kullan. Kendi fork'unda yayınlamak için: [android/README.md](android/README.md).
     4. Uygulamada Supabase proje adresini ve anahtarı yapıştır, **Kullanım erişimini** aç, Samsung pil kısıtlamasını kapat.
     5. İsteğe bağlı (M5b): yalnızca telefonda **Sağlık verisi gönder** anahtarını aç ve Health Connect izinlerini ver; limit bildirimleri için bildirim iznini ver.
     6. İsteğe bağlı (M6): ana ekranı uzun basıp **Widget'lar › Checkpaper**'ı ekle. Eşleşmiş cihazın `okuma` kapsamını kullanır; ek kurulum yok.

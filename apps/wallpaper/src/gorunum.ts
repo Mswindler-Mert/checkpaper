@@ -175,3 +175,11 @@ export function haftalikKritikIpucu(plan: Pick<HaftalikPlanOzeti, 'hedefler'>): 
   }
   return `${secilen.baslik}: bugün ${miktar(secilen.bugunKalanKota || secilen.bugunOnerilenKota, secilen.birim)} kritik`
 }
+
+/** Kutular tam boyda 5 satıra sığar; zincir kutusu 3 hücre tuttuğundan geriye 7 hücre kalır. */
+const TAM_BOY_HUCRE = 7
+
+/** Açık kartlar ve (varsa) "tamamlananlar" kutusu tam boyda sığmıyorsa satırlar kısalır. */
+export function bentoYogunMu(acikSayisi: number, bitenSayisi: number): boolean {
+  return acikSayisi + (bitenSayisi > 0 ? 1 : 0) > TAM_BOY_HUCRE
+}

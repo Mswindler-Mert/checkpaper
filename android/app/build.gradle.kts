@@ -19,8 +19,8 @@ android {
         applicationId = "app.checkpaper.android"
         minSdk = 28
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.4.0"
+        versionCode = 6
+        versionName = "0.5.0"
     }
 
     signingConfigs {
@@ -36,6 +36,12 @@ android {
 
     buildTypes {
         debug {
+            if (ozelImzaVar) {
+                signingConfig = signingConfigs.getByName("checkpaper")
+            }
+        }
+        // Yayın (android-release.yml): debug imzasına düşmez, keystore yoksa APK imzasız kalır.
+        release {
             if (ozelImzaVar) {
                 signingConfig = signingConfigs.getByName("checkpaper")
             }
