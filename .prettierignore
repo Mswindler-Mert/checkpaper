@@ -3,6 +3,7 @@ node_modules
 package-lock.json
 LICENSE
 CLAUDE.md
+docs/KARARLAR.md
 supabase/.temp
 supabase/.branches
 supabase/config.jsonc
