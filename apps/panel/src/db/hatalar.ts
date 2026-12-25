@@ -6,6 +6,9 @@ interface PostgrestBenzeriHata {
 
 /** PostgREST ve ağ hatalarını kullanıcıya anlamlı Türkçe mesajlara çevirir. */
 export function hataMesajiCoz(hata: unknown): string {
+  // Zaten çevrilmiş metin: ikinci kez çevrilirse gerçek neden kaybolmasın.
+  if (typeof hata === 'string' && hata.trim() !== '') return hata
+
   if (hata instanceof Error && !('code' in hata)) {
     return hata.message
   }
