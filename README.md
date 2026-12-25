@@ -16,6 +16,7 @@ ile çalışır, hedefler telefondan da açılan bir web panelinden yönetilir; 
 - Veri kaynakları: ders ve satranç süresi ([Heatmap](https://github.com/Mswindler-Mert/Heatmap) oturumları), Chess.com oyun sayısı (`satranc_oyun`, herkese açık API), antrenman (manuel tik veya Hevy Pro API, "sıradaki antrenman" Push → Pull → Bacak).
 - Android yardımcı (M5a): Instagram, X, TikTok ve YouTube için uygulama oturumları ve açılış sayısı (UsageStats), Heatmap oturumlarıyla aralık birleşimi (çift sayma yok). M5b: adım ve uyku (Health Connect, varsayılan kapalı), `en_cok` hedefler için %80 ve aşım bildirimi. M6: ana ekran widget'ı (güncel zincir + bugünkü günlük hedefler, periyodik eşitlemeyle ve elle yenilenir).
 - Haftalık özet kartı (M6): panelde **Haftalık özet** sekmesi; seçilen haftanın halkaları, zinciri ve hedef özeti Instagram story boyutunda (1080×1920) çizilir, PNG olarak indirilir ya da paylaşılır. Çizim tarayıcıda olur, hiçbir yere yüklenmez.
+- Yedek: panelde **Ayarlar → Yedeği indir** bütün verini tek JSON dosyası olarak indirir (bkz. [Yedek](#yedek)).
 
 ## Mimari
 
@@ -45,6 +46,18 @@ ile çalışır, hedefler telefondan da açılan bir web panelinden yönetilir; 
 - Her tablo satır düzeyinde güvenlikle (RLS) korunur: herkes yalnızca kendi verisini görür.
 - Android yardımcı yalnızca izin listesindeki dört uygulamanın (Instagram, X, TikTok, YouTube) ön plan zamanlarını okur; başka uygulama, içerik veya pencere bilgisi okunmaz. Cihaz anahtarı Android Keystore ile şifreli saklanır.
 - Lively cihaz anahtarı yalnızca istek başlığında (`x-checkpaper-anahtar`) gönderilir; URL'ye, loglara veya çevrimdışı önbelleğe yazılmaz.
+
+## Yedek
+
+Panelde **Ayarlar → Yedeği indir**, `checkpaper-yedek-YYYY-AA-GG.json` dosyasını indirir. Dosyada ayarlar, hedefler,
+hedef sürümleri (eşik geçmişi), işaretler, günlük metrikler ve tarih sınırı olmadan bütün oturumlar bulunur; `surum`
+alanı dosya biçiminin numarasıdır.
+
+- **Geri yükleme yok:** panel bu dosyayı henüz içeri alamaz. Yedek, verinin sende de bir kopyası olsun diyedir;
+  yanlışlıkla silinen bir hedef dosyadan elle bakılarak yeniden oluşturulur.
+- Hesap kimliği, cihaz adları, cihaz anahtarları ve anahtar özetleri dosyaya girmez. Oturumlardaki `cihaz_id` yalnızca
+  hangi oturumların aynı cihazdan geldiğini gösterir.
+- Dosya şifresizdir ve kullanım geçmişini içerir; herkese açık bir yere koyma.
 
 ## Kendi Checkpaper'ını kur
 

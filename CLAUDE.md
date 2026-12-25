@@ -334,6 +334,9 @@ birleştirilir, toplam süre birleşimden hesaplanır. Saf fonksiyon, kapsamlı 
   yalnızca `Anahtarı değiştir` ile açılır. Haftalık özet kartı: `ozetYerlesim.ts` (hedef sayısına göre dikey yerleşim; `ALT_BOLGE_Y = 1770`
   altı filigrana ayrılmıştır, 7 satıra kadar sığar, fazlası `+N hedef`); sürmekte olan bugün (`HaftalikOzetGunu.devam`) kırmızı değil
   nötr koyu zemin + çerçeveyle çizilir; önizleme genişliği `min(100%, 26rem, 78vh·9/16)`.
+- Yedek (panel, Ayarlar): `db/yedek.ts` saf dönüştürme (`YEDEK_SURUMU = 1`, alanlar beyaz listeli; `user_id`, `devices` satırları ve
+  anahtar bilgisi girmez), `yedekVerisiniGetir` bütün satırları 1000'lik sayfalarla okur ve sunucunun bildirdiği toplam sayıya
+  ulaşamazsa hata verir. Geri yükleme yoktur. Dosya biçimi değişirse sürüm artırılır.
 - M7 arkaplan + telefon yenilemesi (Android 0.4.0, `versionCode = 5`):
   - Arkaplan: sahne düzeni (solda selam + büyük saat + "Şimdi" satırı, sağda cam kutular: iç içe hedef halkalı zincir kutusu,
     hedef kutuları, tamamlananlar hapları, hafta halkaları + yıllık ızgara). "Şimdi" metni `apps/wallpaper/src/gorunum.ts`
