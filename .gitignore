@@ -27,6 +27,9 @@ android/captures/
 *.jks
 *.keystore
 
+# Panelden indirilen kisisel yedekler (kullanim gecmisi icerir)
+checkpaper-yedek-*.json
+
 # Editor
 .vscode/*
 !.vscode/extensions.json
