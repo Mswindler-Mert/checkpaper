@@ -9,6 +9,7 @@ import { AyarlarSayfasi } from './sayfalar/AyarlarSayfasi.tsx'
 import { BugunSayfasi } from './sayfalar/BugunSayfasi.tsx'
 import { CihazlarSayfasi } from './sayfalar/CihazlarSayfasi.tsx'
 import { GecmisSayfasi } from './sayfalar/GecmisSayfasi.tsx'
+import { GorevlerSayfasi } from './sayfalar/GorevlerSayfasi.tsx'
 import { HedeflerSayfasi } from './sayfalar/HedeflerSayfasi.tsx'
 import { OzetSayfasi } from './sayfalar/OzetSayfasi.tsx'
 import { supabase } from './supabase.ts'
@@ -64,6 +65,9 @@ function PanelIcerigi() {
           )}
           {aktifYol === 'bugun' && (
             <BugunSayfasi ozet={ozet} ayarlar={girdi.ayarlar} simdi={simdi} />
+          )}
+          {aktifYol === 'gorevler' && (
+            <GorevlerSayfasi bugun={bugun} simdi={simdi} ayarlar={girdi.ayarlar} />
           )}
           {aktifYol === 'gecmis' && <GecmisSayfasi girdi={girdi} ozet={ozet} bugun={bugun} />}
           {aktifYol === 'analiz' && <AnalizSayfasi girdi={girdi} bugun={bugun} />}
