@@ -80,7 +80,8 @@ object WidgetMetni {
     fun cubukTuru(kart: WidgetKarti): String {
         if (kart.yon == "en_cok") {
             return when (kart.sonuc) {
-                "yok" -> "asim"
+                // Verisi girilmemiş en_cok hedefinde core sonuc="yok" döndürür; aşım sayılmaz.
+                "yok" -> if (kart.deger != null) "asim" else "devam"
                 "bronz" -> "bronz"
                 else -> if (kart.oran >= 80) "bronz" else "devam"
             }
@@ -390,7 +391,7 @@ object WidgetGoruntusu {
             val hedefRengi = Tema.hedefRengi(i)
             val cubukRengi = WidgetMetni.cubukRengi(kart, i)
             val tamam = Tempo.tamamMi(kart)
-            val asim = kart.yon == "en_cok" && kart.sonuc == "yok"
+            val asim = WidgetMetni.cubukTuru(kart) == "asim"
 
             v.setViewVisibility(SATIRLAR[i], View.VISIBLE)
             v.setImageViewBitmap(NOKTALAR[i], noktaCiz(hedefRengi, tamam))
