@@ -6,6 +6,7 @@ import { sayfaHashDegeri, type SayfaYolu } from '../yonlendirme.ts'
 
 const SEKMELER: readonly { yol: SayfaYolu; etiket: string }[] = [
   { yol: 'bugun', etiket: 'Bugün' },
+  { yol: 'gorevler', etiket: 'Görevler' },
   { yol: 'hedefler', etiket: 'Hedefler' },
   { yol: 'gecmis', etiket: 'Geçmiş' },
   { yol: 'analiz', etiket: 'Analiz' },

@@ -20,6 +20,9 @@ export function hataMesajiCoz(hata: unknown): string {
   if (kod === 'PGRST106' || mesaj.toLowerCase().includes('schema must be one of')) {
     return 'checkpaper şeması Supabase Data API > Exposed schemas listesine henüz eklenmemiş (README kurulum adımı 5).'
   }
+  if (kod === 'PGRST205' && mesaj.toLowerCase().includes('gorevler')) {
+    return 'Görevler tablosu henüz veritabanına eklenmemiş.'
+  }
   if (kod === '42501') {
     return 'Yetki hatası (42501): bu işlem için izniniz yok veya oturumunuz sona erdi.'
   }

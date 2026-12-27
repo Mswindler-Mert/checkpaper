@@ -1,7 +1,9 @@
 import {
   ayarlariDogrula,
   esikleriDogrula,
+  gorevDogrula,
   type Ayarlar,
+  type GorevGirdisi,
   type GunAnahtari,
   type Periyot,
   type Yon,
@@ -237,5 +239,46 @@ export async function cihazIptalEt(cihazId: string): Promise<void> {
     .from('devices')
     .update({ iptal_edildi: new Date().toISOString() })
     .eq('id', cihazId)
+  if (error) throw error
+}
+
+function gorevSatirinaCevir(girdi: GorevGirdisi) {
+  const hata = gorevDogrula(girdi)
+  if (hata) throw new Error(hata)
+  return {
+    baslik: girdi.baslik.trim(),
+    is_adi: girdi.isAdi.trim(),
+    aciklama: girdi.aciklama.trim(),
+    gun: girdi.gun,
+    hafta: girdi.hafta,
+    son_tarih: girdi.sonTarihMs === null ? null : new Date(girdi.sonTarihMs).toISOString(),
+    tahmini_dk: girdi.tahminiDk,
+    zorluk: girdi.zorluk,
+  }
+}
+
+export async function gorevOlustur(girdi: GorevGirdisi): Promise<void> {
+  const { error } = await istemciAl().from('gorevler').insert(gorevSatirinaCevir(girdi))
+  if (error) throw error
+}
+
+export async function gorevGuncelle(id: string, girdi: GorevGirdisi): Promise<void> {
+  const { error } = await istemciAl()
+    .from('gorevler')
+    .update(gorevSatirinaCevir(girdi))
+    .eq('id', id)
+  if (error) throw error
+}
+
+export async function gorevYapildiIsaretle(id: string, yapildi: boolean): Promise<void> {
+  const { error } = await istemciAl()
+    .from('gorevler')
+    .update({ yapildi: yapildi ? new Date().toISOString() : null })
+    .eq('id', id)
+  if (error) throw error
+}
+
+export async function gorevSil(id: string): Promise<void> {
+  const { error } = await istemciAl().from('gorevler').delete().eq('id', id)
   if (error) throw error
 }

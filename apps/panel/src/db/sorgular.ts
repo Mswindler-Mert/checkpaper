@@ -1,5 +1,6 @@
 import type {
   Ayarlar,
+  Gorev,
   GunlukMetrik,
   Hedef,
   HedefSurumu,
@@ -12,6 +13,7 @@ import {
   ayarlarSatiriniDonustur,
   entegrasyonSatiriniDonustur,
   type EntegrasyonAyarlari,
+  gorevSatiriniDonustur,
   hedefSatiriniDonustur,
   isaretSatiriniDonustur,
   metrikSatiriniDonustur,
@@ -30,6 +32,7 @@ export const SORGU_ANAHTARLARI = {
   ayarlar: ['ayarlar'] as const,
   entegrasyon: ['entegrasyon'] as const,
   hedefler: ['hedefler'] as const,
+  gorevler: ['gorevler'] as const,
   isaretler: ['isaretler'] as const,
   metrikler: ['metrikler'] as const,
   oturumlar: (pencereBaslangicIso: string) => ['oturumlar', pencereBaslangicIso] as const,
@@ -183,6 +186,17 @@ export async function tumOturumlariGetir(pencereBaslangicIso: string): Promise<O
   return sonuc
 }
 
+/** Tüm görevleri 1000 satırlık sayfalar halinde eksiksiz çeker. */
+export async function gorevleriGetir(): Promise<Gorev[]> {
+  const istemci = istemciAl()
+  const sayim = { count: 'exact' } as const
+  const satirlar = await tumSayfalariGetir(
+    (ilk, son) => istemci.from('gorevler').select('*', sayim).order('id').range(ilk, son),
+    SAYFA_BOYUTU,
+  )
+  return satirlar.map(gorevSatiriniDonustur)
+}
+
 /**
  * Yedek için bütün satırları pencere sınırı olmadan okur (RLS yalnızca kullanıcının kendi satırlarını verir).
  * Sıralama benzersiz ve değişmeyen sütunlarladır: okuma sürerken gelen yeni oturum sayfaları kaydırmaz.
@@ -191,7 +205,7 @@ export async function yedekVerisiniGetir(): Promise<YedekVerisi> {
   const istemci = istemciAl()
   const sayim = { count: 'exact' } as const
 
-  const [ayarlar, hedefler, hedefSurumleri, isaretler, gunlukMetrikler, oturumlar] =
+  const [ayarlar, hedefler, hedefSurumleri, gorevler, isaretler, gunlukMetrikler, oturumlar] =
     await Promise.all([
       istemci.from('ayarlar').select('*').maybeSingle(),
       tumSayfalariGetir(
@@ -200,6 +214,10 @@ export async function yedekVerisiniGetir(): Promise<YedekVerisi> {
       ),
       tumSayfalariGetir(
         (ilk, son) => istemci.from('goal_versions').select('*', sayim).order('id').range(ilk, son),
+        SAYFA_BOYUTU,
+      ),
+      tumSayfalariGetir(
+        (ilk, son) => istemci.from('gorevler').select('*', sayim).order('id').range(ilk, son),
         SAYFA_BOYUTU,
       ),
       tumSayfalariGetir(
@@ -233,6 +251,7 @@ export async function yedekVerisiniGetir(): Promise<YedekVerisi> {
     ayarlar: ayarlar.data,
     hedefler,
     hedefSurumleri,
+    gorevler,
     isaretler,
     gunlukMetrikler,
     oturumlar,
