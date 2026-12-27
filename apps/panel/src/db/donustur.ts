@@ -2,6 +2,8 @@ import {
   gunAnahtariYap,
   VARSAYILAN_AYARLAR,
   type Ayarlar,
+  type Gorev,
+  type GorevZorlugu,
   type GunAnahtari,
   type GunlukMetrik,
   type Hedef,
@@ -18,6 +20,7 @@ import type { Database } from './sema.ts'
 type Tablolar = Database['checkpaper']['Tables']
 export type AyarlarSatiri = Tablolar['ayarlar']['Row']
 export type HedefSatiri = Tablolar['goals']['Row']
+export type GorevSatiri = Tablolar['gorevler']['Row']
 export type HedefSurumuSatiri = Tablolar['goal_versions']['Row']
 export type ManuelIsaretSatiri = Tablolar['manual_marks']['Row']
 export type GunlukMetrikSatiri = Tablolar['daily_metrics']['Row']
@@ -167,5 +170,34 @@ export function oturumSatiriniDonustur(satir: OturumSatiri): Oturum {
     uygulama: satir.uygulama,
     baslangicMs,
     bitisMs,
+  }
+}
+
+function zorlukDogrula(deger: string | null): GorevZorlugu | null {
+  if (deger === null) return null
+  if (deger === 'kolay' || deger === 'orta' || deger === 'zor') return deger
+  throw new RangeError(`Geçersiz görev zorluğu: "${deger}"`)
+}
+
+function zamanCoz(deger: string, etiket: string): number {
+  const ms = Date.parse(deger)
+  if (Number.isNaN(ms)) {
+    throw new RangeError(`Geçersiz ${etiket} zamanı: "${deger}"`)
+  }
+  return ms
+}
+
+export function gorevSatiriniDonustur(satir: GorevSatiri): Gorev {
+  return {
+    id: satir.id,
+    baslik: satir.baslik,
+    isAdi: satir.is_adi,
+    gun: satir.gun === null ? null : gunAnahtariYap(satir.gun),
+    hafta: satir.hafta === null ? null : gunAnahtariYap(satir.hafta),
+    sonTarihMs: satir.son_tarih === null ? null : zamanCoz(satir.son_tarih, 'son tarih'),
+    tahminiDk: satir.tahmini_dk,
+    zorluk: zorlukDogrula(satir.zorluk),
+    yapildiMs: satir.yapildi === null ? null : zamanCoz(satir.yapildi, 'yapıldı'),
+    olusturulduMs: zamanCoz(satir.olusturuldu, 'oluşturuldu'),
   }
 }

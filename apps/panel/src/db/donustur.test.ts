@@ -4,6 +4,7 @@ import {
   ayarlarSatiriniDonustur,
   chessComKullaniciDogrula,
   entegrasyonSatiriniDonustur,
+  gorevSatiriniDonustur,
   hedefSatiriniDonustur,
   ondalikSayiCoz,
   oturumSatiriniDonustur,
@@ -120,5 +121,73 @@ describe('panel DB donusturuculeri', () => {
     for (const gecersiz of ['ab', 'a'.repeat(26), 'mert satranc', 'mert/../x', 'mert@x', 'çay']) {
       expect(chessComKullaniciDogrula(gecersiz)).not.toBeNull()
     }
+  })
+
+  it('gorev satirini tum alanlariyla ve bos alanlarla donusturur', () => {
+    const dolu = gorevSatiriniDonustur({
+      id: '11111111-1111-4111-8111-111111111111',
+      user_id: '22222222-2222-4222-8222-222222222222',
+      baslik: 'Model eğit',
+      is_adi: 'ML projesi',
+      gun: '2026-12-28',
+      hafta: null,
+      son_tarih: '2026-12-30T21:00:00Z',
+      tahmini_dk: 90,
+      zorluk: 'zor',
+      yapildi: '2026-12-28T15:00:00Z',
+      olusturuldu: '2026-12-27T10:00:00Z',
+      guncellendi: '2026-12-28T15:00:00Z',
+    })
+    expect(dolu).toEqual({
+      id: '11111111-1111-4111-8111-111111111111',
+      baslik: 'Model eğit',
+      isAdi: 'ML projesi',
+      gun: '2026-12-28',
+      hafta: null,
+      sonTarihMs: Date.parse('2026-12-30T21:00:00Z'),
+      tahminiDk: 90,
+      zorluk: 'zor',
+      yapildiMs: Date.parse('2026-12-28T15:00:00Z'),
+      olusturulduMs: Date.parse('2026-12-27T10:00:00Z'),
+    })
+
+    const sade = gorevSatiriniDonustur({
+      id: '33333333-3333-4333-8333-333333333333',
+      user_id: '22222222-2222-4222-8222-222222222222',
+      baslik: 'Sade görev',
+      is_adi: '',
+      gun: null,
+      hafta: '2026-12-28',
+      son_tarih: null,
+      tahmini_dk: null,
+      zorluk: null,
+      yapildi: null,
+      olusturuldu: '2026-12-27T10:00:00Z',
+      guncellendi: '2026-12-27T10:00:00Z',
+    })
+    expect(sade.hafta).toBe('2026-12-28')
+    expect(sade.sonTarihMs).toBeNull()
+    expect(sade.zorluk).toBeNull()
+    expect(sade.yapildiMs).toBeNull()
+  })
+
+  it('gorev satirinda gecersiz zorluk veya zaman varsa RangeError firlatir', () => {
+    const temel = {
+      id: '11111111-1111-4111-8111-111111111111',
+      user_id: '22222222-2222-4222-8222-222222222222',
+      baslik: 'Görev',
+      is_adi: '',
+      gun: null,
+      hafta: null,
+      son_tarih: null,
+      tahmini_dk: null,
+      zorluk: null,
+      yapildi: null,
+      olusturuldu: '2026-12-27T10:00:00Z',
+      guncellendi: '2026-12-27T10:00:00Z',
+    }
+    expect(() => gorevSatiriniDonustur({ ...temel, zorluk: 'imkansiz' })).toThrow(RangeError)
+    expect(() => gorevSatiriniDonustur({ ...temel, son_tarih: 'bozuk' })).toThrow(RangeError)
+    expect(() => gorevSatiriniDonustur({ ...temel, olusturuldu: 'bozuk' })).toThrow(RangeError)
   })
 })

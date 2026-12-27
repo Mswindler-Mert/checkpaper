@@ -251,3 +251,22 @@ export {
   type UykuDuzenliligiSonucu,
   type UykuSeansi,
 } from './korelasyon.ts'
+
+export {
+  gecikmeNedeni,
+  gorevBolumu,
+  gorevDogrula,
+  gorevleriGrupla,
+  isAnahtari,
+  isIlerlemeleri,
+  kalanDakika,
+  sonTarihCoz,
+  sonTarihYap,
+  type GecikmeNedeni,
+  type Gorev,
+  type GorevAyarlari,
+  type GorevBolumu,
+  type GorevGirdisi,
+  type GorevZorlugu,
+  type IsIlerlemesi,
+} from './gorev.ts'

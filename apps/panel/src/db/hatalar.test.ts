@@ -7,6 +7,21 @@ describe('hataMesajiCoz', () => {
     expect(hataMesajiCoz({ code: '42501', message: 'permission denied' })).toContain('Yetki hatası')
     expect(hataMesajiCoz({ code: 'PGRST301', message: 'x' })).toContain('Oturum süresi doldu')
     expect(hataMesajiCoz({ code: 'PGRST106', message: 'x' })).toContain('Exposed schemas')
+    expect(
+      hataMesajiCoz({
+        code: 'PGRST205',
+        message: "Could not find the table 'checkpaper.gorevler' in the schema cache",
+      }),
+    ).toBe('Görevler tablosu henüz veritabanına eklenmemiş.')
+  })
+
+  it('PGRST205 başka bir tabloysa orijinal mesajı korur', () => {
+    expect(
+      hataMesajiCoz({
+        code: 'PGRST205',
+        message: "Could not find the table 'checkpaper.baska' in the schema cache",
+      }),
+    ).toBe("Could not find the table 'checkpaper.baska' in the schema cache")
   })
 
   it('kodu tanınmayan hatada sunucunun mesajını gösterir', () => {
