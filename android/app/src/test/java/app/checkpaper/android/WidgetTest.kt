@@ -57,6 +57,13 @@ class WidgetTest {
     }
 
     @Test
+    fun verisizEnCokHedefiAsimSayilmaz() {
+        val verisiz = kart("en_cok", "yok", 0, deger = null)
+        assertEquals("devam", WidgetMetni.cubukTuru(verisiz))
+        assertEquals(Tema.hedefRengi(3), WidgetMetni.cubukRengi(verisiz, 3))
+    }
+
+    @Test
     fun halkaOraniYonVeEsigeGoreHesaplanir() {
         assertEquals(0f, WidgetMetni.halkaOrani(kart("en_az", "yok", 0, deger = null, tamEsik = 60.0)), 1e-4f)
         assertEquals(0.5f, WidgetMetni.halkaOrani(kart("en_az", "yok", 50, deger = 30.0, tamEsik = 60.0)), 1e-4f)
