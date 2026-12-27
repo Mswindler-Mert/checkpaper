@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(21);
+select plan(22);
 
 -- ----------------------------------------------------------------------------
 --  Hazırlık (postgres rolüyle, RLS dışında): A ve B kullanıcıları, birer görev
@@ -49,9 +49,9 @@ select throws_ok(
 
 -- Varsayılan user_id oturum sahibine yazılır
 select lives_ok(
-  $$insert into checkpaper.gorevler (id, baslik, is_adi, hafta, tahmini_dk, zorluk)
+  $$insert into checkpaper.gorevler (id, baslik, is_adi, aciklama, hafta, tahmini_dk, zorluk)
     values ('aaaaaaaa-0000-4000-8000-000000000002', 'Model eğit', 'ML projesi',
-            '2026-12-28', 45, 'orta')$$,
+            E'1. Veriyi temizle\n2. Modeli eğit', '2026-12-28', 45, 'orta')$$,
   'gorevler: A kendi görevini ekler (user_id varsayılanı auth.uid())');
 select is(
   (select user_id from checkpaper.gorevler where id = 'aaaaaaaa-0000-4000-8000-000000000002'),
@@ -68,6 +68,9 @@ select throws_ok(
 select throws_ok(
   $$insert into checkpaper.gorevler (baslik, is_adi) values ('İş', repeat('a', 61))$$,
   '23514', null, 'gorevler: 60 karakterden uzun iş adı reddedilir');
+select throws_ok(
+  $$insert into checkpaper.gorevler (baslik, aciklama) values ('Not', repeat('a', 4001))$$,
+  '23514', null, 'gorevler: 4000 karakterden uzun açıklama reddedilir');
 select throws_ok(
   $$insert into checkpaper.gorevler (baslik, gun, hafta)
     values ('Çakışma', '2026-12-28', '2026-12-28')$$,

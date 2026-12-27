@@ -117,7 +117,7 @@ Her tabloda `user_id` (varsayılan `auth.uid()`) ve sahiplik RLS'i vardır. Ayr�
   sira, arkaplanda_goster, bitis_tarihi (durdurulan hedefin son geçerli günü; geçmiş halkalar korunur; kimlik alanları `metrik`, `periyot`, `yon` sonradan değiştirilemez)
 - `goal_versions`: goal_id, gecerli_baslangic, tam_esik, bronz_esik, aktif_gunler (ISO 1-7).
   Eşik değişikliği yeni sürüm açar; her gün o gün geçerli sürümle değerlendirilir, geçmiş bozulmaz.
-- `gorevler`: id, baslik, is_adi, gun, hafta (yalnızca pazartesi; `gun` ile birlikte dolu olamaz),
+- `gorevler`: id, baslik, is_adi, aciklama, gun, hafta (yalnızca pazartesi; `gun` ile birlikte dolu olamaz),
   son_tarih, tahmini_dk, zorluk (`kolay` / `orta` / `zor`), yapildi.
   Hedeflerden ayrı, tek seferlik işlerdir; zinciri, halkaları ve kalkanı hiç etkilemez.
 - `sessions`: cihaz_id, kaynak_oturum_id (tekrar koruması: `unique(cihaz_id, kaynak_oturum_id)`, upsert),

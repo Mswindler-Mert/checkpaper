@@ -5,8 +5,10 @@ import {
   gorevBolumu,
   gorevDogrula,
   gorevleriGrupla,
+  haftaGorunumu,
   isAnahtari,
   isIlerlemeleri,
+  islereGoreGrupla,
   kalanDakika,
   sonTarihCoz,
   sonTarihYap,
@@ -14,7 +16,7 @@ import {
   type GorevAyarlari,
   type GorevGirdisi,
 } from './gorev.ts'
-import { gunAnahtari, gunAnahtariYap, type GunAnahtari } from './gun.ts'
+import { gunAnahtari, gunAnahtariYap, haftaBaslangici, haftaSonu, type GunAnahtari } from './gun.ts'
 
 const AYARLAR: GorevAyarlari = {
   gunBaslangici: '04:00',
@@ -31,6 +33,7 @@ function gorevYap(alanlar: Partial<Gorev> = {}): Gorev {
     id: 'g-1',
     baslik: 'Örnek görev',
     isAdi: '',
+    aciklama: '',
     gun: null,
     hafta: null,
     sonTarihMs: null,
@@ -46,6 +49,7 @@ function girdiYap(alanlar: Partial<GorevGirdisi> = {}): GorevGirdisi {
   return {
     baslik: 'Veri temizle',
     isAdi: 'ML projesi',
+    aciklama: '',
     gun: null,
     hafta: null,
     sonTarihMs: null,
@@ -63,6 +67,7 @@ describe('gorevDogrula', () => {
         girdiYap({
           baslik: `  ${'a'.repeat(120)}  `,
           isAdi: `  ${'b'.repeat(60)}  `,
+          aciklama: `  ${'c'.repeat(2000)}\n${'d'.repeat(1999)}  `,
           hafta: g('2026-12-28'),
           sonTarihMs: istMs('2026-12-30', '23:59'),
           tahminiDk: 6000,
@@ -81,11 +86,15 @@ describe('gorevDogrula', () => {
     ).toBeNull()
   })
 
-  it('başlık ve iş adı sınırlarını denetler', () => {
+  it('başlık, iş adı ve açıklama sınırlarını denetler', () => {
     expect(gorevDogrula(girdiYap({ baslik: '' }))).not.toBeNull()
     expect(gorevDogrula(girdiYap({ baslik: '   ' }))).not.toBeNull()
     expect(gorevDogrula(girdiYap({ baslik: 'a'.repeat(121) }))).not.toBeNull()
     expect(gorevDogrula(girdiYap({ isAdi: 'b'.repeat(61) }))).not.toBeNull()
+    expect(gorevDogrula(girdiYap({ aciklama: 'c'.repeat(4001) }))).not.toBeNull()
+    expect(
+      gorevDogrula(girdiYap({ aciklama: `${'c'.repeat(2000)}\n${'d'.repeat(2000)}` })),
+    ).not.toBeNull()
   })
 
   it('gun ve hafta çakışmasını ve pazartesi kuralını denetler', () => {
@@ -461,5 +470,448 @@ describe('isAnahtari, isIlerlemeleri ve kalanDakika', () => {
       ]),
     ).toBe(75)
     expect(kalanDakika([])).toBe(0)
+  })
+})
+
+describe('haftaGorunumu', () => {
+  // 2026-12-30 Çarşamba; ISO haftası: 2026-12-28 (Pzt) .. 2027-01-03 (Paz)
+  const bugun = g('2026-12-30')
+  const simdi = istAn('2026-12-30', '15:00')
+
+  it('yer seçimi kurallarını (a)-(f) öncelik sırasıyla uygular ve boş günleri döndürmez', () => {
+    // (a) gun bu hafta içinde (gecikmiş Pzt, bugün Çar, gelecek Cum)
+    const pztGeciken = gorevYap({ id: 'a-pzt', gun: g('2026-12-28') })
+    const carBugun = gorevYap({ id: 'a-car', gun: bugun })
+    const cumPlan = gorevYap({
+      id: 'a-cum',
+      gun: g('2027-01-01'),
+      sonTarihMs: istMs('2027-01-02', '18:00'),
+    })
+
+    // (b) gun yok ve son tarih bu hafta (hafta === bu hafta olsa bile son tarih gününe gider)
+    const haftaVeTeslim = gorevYap({
+      id: 'b-hafta-teslim',
+      hafta: g('2026-12-28'),
+      sonTarihMs: istMs('2026-12-31', '18:00'),
+    })
+    const geceTeslim = gorevYap({
+      id: 'b-gece-teslim',
+      // 31 Aralık 00:00 -> 04:00 gün sınırıyla 30 Aralık
+      sonTarihMs: istMs('2026-12-31', '00:00'),
+    })
+    const pztTeslimGeciken = gorevYap({
+      id: 'b-pzt-geciken',
+      sonTarihMs: istMs('2026-12-28', '12:00'),
+    })
+
+    // (c) hafta === bu hafta ve bu haftada son tarih yok -> gunsuz
+    const gunsuzSade = gorevYap({ id: 'c-gunsuz', hafta: g('2026-12-28') })
+    const gunsuzGelecekTeslim = gorevYap({
+      id: 'c-gelecek-teslim',
+      hafta: g('2026-12-28'),
+      sonTarihMs: istMs('2027-01-10', '18:00'),
+    })
+
+    // (d) gun başka haftada ama son tarih bu haftada -> son tarih günü
+    const gelecekGunBuHaftaTeslim = gorevYap({
+      id: 'd-gelecek-gun',
+      gun: g('2027-01-06'),
+      sonTarihMs: istMs('2027-01-02', '12:00'),
+    })
+
+    // (e) planı geçmiş ama bugün bitmiş -> bugun
+    const gecmisBugunBitti = gorevYap({
+      id: 'e-bugun-bitti',
+      gun: g('2026-12-20'),
+      yapildiMs: istMs('2026-12-30', '11:00'),
+    })
+
+    // (f) planı geçmiş ama bu haftanın erken bir gününde bitmiş -> bittiği mantıksal gün (Salı)
+    const gecmisSaliBitti = gorevYap({
+      id: 'f-sali-bitti',
+      hafta: g('2026-12-14'),
+      yapildiMs: istMs('2026-12-29', '16:00'),
+    })
+
+    // Listede olmamalı: önceki haftadan gecikenler, gelecek hafta, tarihsizler, eski biten
+    const dislananlar = [
+      gorevYap({ id: 'x-eski-gun', gun: g('2026-12-25') }),
+      gorevYap({ id: 'x-eski-hafta', hafta: g('2026-12-21') }),
+      gorevYap({ id: 'x-eski-teslim', sonTarihMs: istMs('2026-12-27', '18:00') }),
+      gorevYap({ id: 'x-gelecek-gun', gun: g('2027-01-04') }),
+      gorevYap({ id: 'x-gelecek-hafta', hafta: g('2027-01-04') }),
+      gorevYap({ id: 'x-tarihsiz' }),
+      gorevYap({ id: 'x-tarihsiz-bitti', yapildiMs: istMs('2026-12-30', '10:00') }),
+      gorevYap({
+        id: 'x-eski-bitti',
+        gun: g('2026-12-20'),
+        yapildiMs: istMs('2026-12-27', '10:00'),
+      }),
+    ]
+
+    const girdi = [
+      gelecekGunBuHaftaTeslim,
+      cumPlan,
+      gunsuzSade,
+      gecmisSaliBitti,
+      geceTeslim,
+      carBugun,
+      haftaVeTeslim,
+      gecmisBugunBitti,
+      pztGeciken,
+      pztTeslimGeciken,
+      gunsuzGelecekTeslim,
+      ...dislananlar,
+    ]
+    const kopya = [...girdi]
+
+    const sonuc = haftaGorunumu(girdi, bugun, simdi, AYARLAR)
+
+    expect(girdi).toEqual(kopya)
+    expect(sonuc.gunler.map((x) => x.gun)).toEqual([
+      '2026-12-28',
+      '2026-12-29',
+      '2026-12-30',
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02',
+    ])
+    expect(sonuc.gunler.map((x) => x.gorevler.map((grv) => grv.id))).toEqual([
+      ['b-pzt-geciken', 'a-pzt'],
+      ['f-sali-bitti'],
+      ['b-gece-teslim', 'a-car', 'e-bugun-bitti'],
+      ['b-hafta-teslim'],
+      ['a-cum'],
+      ['d-gelecek-gun'],
+    ])
+    expect(sonuc.gunsuz.map((grv) => grv.id)).toEqual(['c-gelecek-teslim', 'c-gunsuz'])
+  })
+
+  it('gün içi ve günsüz listelerde bitmemişleri öne alır, sonra mevcut sıralamayı uygular', () => {
+    const bitenErken = gorevYap({
+      id: 'g-biten',
+      gun: bugun,
+      sonTarihMs: istMs('2026-12-30', '10:00'),
+      yapildiMs: istMs('2026-12-30', '09:00'),
+    })
+    const sonTarihli = gorevYap({
+      id: 'g-teslim',
+      gun: bugun,
+      sonTarihMs: istMs('2026-12-30', '19:00'),
+      olusturulduMs: istMs('2026-12-25', '10:00'),
+    })
+    const gunPlanB = gorevYap({
+      id: 'g-gun-2',
+      gun: bugun,
+      olusturulduMs: istMs('2026-12-20', '10:00'),
+    })
+    const gunPlanA = gorevYap({
+      id: 'g-gun-1',
+      gun: bugun,
+      olusturulduMs: istMs('2026-12-20', '10:00'),
+    })
+
+    const gunsuzBiten = gorevYap({
+      id: 'h-biten',
+      hafta: g('2026-12-28'),
+      yapildiMs: istMs('2026-12-29', '10:00'),
+    })
+    const gunsuzYeni = gorevYap({
+      id: 'h-yeni',
+      hafta: g('2026-12-28'),
+      olusturulduMs: istMs('2026-12-26', '10:00'),
+    })
+    const gunsuzEski = gorevYap({
+      id: 'h-eski',
+      hafta: g('2026-12-28'),
+      olusturulduMs: istMs('2026-12-22', '10:00'),
+    })
+
+    const sonuc = haftaGorunumu(
+      [bitenErken, gunPlanB, sonTarihli, gunPlanA, gunsuzBiten, gunsuzYeni, gunsuzEski],
+      bugun,
+      simdi,
+      AYARLAR,
+    )
+
+    expect(sonuc.gunler).toHaveLength(1)
+    expect(sonuc.gunler[0]?.gorevler.map((x) => x.id)).toEqual([
+      'g-teslim',
+      'g-gun-1',
+      'g-gun-2',
+      'g-biten',
+    ])
+    expect(sonuc.gunsuz.map((x) => x.id)).toEqual(['h-eski', 'h-yeni', 'h-biten'])
+  })
+
+  it('geçersiz zaman verildiğinde RangeError fırlatır', () => {
+    expect(() => haftaGorunumu([], bugun, new Date('invalid'), AYARLAR)).toThrow(RangeError)
+  })
+
+  it('değişmez: çok sayıda birleşimde bugun/hafta bölümündeki her görev tam bir kez görünür', () => {
+    const senaryolar: { bugun: GunAnahtari; simdi: Date }[] = [
+      { bugun: g('2026-12-30'), simdi: istAn('2026-12-30', '15:00') },
+      { bugun: g('2026-12-28'), simdi: istAn('2026-12-28', '08:00') },
+      { bugun: g('2027-01-03'), simdi: istAn('2027-01-03', '22:00') },
+      // Gece taşması: aktif gün Pazar, saat Pazartesi 04:45
+      { bugun: g('2026-12-27'), simdi: istAn('2026-12-28', '04:45') },
+      // 04:00 öncesi son tarih bugünden önce (mantıksal gün dün)
+      { bugun: g('2026-12-28'), simdi: istAn('2026-12-28', '03:00') },
+    ]
+
+    const planlar: { gun: GunAnahtari | null; hafta: GunAnahtari | null }[] = [
+      { gun: null, hafta: null },
+      { gun: g('2026-12-20'), hafta: null },
+      { gun: g('2026-12-25'), hafta: null },
+      { gun: g('2026-12-27'), hafta: null },
+      { gun: g('2026-12-28'), hafta: null },
+      { gun: g('2026-12-30'), hafta: null },
+      { gun: g('2027-01-02'), hafta: null },
+      { gun: g('2027-01-05'), hafta: null },
+      { gun: null, hafta: g('2026-12-14') },
+      { gun: null, hafta: g('2026-12-21') },
+      { gun: null, hafta: g('2026-12-28') },
+      { gun: null, hafta: g('2027-01-04') },
+    ]
+
+    const sonTarihler: (number | null)[] = [
+      null,
+      istMs('2026-12-20', '18:00'),
+      istMs('2026-12-27', '12:00'),
+      istMs('2026-12-28', '03:30'),
+      istMs('2026-12-28', '18:00'),
+      istMs('2026-12-30', '10:00'),
+      istMs('2026-12-30', '20:00'),
+      istMs('2026-12-31', '01:00'),
+      istMs('2027-01-02', '18:00'),
+      istMs('2027-01-06', '18:00'),
+    ]
+
+    const yapildiDegerleri: (number | null)[] = [
+      null,
+      istMs('2026-12-20', '12:00'),
+      istMs('2026-12-25', '12:00'),
+      istMs('2026-12-28', '04:45'),
+      istMs('2026-12-29', '12:00'),
+      istMs('2026-12-30', '12:00'),
+    ]
+
+    const tumGorevler: Gorev[] = []
+    let sayac = 0
+    for (const plan of planlar) {
+      for (const sonTarihMs of sonTarihler) {
+        for (const yapildiMs of yapildiDegerleri) {
+          sayac += 1
+          tumGorevler.push(
+            gorevYap({
+              id: `k-${sayac}`,
+              gun: plan.gun,
+              hafta: plan.hafta,
+              sonTarihMs,
+              yapildiMs,
+              olusturulduMs: istMs('2026-12-10', '10:00') + sayac * 1000,
+            }),
+          )
+        }
+      }
+    }
+
+    for (const senaryo of senaryolar) {
+      const bas = haftaBaslangici(senaryo.bugun)
+      const son = haftaSonu(senaryo.bugun)
+      const gorunum = haftaGorunumu(tumGorevler, senaryo.bugun, senaryo.simdi, AYARLAR)
+
+      // Günler hafta içinde, artan sırada ve boş değil
+      expect(gorunum.gunler.every((satir) => satir.gorevler.length > 0)).toBe(true)
+      expect(gorunum.gunler.every((satir) => satir.gun >= bas && satir.gun <= son)).toBe(true)
+      expect(
+        gorunum.gunler.every((satir, i) => i === 0 || satir.gun > gorunum.gunler[i - 1]!.gun),
+      ).toBe(true)
+
+      // Her görev en çok bir kez görünür
+      const tumYerlesenler = [
+        ...gorunum.gunler.flatMap((satir) => satir.gorevler),
+        ...gorunum.gunsuz,
+      ]
+      const yerHaritasi = new Map<string, GunAnahtari | 'gunsuz'>()
+      for (const satir of gorunum.gunler) {
+        for (const grv of satir.gorevler) yerHaritasi.set(grv.id, satir.gun)
+      }
+      for (const grv of gorunum.gunsuz) yerHaritasi.set(grv.id, 'gunsuz')
+      expect(yerHaritasi.size).toBe(tumYerlesenler.length)
+
+      // Ana değişmez: bugun veya hafta bölümündeki her görev tam bir kez vardır
+      const eksik = tumGorevler.filter((grv) => {
+        const bolum = gorevBolumu(grv, senaryo.bugun, senaryo.simdi, AYARLAR)
+        return (bolum === 'bugun' || bolum === 'hafta') && !yerHaritasi.has(grv.id)
+      })
+      expect(eksik).toEqual([])
+
+      // Bu haftanın gecikmiş (geçmiş gün) işi kendi gününde görünür
+      const yanlisGeciken = tumGorevler.filter(
+        (grv) =>
+          grv.yapildiMs === null &&
+          grv.gun !== null &&
+          grv.gun >= bas &&
+          grv.gun < senaryo.bugun &&
+          yerHaritasi.get(grv.id) !== grv.gun,
+      )
+      expect(yanlisGeciken).toEqual([])
+
+      // Önceki haftalardan geciken (planı ve son tarihi önceki haftalarda) işler listede yoktur
+      const sizanEskiGeciken = tumGorevler.filter((grv) => {
+        if (grv.yapildiMs !== null) return false
+        if (gorevBolumu(grv, senaryo.bugun, senaryo.simdi, AYARLAR) !== 'geciken') return false
+        const sonTarihGunu =
+          grv.sonTarihMs === null
+            ? null
+            : gunAnahtari(new Date(grv.sonTarihMs), AYARLAR.gunBaslangici, AYARLAR.saatDilimi)
+        const hepsiOncekiHafta =
+          (grv.gun === null || grv.gun < bas) &&
+          (grv.hafta === null || grv.hafta < bas) &&
+          (sonTarihGunu === null || sonTarihGunu < bas)
+        return hepsiOncekiHafta && yerHaritasi.has(grv.id)
+      })
+      expect(sizanEskiGeciken).toEqual([])
+    }
+  })
+})
+
+describe('islereGoreGrupla', () => {
+  it('boş iş adlarını dışlar, Türkçe gruplar ve en erken oluşturulan yazımı ad seçer', () => {
+    const mlGec = gorevYap({
+      id: 'ml-2',
+      isAdi: ' ml projesi ',
+      olusturulduMs: istMs('2026-12-22', '10:00'),
+    })
+    const mlErken = gorevYap({
+      id: 'ml-1',
+      isAdi: '  ML Projesi  ',
+      olusturulduMs: istMs('2026-12-20', '10:00'),
+      yapildiMs: istMs('2026-12-21', '10:00'),
+    })
+    const istatistik1 = gorevYap({
+      id: 'ist-1',
+      isAdi: 'İstatistik',
+      olusturulduMs: istMs('2026-12-18', '10:00'),
+    })
+    const istatistik2 = gorevYap({
+      id: 'ist-2',
+      isAdi: 'istatistik',
+      olusturulduMs: istMs('2026-12-19', '10:00'),
+    })
+    const boss = gorevYap({ id: 'bos-1', isAdi: '' })
+    const bosluk = gorevYap({ id: 'bos-2', isAdi: '   ' })
+
+    const girdi = [mlGec, boss, istatistik2, mlErken, bosluk, istatistik1]
+    const kopya = [...girdi]
+    const gruplar = islereGoreGrupla(girdi, AYARLAR)
+
+    expect(girdi).toEqual(kopya)
+    expect(
+      gruplar.map((x) => ({ anahtar: x.anahtar, ad: x.ad, biten: x.biten, toplam: x.toplam })),
+    ).toEqual([
+      { anahtar: 'istatistik', ad: 'İstatistik', biten: 0, toplam: 2 },
+      { anahtar: 'ml projesi', ad: 'ML Projesi', biten: 1, toplam: 2 },
+    ])
+  })
+
+  it('kısımları tarihe göre sıralar, bitenleri yerinde tutar ve tarihsizleri sona koyar', () => {
+    const k1Biten = gorevYap({
+      id: 'k-1',
+      isAdi: 'ML',
+      gun: g('2026-12-28'),
+      yapildiMs: istMs('2026-12-28', '11:00'),
+      olusturulduMs: istMs('2026-12-25', '10:00'),
+    })
+    const k2Acik = gorevYap({
+      id: 'k-2',
+      isAdi: 'ML',
+      gun: g('2026-12-30'),
+      olusturulduMs: istMs('2026-12-20', '10:00'),
+    })
+    const k3Biten = gorevYap({
+      id: 'k-3',
+      isAdi: 'ML',
+      sonTarihMs: istMs('2026-12-30', '14:00'),
+      yapildiMs: istMs('2026-12-29', '10:00'),
+      olusturulduMs: istMs('2026-12-21', '10:00'),
+    })
+    const k4TarihsizBiten = gorevYap({
+      id: 'k-4',
+      isAdi: 'ML',
+      yapildiMs: istMs('2026-12-29', '10:00'),
+      olusturulduMs: istMs('2026-12-10', '10:00'),
+    })
+    const k5TarihsizAcikB = gorevYap({
+      id: 'k-5b',
+      isAdi: 'ML',
+      olusturulduMs: istMs('2026-12-15', '10:00'),
+    })
+    const k5TarihsizAcikA = gorevYap({
+      id: 'k-5a',
+      isAdi: 'ML',
+      olusturulduMs: istMs('2026-12-15', '10:00'),
+    })
+
+    const [grup] = islereGoreGrupla(
+      [k5TarihsizAcikB, k2Acik, k4TarihsizBiten, k5TarihsizAcikA, k3Biten, k1Biten],
+      AYARLAR,
+    )
+
+    expect(grup?.biten).toBe(3)
+    expect(grup?.toplam).toBe(6)
+    expect(grup?.gorevler.map((x) => x.id)).toEqual(['k-1', 'k-3', 'k-2', 'k-4', 'k-5a', 'k-5b'])
+  })
+
+  it('grupları en erken bitmemiş kısma, bitenleri sona ve eşitlikte Türkçe ada göre sıralar', () => {
+    const gorevler = [
+      // Tamamen bitmiş iki grup (Türkçe sıra: Çizim < Şema)
+      gorevYap({
+        id: 't-1',
+        isAdi: 'Şema',
+        gun: g('2026-12-20'),
+        yapildiMs: istMs('2026-12-20', '12:00'),
+      }),
+      gorevYap({
+        id: 't-2',
+        isAdi: 'Çizim',
+        gun: g('2026-12-25'),
+        yapildiMs: istMs('2026-12-25', '12:00'),
+      }),
+      // Bitmemiş kısmı tarihsiz iki grup (Türkçe sıra: Işık < İstatistik)
+      gorevYap({ id: 'u-1', isAdi: 'İstatistik' }),
+      gorevYap({ id: 'u-2', isAdi: 'Işık' }),
+      // Erken bitmiş kısmı var ama en erken bitmemiş kısmı 2 Ocak
+      gorevYap({
+        id: 'g-1a',
+        isAdi: 'Alpha',
+        gun: g('2026-12-26'),
+        yapildiMs: istMs('2026-12-26', '10:00'),
+      }),
+      gorevYap({ id: 'g-1b', isAdi: 'Alpha', gun: g('2027-01-02') }),
+      // Aynı en erken bitmemiş tarih (2026-12-30): Çevre < Derleme
+      gorevYap({ id: 'g-2', isAdi: 'Derleme', gun: g('2026-12-30') }),
+      gorevYap({ id: 'g-3', isAdi: 'Çevre', gun: g('2026-12-30') }),
+      // En erken bitmemiş kısım: 2026-12-29
+      gorevYap({ id: 'g-4', isAdi: 'Zaman', gun: g('2026-12-29') }),
+    ]
+
+    const gruplar = islereGoreGrupla(gorevler, AYARLAR)
+    expect(gruplar.map((x) => x.ad)).toEqual([
+      'Zaman',
+      'Çevre',
+      'Derleme',
+      'Alpha',
+      'Işık',
+      'İstatistik',
+      'Çizim',
+      'Şema',
+    ])
+  })
+
+  it('boş listede boş dizi döndürür', () => {
+    expect(islereGoreGrupla([], AYARLAR)).toEqual([])
+    expect(islereGoreGrupla([gorevYap({ isAdi: '  ' })], AYARLAR)).toEqual([])
   })
 })

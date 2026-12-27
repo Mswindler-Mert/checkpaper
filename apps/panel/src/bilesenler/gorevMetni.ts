@@ -21,12 +21,43 @@ export function tarihMetni(gun: GunAnahtari): string {
   return TARIH_BICIMLEYICI.format(new Date(Date.UTC(yil, ay - 1, gunNo, 12, 0, 0)))
 }
 
+/** "Bu hafta" gün başlığı üretir (`"Pzt 28 Ara"` veya bugün ise `"Bugün · Paz 27 Ara"`). */
+export function haftaGunuBasligi(gun: GunAnahtari, bugun: GunAnahtari): string {
+  const [yil, ay, gunNo] = gun.split('-').map(Number)
+  if (!yil || !ay || !gunNo) return gun === bugun ? `Bugün · ${gun}` : gun
+
+  const parcalar = TARIH_BICIMLEYICI.formatToParts(new Date(Date.UTC(yil, ay - 1, gunNo, 12, 0, 0)))
+  const parcaBul = (tip: Intl.DateTimeFormatPartTypes) =>
+    parcalar.find((p) => p.type === tip)?.value ?? ''
+  const etiket = `${parcaBul('weekday')} ${parcaBul('day')} ${parcaBul('month')}`.trim()
+  return gun === bugun ? `Bugün · ${etiket}` : etiket
+}
+
+/** Planlanan günü bugün/yarın için yazıyla, diğer günler için kısa tarihle döndürür. */
+export function kisaGunMetni(gun: GunAnahtari, bugun: GunAnahtari): string {
+  if (gun === bugun) return 'Bugün'
+  if (gun === gunEkle(bugun, 1)) return 'Yarın'
+  return tarihMetni(gun)
+}
+
 /** Son tarih zamanını `"Son: bugün 23:59"`, `"Son: yarın 23:59"` veya `"Son: 30 Ara Çar 23:59"` yapar. */
 export function sonTarihMetni(sonTarihMs: number, bugun: GunAnahtari, saatDilimi: string): string {
   const { tarih, saat } = sonTarihCoz(sonTarihMs, saatDilimi)
   const yarin = gunEkle(bugun, 1)
   const gunEtiketi = tarih === bugun ? 'bugün' : tarih === yarin ? 'yarın' : tarihMetni(tarih)
   return `Son: ${gunEtiketi} ${saat}`
+}
+
+/** Günlük satırda son tarih aynı günse yalnızca saati (`"Son: 23:59"`), değilse tam metni döndürür. */
+export function kompaktSonTarihMetni(
+  sonTarihMs: number,
+  satirGunu: GunAnahtari,
+  bugun: GunAnahtari,
+  saatDilimi: string,
+): string {
+  const { tarih, saat } = sonTarihCoz(sonTarihMs, saatDilimi)
+  if (tarih === satirGunu) return `Son: ${saat}`
+  return sonTarihMetni(sonTarihMs, bugun, saatDilimi)
 }
 
 /** Dakikayı kısa Türkçe süreye çevirir (`"45 dk"`, `"2 sa"`, `"2 sa 30 dk"`). */

@@ -9,6 +9,7 @@ import {
   duvarSaatiMs,
   gecerliGunMu,
   gunAnahtari,
+  gunAraligi,
   gunPenceresiMs,
   haftaBaslangici,
   haftaSonu,
@@ -25,6 +26,7 @@ export interface Gorev {
   id: string
   baslik: string
   isAdi: string
+  aciklama: string
   gun: GunAnahtari | null
   hafta: GunAnahtari | null
   sonTarihMs: number | null
@@ -36,7 +38,7 @@ export interface Gorev {
 
 export type GorevGirdisi = Pick<
   Gorev,
-  'baslik' | 'isAdi' | 'gun' | 'hafta' | 'sonTarihMs' | 'tahminiDk' | 'zorluk'
+  'baslik' | 'isAdi' | 'aciklama' | 'gun' | 'hafta' | 'sonTarihMs' | 'tahminiDk' | 'zorluk'
 >
 
 export type GorevBolumu = 'geciken' | 'bugun' | 'hafta' | 'sonra' | 'biten'
@@ -48,8 +50,27 @@ export interface IsIlerlemesi {
   toplam: number
 }
 
+export interface HaftaGunu {
+  gun: GunAnahtari
+  gorevler: Gorev[]
+}
+
+export interface HaftaGorunumu {
+  gunler: HaftaGunu[]
+  gunsuz: Gorev[]
+}
+
+export interface IsGrubu {
+  anahtar: string
+  ad: string
+  gorevler: Gorev[]
+  biten: number
+  toplam: number
+}
+
 const BASLIK_EN_COK = 120
 const IS_ADI_EN_COK = 60
+const ACIKLAMA_EN_COK = 4000
 const TAHMINI_EN_AZ_DK = 1
 const TAHMINI_EN_COK_DK = 6000
 
@@ -66,6 +87,11 @@ export function gorevDogrula(girdi: GorevGirdisi): string | null {
   const isAdi = girdi.isAdi.trim()
   if (isAdi.length > IS_ADI_EN_COK) {
     return `İş adı en çok ${IS_ADI_EN_COK} karakter olabilir.`
+  }
+
+  const aciklama = girdi.aciklama.trim()
+  if (aciklama.length > ACIKLAMA_EN_COK) {
+    return `Açıklama en çok ${ACIKLAMA_EN_COK} karakter olabilir.`
   }
 
   if (girdi.gun !== null && girdi.hafta !== null) {
@@ -215,6 +241,32 @@ function idKarsilastir(a: string, b: string): number {
   return 0
 }
 
+function zamanOnbellegiOlustur(ayarlar: GorevAyarlari): (gorev: Gorev) => number {
+  const zamanlar = new Map<Gorev, number>()
+  return (gorev: Gorev): number => {
+    const kayitli = zamanlar.get(gorev)
+    if (kayitli !== undefined) return kayitli
+    const deger = siraZamaniMs(gorev, ayarlar)
+    zamanlar.set(gorev, deger)
+    return deger
+  }
+}
+
+function zamanKarsilastir(a: Gorev, b: Gorev, zamanAl: (gorev: Gorev) => number): number {
+  const zA = zamanAl(a)
+  const zB = zamanAl(b)
+  if (zA !== zB) return zA < zB ? -1 : 1
+  if (a.olusturulduMs !== b.olusturulduMs) return a.olusturulduMs - b.olusturulduMs
+  return idKarsilastir(a.id, b.id)
+}
+
+function normalKarsilastir(a: Gorev, b: Gorev, zamanAl: (gorev: Gorev) => number): number {
+  const aBitti = a.yapildiMs !== null ? 1 : 0
+  const bBitti = b.yapildiMs !== null ? 1 : 0
+  if (aBitti !== bBitti) return aBitti - bBitti
+  return zamanKarsilastir(a, b, zamanAl)
+}
+
 /** Görevleri bölümlerine ayırır ve her bölümü kendi sıralama kuralına göre sıralar. */
 export function gorevleriGrupla(
   gorevler: readonly Gorev[],
@@ -234,32 +286,13 @@ export function gorevleriGrupla(
     gruplar[gorevBolumu(gorev, bugun, simdi, ayarlar)].push(gorev)
   }
 
-  const zamanlar = new Map<Gorev, number>()
-  const zamanAl = (gorev: Gorev): number => {
-    const kayitli = zamanlar.get(gorev)
-    if (kayitli !== undefined) return kayitli
-    const deger = siraZamaniMs(gorev, ayarlar)
-    zamanlar.set(gorev, deger)
-    return deger
-  }
+  const zamanAl = zamanOnbellegiOlustur(ayarlar)
+  const sirala = (a: Gorev, b: Gorev): number => normalKarsilastir(a, b, zamanAl)
 
-  const normalKarsilastir = (a: Gorev, b: Gorev): number => {
-    const aBitti = a.yapildiMs !== null ? 1 : 0
-    const bBitti = b.yapildiMs !== null ? 1 : 0
-    if (aBitti !== bBitti) return aBitti - bBitti
-
-    const zA = zamanAl(a)
-    const zB = zamanAl(b)
-    if (zA !== zB) return zA < zB ? -1 : 1
-
-    if (a.olusturulduMs !== b.olusturulduMs) return a.olusturulduMs - b.olusturulduMs
-    return idKarsilastir(a.id, b.id)
-  }
-
-  gruplar.geciken.sort(normalKarsilastir)
-  gruplar.bugun.sort(normalKarsilastir)
-  gruplar.hafta.sort(normalKarsilastir)
-  gruplar.sonra.sort(normalKarsilastir)
+  gruplar.geciken.sort(sirala)
+  gruplar.bugun.sort(sirala)
+  gruplar.hafta.sort(sirala)
+  gruplar.sonra.sort(sirala)
   gruplar.biten.sort((a, b) => {
     const aMs = a.yapildiMs ?? 0
     const bMs = b.yapildiMs ?? 0
@@ -269,6 +302,193 @@ export function gorevleriGrupla(
   })
 
   return gruplar
+}
+
+function haftaIcindeMi(
+  tarih: GunAnahtari | null,
+  bas: GunAnahtari,
+  son: GunAnahtari,
+): tarih is GunAnahtari {
+  return tarih !== null && tarih >= bas && tarih <= son
+}
+
+function haftaYeri(
+  gorev: Gorev,
+  bugun: GunAnahtari,
+  buHaftaBas: GunAnahtari,
+  buHaftaSon: GunAnahtari,
+  simdi: Date,
+  ayarlar: GorevAyarlari,
+): GunAnahtari | 'gunsuz' | null {
+  if (haftaIcindeMi(gorev.gun, buHaftaBas, buHaftaSon)) {
+    return gorev.gun
+  }
+
+  const sonTarihGunu =
+    gorev.sonTarihMs === null
+      ? null
+      : gunAnahtari(new Date(gorev.sonTarihMs), ayarlar.gunBaslangici, ayarlar.saatDilimi)
+
+  if (gorev.gun === null && haftaIcindeMi(sonTarihGunu, buHaftaBas, buHaftaSon)) {
+    return sonTarihGunu
+  }
+
+  if (gorev.hafta === buHaftaBas) {
+    return 'gunsuz'
+  }
+
+  if (haftaIcindeMi(sonTarihGunu, buHaftaBas, buHaftaSon)) {
+    return sonTarihGunu
+  }
+
+  const bolum = gorevBolumu(gorev, bugun, simdi, ayarlar)
+  if (bolum === 'bugun') {
+    return bugun
+  }
+  if (bolum === 'hafta' && gorev.yapildiMs !== null) {
+    const yapildiGunu = gunAnahtari(
+      new Date(gorev.yapildiMs),
+      ayarlar.gunBaslangici,
+      ayarlar.saatDilimi,
+    )
+    if (haftaIcindeMi(yapildiGunu, buHaftaBas, buHaftaSon)) {
+      return yapildiGunu
+    }
+  }
+  return null
+}
+
+/**
+ * `bugun`ün içinde bulunduğu ISO haftasının (pazartesi..pazar) görünümünü kurar.
+ *
+ * Her görev en çok bir yerde yer alır; `gunler` yalnızca görevi olan günleri pazartesiden pazara
+ * sıralar, `gunsuz` ise bu haftaya planlanmış ve günü/bu haftada son tarihi olmayanları taşır.
+ */
+export function haftaGorunumu(
+  gorevler: readonly Gorev[],
+  bugun: GunAnahtari,
+  simdi: Date,
+  ayarlar: GorevAyarlari,
+): HaftaGorunumu {
+  if (Number.isNaN(simdi.getTime())) {
+    throw new RangeError('Geçersiz zaman')
+  }
+
+  const buHaftaBas = haftaBaslangici(bugun)
+  const buHaftaSon = haftaSonu(bugun)
+  const gunHaritasi = new Map<GunAnahtari, Gorev[]>()
+  const gunsuz: Gorev[] = []
+
+  for (const gorev of gorevler) {
+    const yer = haftaYeri(gorev, bugun, buHaftaBas, buHaftaSon, simdi, ayarlar)
+    if (yer === null) continue
+    if (yer === 'gunsuz') {
+      gunsuz.push(gorev)
+      continue
+    }
+    const liste = gunHaritasi.get(yer)
+    if (liste) {
+      liste.push(gorev)
+    } else {
+      gunHaritasi.set(yer, [gorev])
+    }
+  }
+
+  const zamanAl = zamanOnbellegiOlustur(ayarlar)
+  const sirala = (a: Gorev, b: Gorev): number => normalKarsilastir(a, b, zamanAl)
+
+  const gunler: HaftaGunu[] = []
+  for (const gun of gunAraligi(buHaftaBas, buHaftaSon)) {
+    const liste = gunHaritasi.get(gun)
+    if (!liste) continue
+    liste.sort(sirala)
+    gunler.push({ gun, gorevler: liste })
+  }
+
+  gunsuz.sort(sirala)
+  return { gunler, gunsuz }
+}
+
+/**
+ * Boş olmayan iş adına sahip görevleri iş bazında gruplar.
+ *
+ * Grup içi kısımlar kronolojik sırada kalır (bitenler sona atılmaz, tarihsizler sondadır);
+ * gruplar bitmemiş kısmı olanlar önce ve en erken bitmemiş kısma göre, hepsi bitmişler sonda,
+ * eşitlikte Türkçe ada göre sıralanır.
+ */
+export function islereGoreGrupla(gorevler: readonly Gorev[], ayarlar: GorevAyarlari): IsGrubu[] {
+  const gruplar = new Map<string, { adGorevi: Gorev; gorevler: Gorev[]; biten: number }>()
+
+  for (const gorev of gorevler) {
+    const anahtar = isAnahtari(gorev.isAdi)
+    if (anahtar === '') continue
+
+    const mevcut = gruplar.get(anahtar)
+    if (!mevcut) {
+      gruplar.set(anahtar, {
+        adGorevi: gorev,
+        gorevler: [gorev],
+        biten: gorev.yapildiMs !== null ? 1 : 0,
+      })
+      continue
+    }
+
+    mevcut.gorevler.push(gorev)
+    if (gorev.yapildiMs !== null) {
+      mevcut.biten += 1
+    }
+    if (
+      gorev.olusturulduMs < mevcut.adGorevi.olusturulduMs ||
+      (gorev.olusturulduMs === mevcut.adGorevi.olusturulduMs &&
+        idKarsilastir(gorev.id, mevcut.adGorevi.id) < 0)
+    ) {
+      mevcut.adGorevi = gorev
+    }
+  }
+
+  const zamanAl = zamanOnbellegiOlustur(ayarlar)
+  const kisimSirala = (a: Gorev, b: Gorev): number => zamanKarsilastir(a, b, zamanAl)
+
+  const araListe: { grup: IsGrubu; enErkenBitmemisMs: number }[] = []
+
+  for (const [anahtar, veri] of gruplar) {
+    veri.gorevler.sort(kisimSirala)
+
+    let enErkenBitmemisMs = Number.POSITIVE_INFINITY
+    for (const gorev of veri.gorevler) {
+      if (gorev.yapildiMs === null) {
+        enErkenBitmemisMs = zamanAl(gorev)
+        break
+      }
+    }
+
+    araListe.push({
+      grup: {
+        anahtar,
+        ad: veri.adGorevi.isAdi.trim(),
+        gorevler: veri.gorevler,
+        biten: veri.biten,
+        toplam: veri.gorevler.length,
+      },
+      enErkenBitmemisMs,
+    })
+  }
+
+  araListe.sort((a, b) => {
+    const aTamam = a.grup.biten === a.grup.toplam ? 1 : 0
+    const bTamam = b.grup.biten === b.grup.toplam ? 1 : 0
+    if (aTamam !== bTamam) return aTamam - bTamam
+
+    if (a.enErkenBitmemisMs !== b.enErkenBitmemisMs) {
+      return a.enErkenBitmemisMs < b.enErkenBitmemisMs ? -1 : 1
+    }
+
+    const adFarki = a.grup.ad.localeCompare(b.grup.ad, 'tr')
+    if (adFarki !== 0) return adFarki
+    return idKarsilastir(a.grup.anahtar, b.grup.anahtar)
+  })
+
+  return araListe.map((x) => x.grup)
 }
 
 /** İş adını karşılaştırma anahtarına indirger (`trim` + `tr-TR` küçük harf; boşsa `''`). */

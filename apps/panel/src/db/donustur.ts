@@ -192,6 +192,7 @@ export function gorevSatiriniDonustur(satir: GorevSatiri): Gorev {
     id: satir.id,
     baslik: satir.baslik,
     isAdi: satir.is_adi,
+    aciklama: satir.aciklama,
     gun: satir.gun === null ? null : gunAnahtariYap(satir.gun),
     hafta: satir.hafta === null ? null : gunAnahtariYap(satir.hafta),
     sonTarihMs: satir.son_tarih === null ? null : zamanCoz(satir.son_tarih, 'son tarih'),

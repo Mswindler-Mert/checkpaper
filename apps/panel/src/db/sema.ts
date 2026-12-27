@@ -197,6 +197,7 @@ export type Database = {
       }
       gorevler: {
         Row: {
+          aciklama: string
           baslik: string
           gun: string | null
           guncellendi: string
@@ -211,6 +212,7 @@ export type Database = {
           zorluk: string | null
         }
         Insert: {
+          aciklama?: string
           baslik: string
           gun?: string | null
           guncellendi?: string
@@ -225,6 +227,7 @@ export type Database = {
           zorluk?: string | null
         }
         Update: {
+          aciklama?: string
           baslik?: string
           gun?: string | null
           guncellendi?: string

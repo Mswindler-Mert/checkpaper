@@ -10,6 +10,8 @@ create table checkpaper.gorevler (
     check (char_length(btrim(baslik)) between 1 and 120 and char_length(baslik) <= 120),
   is_adi text not null default ''
     check (char_length(is_adi) <= 60),
+  aciklama text not null default ''
+    check (char_length(aciklama) <= 4000),
   gun date,
   hafta date
     check (hafta is null or extract(isodow from hafta) = 1),

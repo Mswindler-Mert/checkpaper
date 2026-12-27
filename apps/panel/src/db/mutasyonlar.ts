@@ -248,6 +248,7 @@ function gorevSatirinaCevir(girdi: GorevGirdisi) {
   return {
     baslik: girdi.baslik.trim(),
     is_adi: girdi.isAdi.trim(),
+    aciklama: girdi.aciklama.trim(),
     gun: girdi.gun,
     hafta: girdi.hafta,
     son_tarih: girdi.sonTarihMs === null ? null : new Date(girdi.sonTarihMs).toISOString(),

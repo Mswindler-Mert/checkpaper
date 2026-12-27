@@ -1,33 +1,29 @@
 import {
   gecerliGunMu,
-  gecikmeNedeni,
   gorevleriGrupla,
   gunAnahtariYap,
   gunEkle,
   haftaBaslangici,
+  haftaGorunumu,
   isAnahtari,
   isIlerlemeleri,
+  islereGoreGrupla,
   kalanDakika,
   type Ayarlar,
   type Gorev,
   type GorevBolumu,
   type GorevGirdisi,
   type GunAnahtari,
+  type IsGrubu,
   type IsIlerlemesi,
 } from '@checkpaper/core'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useRef, useState, type FormEvent } from 'react'
 
+import { GorevSatiri, IsKisimSatiri, KompaktHaftaSatiri } from '../bilesenler/GorevSatiri.tsx'
 import { HataKutusu } from '../bilesenler/HataKutusu.tsx'
 import { Modal } from '../bilesenler/Modal.tsx'
-import {
-  gecikmeMetni,
-  haftaPlanMetni,
-  sonTarihMetni,
-  sureMetni,
-  tarihMetni,
-  zorlukMetni,
-} from '../bilesenler/gorevMetni.ts'
+import { haftaGunuBasligi, sureMetni } from '../bilesenler/gorevMetni.ts'
 import { gorevleriGetir, SORGU_ANAHTARLARI } from '../db/sorgular.ts'
 import { useGorevMutasyonlari } from '../kancalar/useGorevMutasyonlari.ts'
 import { GorevFormu } from './GorevFormu.tsx'
@@ -57,6 +53,7 @@ export function GorevlerSayfasi({
   const [hizliGun, setHizliGun] = useState<string>(() => gunEkle(bugun, 1))
 
   const [yeniFormAcik, setYeniFormAcik] = useState(false)
+  const [formBaslangicIsAdi, setFormBaslangicIsAdi] = useState('')
   const [formSayaci, setFormSayaci] = useState(0)
   const [duzenlenen, setDuzenlenen] = useState<Gorev | null>(null)
   const [silinecek, setSilinecek] = useState<Gorev | null>(null)
@@ -66,6 +63,39 @@ export function GorevlerSayfasi({
   const gruplar = useMemo(
     () => gorevleriGrupla(gorevler, bugun, simdi, ayarlar),
     [gorevler, bugun, simdi, ayarlar],
+  )
+
+  const hafta = useMemo(
+    () => haftaGorunumu(gorevler, bugun, simdi, ayarlar),
+    [gorevler, bugun, simdi, ayarlar],
+  )
+
+  const haftaTumGorevler = useMemo(
+    () => [...hafta.gunler.flatMap((g) => g.gorevler), ...hafta.gunsuz],
+    [hafta],
+  )
+
+  const isGruplari = useMemo(() => islereGoreGrupla(gorevler, ayarlar), [gorevler, ayarlar])
+  const aktifIsler = useMemo(
+    () => isGruplari.filter((grup) => grup.biten < grup.toplam),
+    [isGruplari],
+  )
+  const bitmisIsler = useMemo(
+    () => isGruplari.filter((grup) => grup.biten === grup.toplam),
+    [isGruplari],
+  )
+
+  const sonraGorevler = useMemo(
+    () => gruplar.sonra.filter((g) => isAnahtari(g.isAdi) === ''),
+    [gruplar.sonra],
+  )
+  const bitenIssizGorevler = useMemo(
+    () => gruplar.biten.filter((g) => isAnahtari(g.isAdi) === ''),
+    [gruplar.biten],
+  )
+  const bitenTumGorevler = useMemo(
+    () => [...bitenIssizGorevler, ...bitmisIsler.flatMap((g) => g.gorevler)],
+    [bitenIssizGorevler, bitmisIsler],
   )
 
   const ilerlemeler = useMemo(() => isIlerlemeleri(gorevler), [gorevler])
@@ -111,6 +141,7 @@ export function GorevlerSayfasi({
       {
         baslik: temizBaslik,
         isAdi: '',
+        aciklama: '',
         ...plan,
         sonTarihMs: null,
         tahminiDk: null,
@@ -125,6 +156,14 @@ export function GorevlerSayfasi({
 
   function ayrintiliAc() {
     olustur.reset()
+    setFormBaslangicIsAdi('')
+    setFormSayaci((s) => s + 1)
+    setYeniFormAcik(true)
+  }
+
+  function kisimEkleAc(isAdi: string) {
+    olustur.reset()
+    setFormBaslangicIsAdi(isAdi)
     setFormSayaci((s) => s + 1)
     setYeniFormAcik(true)
   }
@@ -262,7 +301,6 @@ export function GorevlerSayfasi({
           gecikenVurgulu
           isaretiDegistir={isaretiDegistir}
           duzenle={duzenlemeyiAc}
-          silIstegi={setSilinecek}
         />
       )}
 
@@ -277,55 +315,126 @@ export function GorevlerSayfasi({
         ilerlemeler={ilerlemeler}
         isaretiDegistir={isaretiDegistir}
         duzenle={duzenlemeyiAc}
-        silIstegi={setSilinecek}
       />
 
-      <GorevBolumKutusu
-        baslik="Bu hafta"
-        bolum="hafta"
-        gorevler={gruplar.hafta}
-        bosMetni="Bu hafta için görev yok."
-        bugun={bugun}
-        simdi={simdi}
-        saatDilimi={ayarlar.saatDilimi}
-        ilerlemeler={ilerlemeler}
-        isaretiDegistir={isaretiDegistir}
-        duzenle={duzenlemeyiAc}
-        silIstegi={setSilinecek}
-      />
+      <div className="flex flex-col gap-3 rounded-2xl border border-zinc-800/80 bg-zinc-900/30 p-3.5 sm:p-4">
+        <h2 className="text-sm font-semibold">
+          <BolumBaslikIcerigi baslik="Bu hafta" gorevler={haftaTumGorevler} />
+        </h2>
 
-      {gruplar.sonra.length > 0 && (
+        {haftaTumGorevler.length === 0 ? (
+          <p className="text-sm text-zinc-500">Bu hafta için görev yok.</p>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {hafta.gunler.map((gunGrubu) => (
+              <div key={gunGrubu.gun} className="flex flex-col gap-1.5">
+                <h3
+                  className={`text-xs font-medium ${
+                    gunGrubu.gun === bugun ? 'text-emerald-300' : 'text-zinc-400'
+                  }`}
+                >
+                  {haftaGunuBasligi(gunGrubu.gun, bugun)}
+                </h3>
+                <ul className="flex flex-col gap-1.5">
+                  {gunGrubu.gorevler.map((gorev) => (
+                    <KompaktHaftaSatiri
+                      key={`hafta-${gunGrubu.gun}-${gorev.id}`}
+                      gorev={gorev}
+                      satirGunu={gunGrubu.gun}
+                      bugun={bugun}
+                      simdi={simdi}
+                      saatDilimi={ayarlar.saatDilimi}
+                      isaretiDegistir={isaretiDegistir}
+                      duzenle={duzenlemeyiAc}
+                    />
+                  ))}
+                </ul>
+              </div>
+            ))}
+
+            {hafta.gunsuz.length > 0 && (
+              <div className="flex flex-col gap-1.5">
+                <h3 className="text-xs font-medium text-zinc-400">Günü belli değil</h3>
+                <GorevListesi
+                  bolum="hafta"
+                  gorevler={hafta.gunsuz}
+                  bugun={bugun}
+                  simdi={simdi}
+                  saatDilimi={ayarlar.saatDilimi}
+                  ilerlemeler={ilerlemeler}
+                  isaretiDegistir={isaretiDegistir}
+                  duzenle={duzenlemeyiAc}
+                />
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {aktifIsler.length > 0 && (
+        <div className="flex flex-col gap-3 rounded-2xl border border-zinc-800/80 bg-zinc-900/30 p-3.5 sm:p-4">
+          <h2 className="text-sm font-semibold text-zinc-200">İşler</h2>
+          <div className="flex flex-col gap-3">
+            {aktifIsler.map((grup) => (
+              <IsGrubuKutusu
+                key={grup.anahtar}
+                grup={grup}
+                bugun={bugun}
+                simdi={simdi}
+                saatDilimi={ayarlar.saatDilimi}
+                isaretiDegistir={isaretiDegistir}
+                duzenle={duzenlemeyiAc}
+                kisimEkle={kisimEkleAc}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {sonraGorevler.length > 0 && (
         <GorevBolumKutusu
           baslik="Sonra"
           bolum="sonra"
-          gorevler={gruplar.sonra}
+          gorevler={sonraGorevler}
           bugun={bugun}
           simdi={simdi}
           saatDilimi={ayarlar.saatDilimi}
           ilerlemeler={ilerlemeler}
           isaretiDegistir={isaretiDegistir}
           duzenle={duzenlemeyiAc}
-          silIstegi={setSilinecek}
         />
       )}
 
-      {gruplar.biten.length > 0 && (
+      {bitenTumGorevler.length > 0 && (
         <details className="rounded-2xl border border-zinc-800/80 bg-zinc-900/30 p-3.5 sm:p-4">
           <summary className="cursor-pointer select-none text-sm font-medium text-zinc-400">
-            <BolumBaslikIcerigi baslik="Bitenler" gorevler={gruplar.biten} />
+            <BolumBaslikIcerigi baslik="Bitenler" gorevler={bitenTumGorevler} />
           </summary>
-          <div className="mt-3">
-            <GorevListesi
-              bolum="biten"
-              gorevler={gruplar.biten}
-              bugun={bugun}
-              simdi={simdi}
-              saatDilimi={ayarlar.saatDilimi}
-              ilerlemeler={ilerlemeler}
-              isaretiDegistir={isaretiDegistir}
-              duzenle={duzenlemeyiAc}
-              silIstegi={setSilinecek}
-            />
+          <div className="mt-3 flex flex-col gap-3">
+            {bitmisIsler.map((grup) => (
+              <IsGrubuKutusu
+                key={`biten-is-${grup.anahtar}`}
+                grup={grup}
+                bugun={bugun}
+                simdi={simdi}
+                saatDilimi={ayarlar.saatDilimi}
+                isaretiDegistir={isaretiDegistir}
+                duzenle={duzenlemeyiAc}
+                kisimEkle={kisimEkleAc}
+              />
+            ))}
+            {bitenIssizGorevler.length > 0 && (
+              <GorevListesi
+                bolum="biten"
+                gorevler={bitenIssizGorevler}
+                bugun={bugun}
+                simdi={simdi}
+                saatDilimi={ayarlar.saatDilimi}
+                ilerlemeler={ilerlemeler}
+                isaretiDegistir={isaretiDegistir}
+                duzenle={duzenlemeyiAc}
+              />
+            )}
           </div>
         </details>
       )}
@@ -334,6 +443,7 @@ export function GorevlerSayfasi({
         <GorevFormu
           key={`yeni-${formSayaci}`}
           baslangicBaslik={hizliBaslik.trim()}
+          baslangicIsAdi={formBaslangicIsAdi}
           baslangicPlani={hizliPlaniCoz()}
           mevcutIsAdlari={mevcutIsAdlari}
           bugun={bugun}
@@ -357,6 +467,11 @@ export function GorevlerSayfasi({
             hata={guncelle.error}
             kaydet={formdanGuncelle}
             iptal={() => setDuzenlenen(null)}
+            silIstegi={() => {
+              const hedef = duzenlenen
+              setDuzenlenen(null)
+              setSilinecek(hedef)
+            }}
           />
         )}
       </Modal>
@@ -424,7 +539,6 @@ function GorevBolumKutusu({
   gecikenVurgulu = false,
   isaretiDegistir,
   duzenle,
-  silIstegi,
 }: {
   baslik: string
   bolum: GorevBolumu
@@ -437,7 +551,6 @@ function GorevBolumKutusu({
   gecikenVurgulu?: boolean
   isaretiDegistir: (id: string, yapildi: boolean) => void
   duzenle: (gorev: Gorev) => void
-  silIstegi: (gorev: Gorev) => void
 }) {
   return (
     <div
@@ -463,7 +576,6 @@ function GorevBolumKutusu({
           ilerlemeler={ilerlemeler}
           isaretiDegistir={isaretiDegistir}
           duzenle={duzenle}
-          silIstegi={silIstegi}
         />
       )}
     </div>
@@ -479,7 +591,6 @@ function GorevListesi({
   ilerlemeler,
   isaretiDegistir,
   duzenle,
-  silIstegi,
 }: {
   bolum: GorevBolumu
   gorevler: readonly Gorev[]
@@ -489,13 +600,12 @@ function GorevListesi({
   ilerlemeler: ReadonlyMap<string, IsIlerlemesi>
   isaretiDegistir: (id: string, yapildi: boolean) => void
   duzenle: (gorev: Gorev) => void
-  silIstegi: (gorev: Gorev) => void
 }) {
   return (
     <ul className="flex flex-col gap-2">
       {gorevler.map((gorev) => (
         <GorevSatiri
-          key={gorev.id}
+          key={`${bolum}-${gorev.id}`}
           bolum={bolum}
           gorev={gorev}
           bugun={bugun}
@@ -504,100 +614,74 @@ function GorevListesi({
           ilerlemeler={ilerlemeler}
           isaretiDegistir={isaretiDegistir}
           duzenle={duzenle}
-          silIstegi={silIstegi}
         />
       ))}
     </ul>
   )
 }
 
-function GorevSatiri({
-  bolum,
-  gorev,
+function IsGrubuKutusu({
+  grup,
   bugun,
   simdi,
   saatDilimi,
-  ilerlemeler,
   isaretiDegistir,
   duzenle,
-  silIstegi,
+  kisimEkle,
 }: {
-  bolum: GorevBolumu
-  gorev: Gorev
+  grup: IsGrubu
   bugun: GunAnahtari
   simdi: Date
   saatDilimi: string
-  ilerlemeler: ReadonlyMap<string, IsIlerlemesi>
   isaretiDegistir: (id: string, yapildi: boolean) => void
   duzenle: (gorev: Gorev) => void
-  silIstegi: (gorev: Gorev) => void
+  kisimEkle: (isAdi: string) => void
 }) {
-  const bitti = gorev.yapildiMs !== null
-  const isKey = isAnahtari(gorev.isAdi)
-  const isIlerleme = isKey !== '' ? ilerlemeler.get(isKey) : undefined
-  const neden = bolum === 'geciken' ? gecikmeNedeni(gorev, bugun, simdi) : null
+  const kalan = kalanDakika(grup.gorevler)
+  const yuzde = grup.toplam > 0 ? Math.round((grup.biten / grup.toplam) * 100) : 0
 
   return (
-    <li className="flex flex-col gap-2 rounded-xl border border-zinc-800 bg-zinc-900/60 p-2.5 sm:flex-row sm:items-center sm:justify-between sm:p-3">
-      <div className="flex min-w-0 flex-1 items-start gap-2">
-        <label className="flex min-h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-zinc-800/60">
-          <input
-            type="checkbox"
-            aria-label={gorev.baslik}
-            checked={bitti}
-            onChange={(o) => isaretiDegistir(gorev.id, o.target.checked)}
-            className="size-4 accent-emerald-500"
-          />
-        </label>
-
-        <div className="flex min-w-0 flex-1 flex-col gap-1 pt-2 sm:pt-0">
-          <span
-            className={`break-words text-sm font-medium ${
-              bitti ? 'text-zinc-500 line-through' : 'text-zinc-100'
-            }`}
-          >
-            {gorev.baslik}
+    <div className="flex flex-col gap-2.5 rounded-xl border border-zinc-800 bg-zinc-900/50 p-3 sm:p-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <h3 className="break-words text-sm font-semibold text-zinc-100">{grup.ad}</h3>
+          <span className="font-mono text-xs text-zinc-400">
+            {grup.biten}/{grup.toplam}
           </span>
-
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-zinc-400">
-            {neden && (
-              <span className="rounded bg-red-500/15 px-1.5 py-0.5 font-medium text-red-300">
-                {gecikmeMetni(neden)}
-              </span>
-            )}
-            {isKey !== '' && (
-              <span className="text-emerald-300/90">
-                {gorev.isAdi.trim()}
-                {isIlerleme ? ` ${isIlerleme.biten}/${isIlerleme.toplam}` : ''}
-              </span>
-            )}
-            {gorev.gun !== null && <span>{tarihMetni(gorev.gun)}</span>}
-            {gorev.hafta !== null && <span>{haftaPlanMetni(gorev.hafta, bugun)}</span>}
-            {gorev.sonTarihMs !== null && (
-              <span>{sonTarihMetni(gorev.sonTarihMs, bugun, saatDilimi)}</span>
-            )}
-            {gorev.tahminiDk !== null && <span>{sureMetni(gorev.tahminiDk)}</span>}
-            {gorev.zorluk !== null && <span>{zorlukMetni(gorev.zorluk)}</span>}
-          </div>
+          {kalan > 0 && (
+            <span className="text-xs text-zinc-400">· yaklaşık {sureMetni(kalan)}</span>
+          )}
         </div>
+
+        <button
+          type="button"
+          onClick={() => kisimEkle(grup.ad)}
+          className="min-h-10 shrink-0 rounded-lg border border-zinc-700 px-3 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+        >
+          + Kısım ekle
+        </button>
       </div>
 
-      <div className="flex shrink-0 items-center gap-1.5 pl-12 sm:pl-0">
-        <button
-          type="button"
-          onClick={() => duzenle(gorev)}
-          className="min-h-10 rounded-lg border border-zinc-700 px-3 py-2 text-xs text-zinc-200 hover:bg-zinc-800"
-        >
-          Düzenle
-        </button>
-        <button
-          type="button"
-          onClick={() => silIstegi(gorev)}
-          className="min-h-10 rounded-lg border border-red-500/30 px-3 py-2 text-xs text-red-300 hover:bg-red-500/10"
-        >
-          Sil
-        </button>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
+        <div
+          className="h-full rounded-full bg-emerald-500 transition-all"
+          style={{ width: `${yuzde}%` }}
+        />
       </div>
-    </li>
+
+      <ul className="flex flex-col gap-2">
+        {grup.gorevler.map((gorev) => (
+          <IsKisimSatiri
+            key={`is-${grup.anahtar}-${gorev.id}`}
+            gorev={gorev}
+            bugun={bugun}
+            simdi={simdi}
+            saatDilimi={saatDilimi}
+            isaretiDegistir={isaretiDegistir}
+            duzenle={duzenle}
+          />
+        ))}
+      </ul>
+    </div>
   )
 }

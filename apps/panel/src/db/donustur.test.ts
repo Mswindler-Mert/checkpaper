@@ -129,6 +129,7 @@ describe('panel DB donusturuculeri', () => {
       user_id: '22222222-2222-4222-8222-222222222222',
       baslik: 'Model eğit',
       is_adi: 'ML projesi',
+      aciklama: '1. Veriyi temizle\n2. Modeli eğit',
       gun: '2026-12-28',
       hafta: null,
       son_tarih: '2026-12-30T21:00:00Z',
@@ -142,6 +143,7 @@ describe('panel DB donusturuculeri', () => {
       id: '11111111-1111-4111-8111-111111111111',
       baslik: 'Model eğit',
       isAdi: 'ML projesi',
+      aciklama: '1. Veriyi temizle\n2. Modeli eğit',
       gun: '2026-12-28',
       hafta: null,
       sonTarihMs: Date.parse('2026-12-30T21:00:00Z'),
@@ -156,6 +158,7 @@ describe('panel DB donusturuculeri', () => {
       user_id: '22222222-2222-4222-8222-222222222222',
       baslik: 'Sade görev',
       is_adi: '',
+      aciklama: '',
       gun: null,
       hafta: '2026-12-28',
       son_tarih: null,
@@ -165,6 +168,7 @@ describe('panel DB donusturuculeri', () => {
       olusturuldu: '2026-12-27T10:00:00Z',
       guncellendi: '2026-12-27T10:00:00Z',
     })
+    expect(sade.aciklama).toBe('')
     expect(sade.hafta).toBe('2026-12-28')
     expect(sade.sonTarihMs).toBeNull()
     expect(sade.zorluk).toBeNull()
@@ -177,6 +181,7 @@ describe('panel DB donusturuculeri', () => {
       user_id: '22222222-2222-4222-8222-222222222222',
       baslik: 'Görev',
       is_adi: '',
+      aciklama: '',
       gun: null,
       hafta: null,
       son_tarih: null,

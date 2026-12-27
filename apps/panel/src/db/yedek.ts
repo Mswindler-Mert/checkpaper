@@ -52,6 +52,7 @@ const GOREV_ALANLARI = [
   'id',
   'baslik',
   'is_adi',
+  'aciklama',
   'gun',
   'hafta',
   'son_tarih',

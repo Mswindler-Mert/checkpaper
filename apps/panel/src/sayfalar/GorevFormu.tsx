@@ -26,6 +26,7 @@ function planTipiBul(plan: Pick<GorevGirdisi, 'gun' | 'hafta'>): PlanTipi {
 export function GorevFormu({
   mevcutGorev,
   baslangicBaslik = '',
+  baslangicIsAdi = '',
   baslangicPlani,
   mevcutIsAdlari,
   bugun,
@@ -34,9 +35,11 @@ export function GorevFormu({
   hata,
   kaydet,
   iptal,
+  silIstegi,
 }: {
   mevcutGorev?: Gorev
   baslangicBaslik?: string
+  baslangicIsAdi?: string
   baslangicPlani?: Pick<GorevGirdisi, 'gun' | 'hafta'> | null
   mevcutIsAdlari: readonly string[]
   bugun: GunAnahtari
@@ -45,6 +48,7 @@ export function GorevFormu({
   hata?: unknown
   kaydet: (girdi: GorevGirdisi) => void
   iptal: () => void
+  silIstegi?: () => void
 }) {
   const buHaftaPzt = haftaBaslangici(bugun)
   const gelecekHaftaPzt = gunEkle(buHaftaPzt, 7)
@@ -56,7 +60,8 @@ export function GorevFormu({
   const ilkPlan = mevcutGorev ?? baslangicPlani ?? { gun: bugun, hafta: null }
 
   const [baslik, setBaslik] = useState(mevcutGorev?.baslik ?? baslangicBaslik)
-  const [isAdi, setIsAdi] = useState(mevcutGorev?.isAdi ?? '')
+  const [isAdi, setIsAdi] = useState(mevcutGorev?.isAdi ?? baslangicIsAdi)
+  const [aciklama, setAciklama] = useState(mevcutGorev?.aciklama ?? '')
   const [planTipi, setPlanTipi] = useState<PlanTipi>(planTipiBul(ilkPlan))
   const [gun, setGun] = useState<string>(ilkPlan.gun ?? bugun)
   const [hafta, setHafta] = useState<GunAnahtari>(ilkPlan.hafta ?? buHaftaPzt)
@@ -114,6 +119,7 @@ export function GorevFormu({
     const girdi: GorevGirdisi = {
       baslik: baslik.trim(),
       isAdi: isAdi.trim(),
+      aciklama,
       gun: secilenGun,
       hafta: secilenHafta,
       sonTarihMs,
@@ -162,6 +168,18 @@ export function GorevFormu({
             <option key={ad} value={ad} />
           ))}
         </datalist>
+      </label>
+
+      <label className="flex flex-col gap-1.5 text-sm">
+        <span className="font-medium text-zinc-200">Açıklama</span>
+        <textarea
+          rows={5}
+          maxLength={4000}
+          placeholder="Notlar, bağlantılar veya sekmeyle ayrılmış tablo…"
+          value={aciklama}
+          onChange={(o) => setAciklama(o.target.value)}
+          className="min-h-28 resize-y rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-500"
+        />
       </label>
 
       <div className="flex flex-col gap-2 text-sm">
@@ -284,21 +302,34 @@ export function GorevFormu({
 
       <HataKutusu hata={hata} />
 
-      <div className="mt-1 flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={iptal}
-          className="min-h-10 rounded-lg border border-zinc-700 px-4 py-2 text-sm text-zinc-300 hover:bg-zinc-800"
-        >
-          İptal
-        </button>
-        <button
-          type="submit"
-          disabled={yukleniyor}
-          className="min-h-10 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
-        >
-          {yukleniyor ? 'Kaydediliyor…' : mevcutGorev ? 'Güncelle' : 'Ekle'}
-        </button>
+      <div className="mt-1 flex items-center justify-between gap-2">
+        <div>
+          {mevcutGorev && silIstegi && (
+            <button
+              type="button"
+              onClick={silIstegi}
+              className="min-h-10 rounded-lg border border-red-500/30 px-4 py-2 text-sm text-red-300 hover:bg-red-500/10"
+            >
+              Sil
+            </button>
+          )}
+        </div>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={iptal}
+            className="min-h-10 rounded-lg border border-zinc-700 px-4 py-2 text-sm text-zinc-300 hover:bg-zinc-800"
+          >
+            İptal
+          </button>
+          <button
+            type="submit"
+            disabled={yukleniyor}
+            className="min-h-10 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
+          >
+            {yukleniyor ? 'Kaydediliyor…' : mevcutGorev ? 'Güncelle' : 'Ekle'}
+          </button>
+        </div>
       </div>
     </form>
   )
