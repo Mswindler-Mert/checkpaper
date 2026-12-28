@@ -8,6 +8,7 @@ import {
   sonTarihYap,
   type Gorev,
   type GorevGirdisi,
+  type GorevTekrari,
   type GorevZorlugu,
   type GunAnahtari,
 } from '@checkpaper/core'
@@ -73,6 +74,7 @@ export function GorevFormu({
       : '',
   )
   const [zorluk, setZorluk] = useState<GorevZorlugu | ''>(mevcutGorev?.zorluk ?? '')
+  const [tekrar, setTekrar] = useState<GorevTekrari | null>(mevcutGorev?.tekrar ?? null)
   const [dogrulamaHatasi, setDogrulamaHatasi] = useState<string | null>(null)
 
   const ozelMevcutHafta =
@@ -125,6 +127,7 @@ export function GorevFormu({
       sonTarihMs,
       tahminiDk,
       zorluk: zorluk === '' ? null : zorluk,
+      tekrar: planTipi === 'hafta' && tekrar === 'gunluk' ? null : tekrar,
     }
 
     const gecersiz = gorevDogrula(girdi)
@@ -197,7 +200,12 @@ export function GorevFormu({
               <button
                 key={secenek.deger}
                 type="button"
-                onClick={() => setPlanTipi(secenek.deger)}
+                onClick={() => {
+                  setPlanTipi(secenek.deger)
+                  if (secenek.deger === 'hafta' && tekrar === 'gunluk') {
+                    setTekrar(null)
+                  }
+                }}
                 className={`min-h-10 rounded-lg border px-3 py-2 text-sm font-medium transition ${
                   secili
                     ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-200'
@@ -258,6 +266,42 @@ export function GorevFormu({
             className="scheme-dark min-h-10 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-500 disabled:opacity-50"
           />
         </div>
+      </div>
+
+      <div className="flex flex-col gap-2 text-sm">
+        <span className="font-medium text-zinc-200">Tekrar</span>
+        <div className="grid grid-cols-3 gap-2">
+          {(
+            [
+              { deger: null, etiket: 'Yok' },
+              { deger: 'gunluk', etiket: 'Her gün' },
+              { deger: 'haftalik', etiket: 'Her hafta' },
+            ] as const
+          ).map((secenek) => {
+            const secili = tekrar === secenek.deger
+            const engelli = secenek.deger === 'gunluk' && planTipi === 'hafta'
+            return (
+              <button
+                key={secenek.deger ?? 'yok'}
+                type="button"
+                disabled={engelli}
+                onClick={() => setTekrar(secenek.deger)}
+                className={`min-h-10 rounded-lg border px-2 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                  secili
+                    ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-200'
+                    : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700'
+                }`}
+              >
+                {secenek.etiket}
+              </button>
+            )
+          })}
+        </div>
+        {tekrar !== null && planTipi === 'belirsiz' && sonTarihGun.trim() === '' && (
+          <p role="alert" className="text-xs text-amber-300">
+            Tekrar için bir gün, hafta veya son tarih seçmelisin.
+          </p>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

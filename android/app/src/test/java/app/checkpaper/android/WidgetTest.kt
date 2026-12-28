@@ -143,6 +143,19 @@ class WidgetTest {
     }
 
     @Test
+    fun gorevSatirMetinleriVeGecikenRengi() {
+        val geciken = GorevSatiri("1", "Raporu gönder", geciken = true)
+        val bugun = GorevSatiri("2", "Markete uğra", geciken = false)
+        val ozet = GorevOzeti(biten = 2, toplam = 5, aciklar = listOf(geciken, bugun))
+
+        assertEquals("Görevler 2/5", WidgetMetni.gorevBaslikMetni(ozet))
+        assertEquals("• Raporu gönder", WidgetMetni.gorevSatirMetni(geciken))
+        assertEquals(Tema.TURUNCU, WidgetMetni.gorevSatirRengi(geciken))
+        assertEquals(Tema.YAZI, WidgetMetni.gorevSatirRengi(bugun))
+        assertEquals("+2 daha", WidgetMetni.gorevFazlaMetni(2))
+    }
+
+    @Test
     fun esitleyiciBasariyaOzetiYazarVeDurumuTemizler() {
         val dosya = fixture()
         val yanit = JSONObject().put("surum", 1).put("veri", dosya.getJSONObject("veri")).toString()

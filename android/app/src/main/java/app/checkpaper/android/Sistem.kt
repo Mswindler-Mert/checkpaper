@@ -154,7 +154,7 @@ object EsitlemeYonetici {
     /**
      * Eşleşmemişse `null`. Ağ çağrısı yapar: ana iş parçacığında çağrılmamalı.
      * Sıra: (1) kullanım oturumları, (2) Health Connect, (3) limit bildirimleri, (4) özet + widget,
-     * (5) akıllı bildirimler. (2)-(5) kendi hatalarını
+     * (5) akıllı bildirimler, (6) görev hatırlatmaları. (2)-(6) kendi hatalarını
      * ana ekrandaki durum notlarına yazar ve (1)'in sonucunu asla etkilemez.
      */
     fun calistir(context: Context, arkaPlan: Boolean = true): EsitlemeSonucu? {
@@ -189,6 +189,8 @@ object EsitlemeYonetici {
         guvenli("Özet") { WidgetYenileyici.yenile(context, System.currentTimeMillis()) }
         // Akşam hatırlatması ve gün sonu özeti: yalnızca önbellekteki özeti okur, ağa çıkmaz.
         guvenli("Akıllı bildirim") { AkilliBildirimler.calistir(context, System.currentTimeMillis()) }
+        // Görev hatırlatmaları (sabah özeti ve son tarih): yalnızca önbellekteki özeti okur, ağa çıkmaz.
+        guvenli("Görev hatırlatma") { GorevBildirimleri.calistir(context, System.currentTimeMillis()) }
         return sonuc
     }
 

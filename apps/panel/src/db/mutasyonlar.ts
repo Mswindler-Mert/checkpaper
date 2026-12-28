@@ -254,6 +254,7 @@ function gorevSatirinaCevir(girdi: GorevGirdisi) {
     son_tarih: girdi.sonTarihMs === null ? null : new Date(girdi.sonTarihMs).toISOString(),
     tahmini_dk: girdi.tahminiDk,
     zorluk: girdi.zorluk,
+    tekrar: girdi.tekrar,
   }
 }
 

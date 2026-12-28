@@ -76,6 +76,15 @@ object WidgetMetni {
 
     fun fazlaMetni(gizlenen: Int): String = "+$gizlenen hedef daha"
 
+    fun gorevBaslikMetni(gorevOzeti: GorevOzeti): String =
+        "Görevler ${gorevOzeti.biten}/${gorevOzeti.toplam}"
+
+    fun gorevSatirMetni(satir: GorevSatiri): String = "• ${satir.baslik}"
+
+    fun gorevSatirRengi(satir: GorevSatiri): Int = if (satir.geciken) Tema.TURUNCU else Tema.YAZI
+
+    fun gorevFazlaMetni(gizlenen: Int): String = "+$gizlenen daha"
+
     /** `tam`, `bronz`, `devam`, `asim`: hedef yönü ve sonucuna göre çubuk durumu. */
     fun cubukTuru(kart: WidgetKarti): String {
         if (kart.yon == "en_cok") {
@@ -254,6 +263,9 @@ object WidgetGoruntusu {
     private val CUBUKLAR = intArrayOf(
         R.id.w_bar0, R.id.w_bar1, R.id.w_bar2, R.id.w_bar3,
     )
+    private val GOREV_SATIRLARI = intArrayOf(
+        R.id.w_gorev0, R.id.w_gorev1, R.id.w_gorev2,
+    )
 
     private const val EN_COK_HALKA = 6
     private const val KOSE_YARICAPI_DP = 22f
@@ -296,7 +308,7 @@ object WidgetGoruntusu {
         return if (kucuk) {
             kucukOlustur(context, depo, tema, arkaplan)
         } else {
-            buyukOlustur(context, depo, tema, arkaplan)
+            buyukOlustur(context, depo, tema, arkaplan, genislikDp, yukseklikDp)
         }
     }
 
@@ -349,6 +361,8 @@ object WidgetGoruntusu {
         depo: Depo,
         tema: Tema,
         arkaplan: Bitmap,
+        genislikDp: Int,
+        yukseklikDp: Int,
     ): RemoteViews {
         val v = RemoteViews(context.packageName, R.layout.widget_ozet)
         v.setOnClickPendingIntent(R.id.w_kok, uygulamayiAcIntent(context))
@@ -356,6 +370,9 @@ object WidgetGoruntusu {
         v.setImageViewBitmap(R.id.w_arkaplan, arkaplan)
 
         for (i in SATIRLAR.indices) v.setViewVisibility(SATIRLAR[i], View.GONE)
+        for (id in GOREV_SATIRLARI) v.setViewVisibility(id, View.GONE)
+        v.setViewVisibility(R.id.w_gorevler, View.GONE)
+        v.setViewVisibility(R.id.w_gorev_fazla, View.GONE)
         v.setViewVisibility(R.id.w_mesaj, View.GONE)
         v.setViewVisibility(R.id.w_bos, View.GONE)
         v.setViewVisibility(R.id.w_fazla, View.GONE)
@@ -415,6 +432,28 @@ object WidgetGoruntusu {
         if (kartlar.isEmpty()) {
             v.setTextViewText(R.id.w_bos, depo.widgetDurumu ?: "Bugün için görünen günlük hedef yok.")
             v.setViewVisibility(R.id.w_bos, View.VISIBLE)
+        }
+
+        val gorevOzeti = ozet.gorevOzeti
+        val gorevPlani = PanoYerlesimi.widgetGorevPlani(
+            genislikDp = genislikDp,
+            yukseklikDp = yukseklikDp,
+            acikGorevSayisi = gorevOzeti.aciklar.size,
+            toplamGorevSayisi = gorevOzeti.toplam,
+        )
+        if (gorevPlani.goster) {
+            v.setViewVisibility(R.id.w_gorevler, View.VISIBLE)
+            v.setTextViewText(R.id.w_gorev_baslik, WidgetMetni.gorevBaslikMetni(gorevOzeti))
+            v.setTextColor(R.id.w_gorev_baslik, Tema.SOLUK)
+            for ((i, gorev) in gorevOzeti.aciklar.take(gorevPlani.gosterilenSatir).withIndex()) {
+                v.setViewVisibility(GOREV_SATIRLARI[i], View.VISIBLE)
+                v.setTextViewText(GOREV_SATIRLARI[i], WidgetMetni.gorevSatirMetni(gorev))
+                v.setTextColor(GOREV_SATIRLARI[i], WidgetMetni.gorevSatirRengi(gorev))
+            }
+            if (gorevPlani.fazlaSatir > 0) {
+                v.setTextViewText(R.id.w_gorev_fazla, WidgetMetni.gorevFazlaMetni(gorevPlani.fazlaSatir))
+                v.setViewVisibility(R.id.w_gorev_fazla, View.VISIBLE)
+            }
         }
         return v
     }

@@ -3,6 +3,10 @@ import {
   VARSAYILAN_AYARLAR,
   type Ayarlar,
   type Girdi,
+  type Gorev,
+  type GorevTekrari,
+  type GorevZorlugu,
+  type GunAnahtari,
   type GunlukMetrik,
   type Hedef,
   type HedefSurumu,
@@ -154,4 +158,85 @@ export function apiVerisiniGirdiyeCevir(veri: unknown): Girdi {
     metrikler: dizi(n['daily_metrics'], 'daily_metrics').map(metrigiCevir),
     oturumlar: n['sessions'] === undefined ? [] : dizi(n['sessions'], 'sessions').map(oturumuCevir),
   }
+}
+
+function bosOlabilenGun(n: Nesne, alan: string): GunAnahtari | null {
+  const d = n[alan]
+  if (d === null || d === undefined) return null
+  if (typeof d !== 'string') throw new TypeError(`Beklenmeyen veri: ${alan} metin veya null olmalı`)
+  return gunAnahtariYap(d)
+}
+
+function zamanMs(d: unknown, alan: string): number {
+  if (typeof d !== 'string') throw new TypeError(`Beklenmeyen veri: ${alan} metin olmalı`)
+  const ms = Date.parse(d)
+  if (!Number.isFinite(ms)) throw new RangeError(`Beklenmeyen veri: ${alan} geçersiz tarih`)
+  return ms
+}
+
+function bosOlabilenZamanMs(n: Nesne, alan: string): number | null {
+  const d = n[alan]
+  if (d === null || d === undefined) return null
+  return zamanMs(d, alan)
+}
+
+function bosOlabilenZorluk(n: Nesne): GorevZorlugu | null {
+  const d = n['zorluk']
+  if (d === null || d === undefined) return null
+  if (d === 'kolay' || d === 'orta' || d === 'zor') return d
+  throw new TypeError('Beklenmeyen veri: zorluk geçersiz')
+}
+
+function bosOlabilenTekrar(n: Nesne): GorevTekrari | null {
+  const d = n['tekrar']
+  if (d === null || d === undefined) return null
+  if (d === 'gunluk' || d === 'haftalik') return d
+  throw new TypeError('Beklenmeyen veri: tekrar geçersiz')
+}
+
+function goreviCevir(ham: unknown): Gorev {
+  const n = nesne(ham, 'gorevler[]')
+  const id = metin(n, 'id')
+  const baslik = metin(n, 'baslik')
+  if (id.trim() === '' || baslik.trim() === '') {
+    throw new TypeError('Beklenmeyen veri: görev id ve baslik boş olamaz')
+  }
+  const hamIsAdi = n['is_adi']
+  if (hamIsAdi !== null && hamIsAdi !== undefined && typeof hamIsAdi !== 'string') {
+    throw new TypeError('Beklenmeyen veri: is_adi metin veya null olmalı')
+  }
+  return {
+    id,
+    baslik,
+    isAdi: typeof hamIsAdi === 'string' ? hamIsAdi : '',
+    aciklama: '',
+    gun: bosOlabilenGun(n, 'gun'),
+    hafta: bosOlabilenGun(n, 'hafta'),
+    sonTarihMs: bosOlabilenZamanMs(n, 'son_tarih'),
+    tahminiDk: bosOlabilenSayi(n, 'tahmini_dk'),
+    zorluk: bosOlabilenZorluk(n),
+    tekrar: bosOlabilenTekrar(n),
+    yapildiMs: bosOlabilenZamanMs(n, 'yapildi'),
+    olusturulduMs: zamanMs(n['olusturuldu'], 'olusturuldu'),
+  }
+}
+
+/**
+ * `cihaz_okuma_verisi` yanıtındaki `gorevler` dizisini `Gorev[]` listesine çevirir.
+ * Eski sunucu/önbellek kayıtlarında alan yoksa boş dizi döner; tek bir bozuk satır
+ * bütün duvar kağıdını hataya düşürmemek için sessizce atlanır.
+ */
+export function gorevleriCevir(veri: unknown): Gorev[] {
+  if (typeof veri !== 'object' || veri === null || Array.isArray(veri)) return []
+  const ham = (veri as Nesne)['gorevler']
+  if (!Array.isArray(ham)) return []
+  const sonuc: Gorev[] = []
+  for (const oge of ham) {
+    try {
+      sonuc.push(goreviCevir(oge))
+    } catch {
+      // Bozuk görev satırı duvar kağıdını bozmasın; atlanır.
+    }
+  }
+  return sonuc
 }

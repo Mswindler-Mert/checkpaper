@@ -3,6 +3,7 @@ import {
   VARSAYILAN_AYARLAR,
   type Ayarlar,
   type Gorev,
+  type GorevTekrari,
   type GorevZorlugu,
   type GunAnahtari,
   type GunlukMetrik,
@@ -179,6 +180,12 @@ function zorlukDogrula(deger: string | null): GorevZorlugu | null {
   throw new RangeError(`Geçersiz görev zorluğu: "${deger}"`)
 }
 
+function tekrarDogrula(deger: string | null | undefined): GorevTekrari | null {
+  if (deger === null || deger === undefined) return null
+  if (deger === 'gunluk' || deger === 'haftalik') return deger
+  throw new RangeError(`Geçersiz görev tekrarı: "${deger}"`)
+}
+
 function zamanCoz(deger: string, etiket: string): number {
   const ms = Date.parse(deger)
   if (Number.isNaN(ms)) {
@@ -198,6 +205,7 @@ export function gorevSatiriniDonustur(satir: GorevSatiri): Gorev {
     sonTarihMs: satir.son_tarih === null ? null : zamanCoz(satir.son_tarih, 'son tarih'),
     tahminiDk: satir.tahmini_dk,
     zorluk: zorlukDogrula(satir.zorluk),
+    tekrar: tekrarDogrula(satir.tekrar),
     yapildiMs: satir.yapildi === null ? null : zamanCoz(satir.yapildi, 'yapıldı'),
     olusturulduMs: zamanCoz(satir.olusturuldu, 'oluşturuldu'),
   }

@@ -11,7 +11,7 @@ ile çalışır, hedefler telefondan da açılan bir web panelinden yönetilir; 
 ## Özellikler
 
 - Hedef yönetimi: günlük ve haftalık hedefler, tam/bronz eşik geçmişi (eski günler bozulmaz), seçilebilir başlangıç şablonları, sıralama, sonlandırma ve manuel tik/değer girişi.
-- Görevler: hedeflerden ayrı tek seferlik işler; gün/hafta planı, son tarih, tahmini süre, zorluk, iş bazlı ilerleme ve açıklamalı kısımlar (zinciri etkilemez).
+- Görevler: hedeflerden ayrı işler; gün/hafta planı, son tarih, günlük/haftalık tekrar, tahmini süre, zorluk, iş bazlı ilerleme ve açıklamalı kısımlar (zinciri etkilemez); arkaplan ve telefonda da görünür.
 - Zincir ve kalkan: tam ve bronz halkalar, 7 kesintisiz tam günde kazanılan ve boş günleri otomatik kapatan gümüş kalkan (en çok 2 hak), kilometre taşları, ayrı haftalık zincir.
 - Lively arkaplanı: tek dosyalık yerel paket, cihaz anahtarıyla okuma, çevrimdışı önbellek ve gün dönümünde otomatik yeniden hesaplama. Hedef kartına tıklayarak elle işaret girilebilir (Lively'de **Duvar kağıdı girişi: Fare** açık olmalı; eski, yalnızca okuyan anahtarlar için panelden yeni anahtar üret). Hedef ekleme ve düzenleme panelden yapılır.
 - Veri kaynakları: ders ve satranç süresi ([Heatmap](https://github.com/Mswindler-Mert/Heatmap) oturumları), Chess.com oyun sayısı (`satranc_oyun`, herkese açık API), antrenman (manuel tik veya Hevy Pro API, "sıradaki antrenman" Push → Pull → Bacak).

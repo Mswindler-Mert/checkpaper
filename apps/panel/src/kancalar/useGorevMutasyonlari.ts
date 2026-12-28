@@ -10,7 +10,8 @@ interface IyimserBaglam {
 
 /**
  * Görev oluşturma, güncelleme, yapıldı işaretleme ve silme mutasyonları.
- * `yapildiIsaretle` ve `sil` iyimser güncellenir; hata olursa geri alınır. Tümü sonunda yeniler.
+ * `yapildiIsaretle` ve `sil` iyimser güncellenir; hata olursa geri alınır.
+ * Tümü sonunda listeyi yeniden çeker (tekrarlayan görev bitince yeni kopya görünür).
  */
 export function useGorevMutasyonlari() {
   const queryClient = useQueryClient()
@@ -47,7 +48,11 @@ export function useGorevMutasyonlari() {
     onMutate: async ({ id, yapildi }) => {
       const baglam = await onceki()
       queryClient.setQueryData<Gorev[]>(anahtar, (liste = []) =>
-        liste.map((g) => (g.id === id ? { ...g, yapildiMs: yapildi ? Date.now() : null } : g)),
+        liste.map((g) =>
+          g.id === id
+            ? { ...g, yapildiMs: yapildi ? Date.now() : null, tekrar: yapildi ? null : g.tekrar }
+            : g,
+        ),
       )
       return baglam
     },

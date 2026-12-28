@@ -62,6 +62,7 @@ const VERI: YedekVerisi = {
       son_tarih: '2026-12-30T21:00:00+00:00',
       tahmini_dk: 45,
       zorluk: 'orta',
+      tekrar: 'haftalik',
       yapildi: null,
       olusturuldu: DAMGA,
     },
@@ -120,6 +121,7 @@ describe('yedekOlustur', () => {
           son_tarih: '2026-12-30T21:00:00+00:00',
           tahmini_dk: 45,
           zorluk: 'orta',
+          tekrar: 'haftalik',
           yapildi: null,
           olusturuldu: DAMGA,
         },
@@ -160,6 +162,14 @@ describe('yedekOlustur', () => {
     expect(bos.ayarlar).toBeNull()
     expect(bos.gorevler).toEqual([])
     expect(bos.oturumlar).toEqual([])
+  })
+
+  it('gorev satirinda tekrar alani yoksa yedekte null yazar', () => {
+    const eskiGorev = Object.fromEntries(
+      Object.entries(VERI.gorevler[0]!).filter(([anahtar]) => anahtar !== 'tekrar'),
+    ) as unknown as YedekVerisi['gorevler'][number]
+    const yedek = yedekOlustur({ ...VERI, gorevler: [eskiGorev] }, SIMDI)
+    expect(yedek.gorevler[0]?.tekrar).toBeNull()
   })
 
   it('ozet metni sayilari Turkce bicimle yazar', () => {

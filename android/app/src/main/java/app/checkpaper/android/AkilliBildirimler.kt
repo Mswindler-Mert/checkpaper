@@ -219,7 +219,7 @@ object AkilliBildirimler {
         }
     }
 
-    private fun kanalOlustur(yonetici: NotificationManager) {
+    internal fun kanalOlustur(yonetici: NotificationManager) {
         if (yonetici.getNotificationChannel(KANAL) != null) return
         yonetici.createNotificationChannel(
             NotificationChannel(KANAL, "Hatırlatma ve günlük özet", NotificationManager.IMPORTANCE_DEFAULT).apply {

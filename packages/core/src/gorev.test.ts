@@ -4,6 +4,7 @@ import {
   gecikmeNedeni,
   gorevBolumu,
   gorevDogrula,
+  gorevOzeti,
   gorevleriGrupla,
   haftaGorunumu,
   isAnahtari,
@@ -39,6 +40,7 @@ function gorevYap(alanlar: Partial<Gorev> = {}): Gorev {
     sonTarihMs: null,
     tahminiDk: null,
     zorluk: null,
+    tekrar: null,
     yapildiMs: null,
     olusturulduMs: istMs('2026-12-20', '10:00'),
     ...alanlar,
@@ -55,6 +57,7 @@ function girdiYap(alanlar: Partial<GorevGirdisi> = {}): GorevGirdisi {
     sonTarihMs: null,
     tahminiDk: null,
     zorluk: null,
+    tekrar: null,
     ...alanlar,
   }
 }
@@ -114,6 +117,34 @@ describe('gorevDogrula', () => {
     expect(gorevDogrula(girdiYap({ tahminiDk: 6001 }))).not.toBeNull()
     expect(gorevDogrula(girdiYap({ tahminiDk: 12.5 }))).not.toBeNull()
     expect(gorevDogrula(girdiYap({ zorluk: 'imkansiz' as Gorev['zorluk'] }))).not.toBeNull()
+  })
+
+  it('tekrar kurallarını denetler', () => {
+    expect(gorevDogrula(girdiYap({ gun: g('2026-12-29'), tekrar: 'gunluk' }))).toBeNull()
+    expect(
+      gorevDogrula(girdiYap({ sonTarihMs: istMs('2026-12-29', '18:00'), tekrar: 'gunluk' })),
+    ).toBeNull()
+    expect(gorevDogrula(girdiYap({ gun: g('2026-12-29'), tekrar: 'haftalik' }))).toBeNull()
+    expect(gorevDogrula(girdiYap({ hafta: g('2026-12-28'), tekrar: 'haftalik' }))).toBeNull()
+    expect(
+      gorevDogrula(girdiYap({ sonTarihMs: istMs('2026-12-29', '18:00'), tekrar: 'haftalik' })),
+    ).toBeNull()
+
+    expect(gorevDogrula(girdiYap({ tekrar: 'gunluk' }))).not.toBeNull()
+    expect(gorevDogrula(girdiYap({ tekrar: 'haftalik' }))).not.toBeNull()
+    expect(gorevDogrula(girdiYap({ hafta: g('2026-12-28'), tekrar: 'gunluk' }))).not.toBeNull()
+    expect(
+      gorevDogrula(
+        girdiYap({
+          hafta: g('2026-12-28'),
+          sonTarihMs: istMs('2026-12-30', '18:00'),
+          tekrar: 'gunluk',
+        }),
+      ),
+    ).not.toBeNull()
+    expect(
+      gorevDogrula(girdiYap({ gun: g('2026-12-29'), tekrar: 'aylik' as Gorev['tekrar'] })),
+    ).not.toBeNull()
   })
 })
 
@@ -913,5 +944,89 @@ describe('islereGoreGrupla', () => {
   it('boş listede boş dizi döndürür', () => {
     expect(islereGoreGrupla([], AYARLAR)).toEqual([])
     expect(islereGoreGrupla([gorevYap({ isAdi: '  ' })], AYARLAR)).toEqual([])
+  })
+})
+
+describe('gorevOzeti', () => {
+  const bugun = g('2026-12-30') // Çarşamba (hafta: 2026-12-28 .. 2027-01-03)
+  const simdi = istAn('2026-12-30', '12:00')
+
+  it('boş listede sıfır özet döndürür', () => {
+    expect(gorevOzeti([], bugun, simdi, AYARLAR)).toEqual({
+      acik: [],
+      bugunBiten: 0,
+      bugunToplam: 0,
+    })
+  })
+
+  it('önce gecikenleri sonra bugünün bitmemişlerini gorevleriGrupla sırasıyla listeler', () => {
+    const gecikenGec = gorevYap({
+      id: 'g-2',
+      gun: g('2026-12-29'),
+      olusturulduMs: istMs('2026-12-20', '10:00'),
+    })
+    const gecikenErken = gorevYap({
+      id: 'g-1',
+      sonTarihMs: istMs('2026-12-28', '18:00'),
+      olusturulduMs: istMs('2026-12-21', '10:00'),
+    })
+    const bugunGun = gorevYap({
+      id: 'b-2',
+      gun: bugun,
+      tekrar: 'gunluk',
+      olusturulduMs: istMs('2026-12-20', '10:00'),
+    })
+    const bugunTeslim = gorevYap({
+      id: 'b-1',
+      sonTarihMs: istMs('2026-12-30', '16:00'),
+      olusturulduMs: istMs('2026-12-25', '10:00'),
+    })
+    const bugunBiten1 = gorevYap({
+      id: 'b-biten-1',
+      gun: bugun,
+      yapildiMs: istMs('2026-12-30', '09:00'),
+    })
+    const bugunBitenGecikmis = gorevYap({
+      id: 'b-biten-2',
+      gun: g('2026-12-25'),
+      yapildiMs: istMs('2026-12-30', '11:00'),
+    })
+    // Özet dışında kalmalı: hafta, sonra, biten
+    const haftaGorevi = gorevYap({ id: 'h-1', hafta: g('2026-12-28') })
+    const sonraGorevi = gorevYap({ id: 's-1', gun: g('2027-01-06') })
+    const eskiBiten = gorevYap({
+      id: 'x-1',
+      gun: g('2026-12-20'),
+      yapildiMs: istMs('2026-12-20', '12:00'),
+    })
+
+    const girdi = [
+      bugunBiten1,
+      bugunGun,
+      haftaGorevi,
+      gecikenGec,
+      sonraGorevi,
+      bugunTeslim,
+      eskiBiten,
+      gecikenErken,
+      bugunBitenGecikmis,
+    ]
+    const kopya = [...girdi]
+
+    const ozet = gorevOzeti(girdi, bugun, simdi, AYARLAR)
+
+    expect(girdi).toEqual(kopya)
+    expect(ozet.acik.map((o) => ({ id: o.gorev.id, geciken: o.geciken }))).toEqual([
+      { id: 'g-1', geciken: true },
+      { id: 'g-2', geciken: true },
+      { id: 'b-1', geciken: false },
+      { id: 'b-2', geciken: false },
+    ])
+    expect(ozet.bugunBiten).toBe(2)
+    expect(ozet.bugunToplam).toBe(6)
+  })
+
+  it('geçersiz zaman verildiğinde RangeError fırlatır', () => {
+    expect(() => gorevOzeti([], bugun, new Date('invalid'), AYARLAR)).toThrow(RangeError)
   })
 })

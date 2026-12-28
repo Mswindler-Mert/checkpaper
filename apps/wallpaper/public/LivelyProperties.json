@@ -5,6 +5,11 @@
     "text": "Tema",
     "items": ["Gece Gogu", "Gun Batimi", "Kuzey Isiklari", "Okyanus"]
   },
+  "gorevleriGoster": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Gorevleri goster"
+  },
   "cihazAnahtari": {
     "type": "textbox",
     "value": "",

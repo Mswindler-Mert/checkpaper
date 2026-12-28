@@ -1,7 +1,7 @@
-import { durumOzeti } from '@checkpaper/core'
+import { durumOzeti, gunAnahtariYap, type Ayarlar } from '@checkpaper/core'
 import { describe, expect, it } from 'vitest'
 
-import { apiVerisiniGirdiyeCevir } from './donustur.ts'
+import { apiVerisiniGirdiyeCevir, gorevleriCevir } from './donustur.ts'
 import { sonrakiBeklemeMs, YOKLAMA_ARALIGI_MS } from './geriCekilme.ts'
 import {
   arkaplanVerisiGetir,
@@ -18,7 +18,7 @@ import {
   type IyimserIslem,
 } from './iyimserIsaret.ts'
 import { anahtardanOnek, onbellekOku, onbellekSil, onbellekYaz } from './onbellek.ts'
-import { ozetAl } from './ozetOnbellek.ts'
+import { ozetAl, gorevOzetiAl } from './ozetOnbellek.ts'
 import { sonrakiDakikaBeklemeMs, sonrakiYoklamaBeklemeMs } from './zamanlayici.ts'
 
 const ANAHTAR = `ck_0123abcd_${'b'.repeat(64)}`
@@ -695,5 +695,195 @@ describe('onbellek', () => {
       onbellekYaz('ck_0123abcd', { alindi: 1, sunucuZamani: 'z', veri: ornekVeri }, kotaHataDepo),
     ).not.toThrow()
     expect(() => onbellekSil('ck_0123abcd', kotaHataDepo)).not.toThrow()
+  })
+
+  it('onbellekteki ham veride gorevler yoksa bos liste, varsa gorevleri cevirir', () => {
+    const { depo } = sahteDepo()
+    const onek = anahtardanOnek(ANAHTAR)
+
+    onbellekYaz(onek, { alindi: 1, sunucuZamani: 'z', veri: ornekVeri }, depo)
+    expect(gorevleriCevir(onbellekOku(onek, depo)?.veri)).toEqual([])
+
+    const gorevliVeri = {
+      ...ornekVeri,
+      gorevler: [
+        {
+          id: 't1',
+          baslik: 'Fatura öde',
+          is_adi: 'Ev',
+          gun: '2026-12-12',
+          hafta: null,
+          son_tarih: null,
+          tahmini_dk: 10,
+          zorluk: 'kolay',
+          tekrar: 'gunluk',
+          yapildi: null,
+          olusturuldu: '2026-12-12T08:00:00Z',
+        },
+      ],
+    }
+    onbellekYaz(onek, { alindi: 2, sunucuZamani: 'z', veri: gorevliVeri }, depo)
+    const okunan = gorevleriCevir(onbellekOku(onek, depo)?.veri)
+    expect(okunan).toHaveLength(1)
+    expect(okunan[0]).toMatchObject({ id: 't1', baslik: 'Fatura öde', tekrar: 'gunluk' })
+  })
+})
+
+describe('gorevleriCevir', () => {
+  it('gorevler alani yoksa veya gecersizse hata firlatmaz, bos dizi doner', () => {
+    expect(gorevleriCevir(ornekVeri)).toEqual([])
+    expect(gorevleriCevir({ ...ornekVeri, gorevler: null })).toEqual([])
+    expect(gorevleriCevir({ ...ornekVeri, gorevler: 'bozuk' })).toEqual([])
+    expect(gorevleriCevir(null)).toEqual([])
+    expect(gorevleriCevir(undefined)).toEqual([])
+  })
+
+  it('gecerli gorevleri cevirir, aciklama alanini bos string olarak doldurur', () => {
+    const sonuc = gorevleriCevir({
+      ...ornekVeri,
+      gorevler: [
+        {
+          id: 't1',
+          baslik: 'Raporu gönder',
+          is_adi: 'CheckPaper',
+          gun: '2026-12-12',
+          hafta: null,
+          son_tarih: '2026-12-12T15:00:00+03:00',
+          tahmini_dk: 30,
+          zorluk: 'orta',
+          tekrar: 'haftalik',
+          yapildi: null,
+          olusturuldu: '2026-12-12T07:00:00Z',
+        },
+      ],
+    })
+    expect(sonuc).toEqual([
+      {
+        id: 't1',
+        baslik: 'Raporu gönder',
+        isAdi: 'CheckPaper',
+        aciklama: '',
+        gun: '2026-12-12',
+        hafta: null,
+        sonTarihMs: Date.parse('2026-12-12T15:00:00+03:00'),
+        tahminiDk: 30,
+        zorluk: 'orta',
+        tekrar: 'haftalik',
+        yapildiMs: null,
+        olusturulduMs: Date.parse('2026-12-12T07:00:00Z'),
+      },
+    ])
+  })
+
+  it('tek bir bozuk gorev satirini atlar, gecerli satirlari korur', () => {
+    const sonuc = gorevleriCevir({
+      ...ornekVeri,
+      gorevler: [
+        null,
+        {
+          id: 'bozuk-tarih',
+          baslik: 'Bozuk gün',
+          is_adi: '',
+          gun: '2026-02-30',
+          hafta: null,
+          son_tarih: null,
+          tahmini_dk: null,
+          zorluk: null,
+          tekrar: null,
+          yapildi: null,
+          olusturuldu: '2026-12-12T07:00:00Z',
+        },
+        {
+          id: 'bozuk-tekrar',
+          baslik: 'Bozuk tekrar',
+          is_adi: '',
+          gun: '2026-12-12',
+          hafta: null,
+          son_tarih: null,
+          tahmini_dk: null,
+          zorluk: null,
+          tekrar: 'aylik',
+          yapildi: null,
+          olusturuldu: '2026-12-12T07:00:00Z',
+        },
+        {
+          id: 'gecerli',
+          baslik: 'Sağlam görev',
+          is_adi: null,
+          gun: '2026-12-12',
+          hafta: null,
+          son_tarih: null,
+          tahmini_dk: null,
+          zorluk: null,
+          tekrar: null,
+          yapildi: null,
+          olusturuldu: '2026-12-12T08:00:00Z',
+        },
+      ],
+    })
+    expect(sonuc).toHaveLength(1)
+    expect(sonuc[0]).toMatchObject({ id: 'gecerli', baslik: 'Sağlam görev', isAdi: '' })
+  })
+})
+
+describe('gorevOzetiAl', () => {
+  const ayarlar: Pick<Ayarlar, 'gunBaslangici' | 'saatDilimi'> = {
+    gunBaslangici: '04:00',
+    saatDilimi: 'Europe/Istanbul',
+  }
+
+  it('ayni gunde ve son tarih gecilmeden ayni referansi doner; son tarih ve gun donumunde yenilenir', () => {
+    const gorevler = gorevleriCevir({
+      ...ornekVeri,
+      gorevler: [
+        {
+          id: 't2',
+          baslik: 'Geç görev',
+          is_adi: '',
+          gun: '2026-12-12',
+          hafta: null,
+          son_tarih: '2026-12-12T18:00:00+03:00',
+          tahmini_dk: null,
+          zorluk: null,
+          tekrar: null,
+          yapildi: null,
+          olusturuldu: '2026-12-12T08:00:00Z',
+        },
+        {
+          id: 't1',
+          baslik: 'Erken görev',
+          is_adi: 'İş',
+          gun: '2026-12-12',
+          hafta: null,
+          son_tarih: '2026-12-12T15:00:00+03:00',
+          tahmini_dk: null,
+          zorluk: null,
+          tekrar: null,
+          yapildi: null,
+          olusturuldu: '2026-12-12T09:00:00Z',
+        },
+      ],
+    })
+
+    const sabah = Date.parse('2026-12-12T10:00:00+03:00')
+    const ogle = Date.parse('2026-12-12T14:59:00+03:00')
+    const sonTarihSonrasi = Date.parse('2026-12-12T15:00:00+03:00')
+
+    const ozet1 = gorevOzetiAl(gorevler, gunAnahtariYap('2026-12-12'), sabah, ayarlar)
+    expect(gorevOzetiAl(gorevler, gunAnahtariYap('2026-12-12'), ogle, ayarlar)).toBe(ozet1)
+    expect(ozet1.acik.map((o) => o.gorev.id)).toEqual(['t1', 't2'])
+    expect(ozet1.acik[0]?.geciken).toBe(false)
+
+    const ozet2 = gorevOzetiAl(gorevler, gunAnahtariYap('2026-12-12'), sonTarihSonrasi, ayarlar)
+    expect(ozet2).not.toBe(ozet1)
+    expect(ozet2.acik[0]).toMatchObject({ geciken: true })
+
+    const ertesiGun = gorevOzetiAl(
+      gorevler,
+      gunAnahtariYap('2026-12-13'),
+      Date.parse('2026-12-13T09:00:00+03:00'),
+      ayarlar,
+    )
+    expect(ertesiGun).not.toBe(ozet2)
   })
 })
