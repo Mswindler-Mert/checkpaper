@@ -113,7 +113,7 @@ Her kullanıcı kendi ücretsiz Supabase projesini ve Cloudflare Pages dağıtı
    - (İsteğe bağlı) GitHub **Settings → Secrets and variables → Actions → Variables** altına da aynı iki açık değeri ekle ki CI `main` build kontrolü çalışsın.
 10. **Arkaplan (Lively Wallpaper):**
 
-- GitHub Releases'ten `checkpaper-wallpaper.zip` paketini indir (ya da yerelde `npm run build -w @checkpaper/wallpaper` sonrası `apps/wallpaper/dist` içindeki üç dosyayı Lively'ye ekle).
+- GitHub Releases'ten `checkpaper-wallpaper.zip` paketini indir (ya da yerelde `npm run build -w @checkpaper/wallpaper` sonrası `apps/wallpaper/dist` içindeki dört dosyayı Lively'ye ekle). Yeni zip eskisini güncellemez, yanına ayrı bir kopya ekler; yeni kopyaya cihaz anahtarını girip çalıştığını görünce eskisini Lively'den sil.
 - Panelde **Cihazlar** sekmesinden `Lively arkaplan` türünde bir cihaz oluştur ve tek sefer gösterilen anahtarı kopyala.
 - Lively'de arkaplana sağ tık → **Customise** → **Cihaz anahtarı** alanına yapıştır. Kendi Supabase projeni kullanıyorsan **Sunucu adresi** alanına `https://<proje-ref>.supabase.co` adresini gir.
 
