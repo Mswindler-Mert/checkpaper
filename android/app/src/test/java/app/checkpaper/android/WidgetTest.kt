@@ -192,4 +192,18 @@ class WidgetTest {
         assertTrue(depo.widgetDurumu!!.startsWith("Güncellenemedi"))
         assertEquals("{\"iyi\":true}", depo.widgetOzeti)
     }
+
+    @Test
+    fun ekranOlculeriDikteYuksegiYataydaGenisiSecer() {
+        // Ornek 4x2: dik ekranda 223 dp yer var, gorevler sigar; yatayda sigmaz.
+        val o = WidgetMetni.ekranOlculeri(361, 687, 128, 223)
+        assertEquals(361 to 223, o.dik)
+        assertEquals(687 to 128, o.yatay)
+        assertTrue(PanoYerlesimi.widgetGorevPlani(o.dik.first, o.dik.second, 5, 6).goster)
+        assertFalse(PanoYerlesimi.widgetGorevPlani(o.yatay.first, o.yatay.second, 5, 6).goster)
+
+        // Üst sınır bildirilmemişse alt sınır, hiçbiri yoksa 0 kalır.
+        assertEquals(WidgetOlculeri(300 to 140, 300 to 140), WidgetMetni.ekranOlculeri(300, 0, 140, 0))
+        assertEquals(WidgetOlculeri(0 to 0, 0 to 0), WidgetMetni.ekranOlculeri(0, 0, 0, 0))
+    }
 }

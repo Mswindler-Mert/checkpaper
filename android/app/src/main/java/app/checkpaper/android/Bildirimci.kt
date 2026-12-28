@@ -55,7 +55,7 @@ object Bildirimci : UyariGosterici {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val bildirim = Notification.Builder(context, KANAL)
-            .setSmallIcon(R.drawable.ic_launcher)
+            .setSmallIcon(R.drawable.ic_bildirim)
             .setContentTitle(uyari.baslik)
             .setContentText(UyariMetni.olustur(uyari))
             .setContentIntent(ac)

@@ -240,7 +240,7 @@ object AkilliBildirimler {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val n = Notification.Builder(context, KANAL)
-            .setSmallIcon(R.drawable.ic_launcher)
+            .setSmallIcon(R.drawable.ic_bildirim)
             .setContentTitle(bildirim.baslik)
             .setContentText(bildirim.metin)
             .setStyle(Notification.BigTextStyle().bigText(bildirim.metin))

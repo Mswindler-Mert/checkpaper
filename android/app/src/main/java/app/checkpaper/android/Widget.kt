@@ -31,6 +31,9 @@ import kotlin.math.sqrt
 import org.json.JSONException
 import org.json.JSONObject
 
+/** Widget'ın dik ve yatay ekrandaki (genişlik, yükseklik) ölçüsü, dp. */
+data class WidgetOlculeri(val dik: Pair<Int, Int>, val yatay: Pair<Int, Int>)
+
 /** Widget metinleri, boyut seçimi ve renk kuralları (Android bağımsız, birim testli). */
 object WidgetMetni {
     /** Büyük 4×2 widget'ta sağ sütuna kırpılmadan sığan en çok hedef satırı sayısı. */
@@ -44,6 +47,21 @@ object WidgetMetni {
 
     /** `minWidthDp <= 0` ise boyut henüz bildirilmemiştir: varsayılan büyük yerleşim. */
     fun kucukMu(minWidthDp: Int): Boolean = minWidthDp in 1 until KUCUK_ESIK_DP
+
+    /**
+     * Android'in bildirdiği alt/üst sınırları gerçek ölçülere çevirir: dik ekranda widget
+     * `en az genişlik × en çok yükseklik`, yatay ekranda `en çok genişlik × en az yükseklik` kaplar.
+     * Üst sınır bildirilmemişse (0) alt sınır kullanılır.
+     */
+    fun ekranOlculeri(
+        enAzGenislik: Int,
+        enCokGenislik: Int,
+        enAzYukseklik: Int,
+        enCokYukseklik: Int,
+    ): WidgetOlculeri = WidgetOlculeri(
+        dik = enAzGenislik to maxOf(enAzYukseklik, enCokYukseklik),
+        yatay = maxOf(enAzGenislik, enCokGenislik) to enAzYukseklik,
+    )
 
     /**
      * Arka plan bitmap boyutu (px): widget en-boy oranını korur; RemoteViews bellek sınırını
@@ -299,9 +317,26 @@ object WidgetGoruntusu {
     }
 
     private fun olustur(context: Context, depo: Depo, secenek: Bundle?): RemoteViews {
-        val genislikDp = secenek?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
-        val yukseklikDp = secenek?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
-        val kucuk = WidgetMetni.kucukMu(genislikDp)
+        val olculer = WidgetMetni.ekranOlculeri(
+            enAzGenislik = secenek?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0,
+            enCokGenislik = secenek?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0) ?: 0,
+            enAzYukseklik = secenek?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0,
+            enCokYukseklik = secenek?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) ?: 0,
+        )
+        // Küçük/büyük seçimi iki yönde de aynı kalır; ekran dönünce yerleşim değişmez.
+        val kucuk = WidgetMetni.kucukMu(olculer.dik.first)
+        val dik = tekYonOlustur(context, depo, olculer.dik, kucuk)
+        if (olculer.dik == olculer.yatay) return dik
+        return RemoteViews(tekYonOlustur(context, depo, olculer.yatay, kucuk), dik)
+    }
+
+    private fun tekYonOlustur(
+        context: Context,
+        depo: Depo,
+        olcu: Pair<Int, Int>,
+        kucuk: Boolean,
+    ): RemoteViews {
+        val (genislikDp, yukseklikDp) = olcu
         val tema = depo.tema
         val yogunluk = context.resources.displayMetrics.density
         val arkaplan = arkaplanCiz(genislikDp, yukseklikDp, kucuk, yogunluk, tema)
