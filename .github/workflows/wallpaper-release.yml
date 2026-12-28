@@ -27,10 +27,14 @@ jobs:
       - name: Package Lively wallpaper zip
         run: |
           set -euo pipefail
-          for dosya in index.html LivelyInfo.json LivelyProperties.json; do
+          # Lively kitapliginda kopyalar ayirt edilsin: basliga etiketteki surum yazilir (or. Checkpaper 0.3.0).
+          bilgi=apps/wallpaper/dist/LivelyInfo.json
+          jq --arg surum "${GITHUB_REF_NAME#wallpaper-v}" '.Title += " " + $surum' "$bilgi" > bilgi.json
+          mv bilgi.json "$bilgi"
+          for dosya in index.html LivelyInfo.json LivelyProperties.json thumbnail.jpg; do
             test -f "apps/wallpaper/dist/$dosya"
           done
-          (cd apps/wallpaper/dist && zip -r ../../../checkpaper-wallpaper.zip index.html LivelyInfo.json LivelyProperties.json)
+          (cd apps/wallpaper/dist && zip -r ../../../checkpaper-wallpaper.zip index.html LivelyInfo.json LivelyProperties.json thumbnail.jpg)
           unzip -l checkpaper-wallpaper.zip
           if unzip -Z1 checkpaper-wallpaper.zip | grep -Eq '(\.env|\.map$)'; then
             echo "::error::Zip icinde beklenmeyen .env veya .map dosyasi bulundu."
