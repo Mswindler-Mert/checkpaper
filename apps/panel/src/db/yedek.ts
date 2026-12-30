@@ -1,5 +1,6 @@
 import type {
   AyarlarSatiri,
+  GorevSatiri,
   GunlukMetrikSatiri,
   HedefSatiri,
   HedefSurumuSatiri,
@@ -47,6 +48,20 @@ const SURUM_ALANLARI = [
   'aktif_gunler',
 ] as const satisfies readonly (keyof HedefSurumuSatiri)[]
 
+const GOREV_ALANLARI = [
+  'id',
+  'baslik',
+  'is_adi',
+  'aciklama',
+  'gun',
+  'hafta',
+  'son_tarih',
+  'tahmini_dk',
+  'zorluk',
+  'yapildi',
+  'olusturuldu',
+] as const satisfies readonly (keyof GorevSatiri)[]
+
 const ISARET_ALANLARI = [
   'id',
   'goal_id',
@@ -78,6 +93,7 @@ export interface YedekVerisi {
   ayarlar: AyarlarSatiri | null
   hedefler: readonly HedefSatiri[]
   hedefSurumleri: readonly HedefSurumuSatiri[]
+  gorevler: readonly GorevSatiri[]
   isaretler: readonly ManuelIsaretSatiri[]
   gunlukMetrikler: readonly GunlukMetrikSatiri[]
   oturumlar: readonly YedekOturumSatiri[]
@@ -96,6 +112,7 @@ export function yedekOlustur(veri: YedekVerisi, simdi: Date) {
     ayarlar: veri.ayarlar && sec(veri.ayarlar, AYAR_ALANLARI),
     hedefler: veri.hedefler.map((satir) => sec(satir, HEDEF_ALANLARI)),
     hedef_surumleri: veri.hedefSurumleri.map((satir) => sec(satir, SURUM_ALANLARI)),
+    gorevler: veri.gorevler.map((satir) => sec(satir, GOREV_ALANLARI)),
     isaretler: veri.isaretler.map((satir) => sec(satir, ISARET_ALANLARI)),
     gunluk_metrikler: veri.gunlukMetrikler.map((satir) => sec(satir, METRIK_ALANLARI)),
     oturumlar: veri.oturumlar.map((satir) => sec(satir, OTURUM_ALANLARI)),
@@ -104,11 +121,12 @@ export function yedekOlustur(veri: YedekVerisi, simdi: Date) {
 
 export type Yedek = ReturnType<typeof yedekOlustur>
 
-/** İndirme sonrası kısa özet: "7 hedef, 120 işaret, 90 günlük metrik, 2.233 oturum". */
+/** İndirme sonrası kısa özet: "7 hedef, 12 görev, 120 işaret, 90 günlük metrik, 2.233 oturum". */
 export function yedekOzeti(yedek: Yedek): string {
   const sayi = (n: number) => n.toLocaleString('tr-TR')
   return [
     `${sayi(yedek.hedefler.length)} hedef`,
+    `${sayi(yedek.gorevler.length)} görev`,
     `${sayi(yedek.isaretler.length)} işaret`,
     `${sayi(yedek.gunluk_metrikler.length)} günlük metrik`,
     `${sayi(yedek.oturumlar.length)} oturum`,

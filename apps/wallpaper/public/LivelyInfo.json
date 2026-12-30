@@ -1,7 +1,7 @@
 {
   "AppVersion": "2.0.0.0",
   "Title": "Checkpaper",
-  "Thumbnail": null,
+  "Thumbnail": "thumbnail.jpg",
   "Preview": null,
   "Desc": "Gunluk ve haftalik hedefler, ilerleme ve zincir; karta tiklayarak tik.",
   "Author": "Mswindler-Mert",

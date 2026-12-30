@@ -72,7 +72,7 @@ kendiliğinden tikleyen (üstünü çizen) bir sistem:
 |---|---|---|
 | `packages/core` | TypeScript, bağımlılıksız saf fonksiyonlar, import'lar `.ts` uzantılı (Deno uyumu) | Gün anahtarı, aralık birleşimi, hedef değerlendirme, zincir/kalkan, "yolunda mısın" hesabı. Panel, arkaplan ve Edge Functions aynı kodu kullanır. |
 | `apps/panel` | React + TypeScript + Vite + Tailwind (Chess Coach ile aynı yığın) | Hedef CRUD, manuel tik, geçmiş, ayarlar, cihaz anahtarları. Cloudflare Pages'te (`*.pages.dev`, ayrı origin) yayınlanır, telefonda da açılır (PWA). |
-| `apps/wallpaper` | Ayrı küçük Vite build (`base: './'`) | Lively'de çalışan arkaplan; veriyi okur, hedefler tıklanarak işaretlenebilir (hedef düzenleme panelde). **Lively yerel paketi** olarak dağıtılır (GitHub Releases'te zip: `index.html` + `LivelyInfo.json` + `LivelyProperties.json`). Son durumu önbelleğe alır, internet yokken onu gösterir. |
+| `apps/wallpaper` | Ayrı küçük Vite build (`base: './'`) | Lively'de çalışan arkaplan; veriyi okur, hedefler tıklanarak işaretlenebilir (hedef düzenleme panelde). **Lively yerel paketi** olarak dağıtılır (GitHub Releases'te zip: `index.html` + `LivelyInfo.json` + `LivelyProperties.json` + `thumbnail.jpg`; başlığa sürümü yayın iş akışı etiketten yazar). Son durumu önbelleğe alır, internet yokken onu gösterir. |
 | `supabase/` | Postgres (`checkpaper` şeması), RLS, Edge Functions (Deno/TS), pg_cron, migration'lar, pgTAP testleri | Veri, yetki, entegrasyonlar, veri alım uçları. |
 | Heatmap senkronu | Heatmap reposunda (Python), `bulut.py` genişletilir | İsteğe bağlı, **ayrı açık onay ayarıyla**. Aynı Supabase projesine kullanıcının kendi JWT'siyle `checkpaper.sessions`'a yazar. Sadece başlangıç, bitiş, kategori ve **izin listesindeki** alan adları (instagram.com, x.com, Chess Coach…) gider; diğer siteler yalnızca kategori olarak gider. **Pencere başlıkları ve tam URL asla gönderilmez.** |
 | `android/` | Kotlin | UsageStatsManager olaylarından uygulama oturumları; Health Connect'ten günlük adım/uyku toplamları. İleride bildirimler ve telefon widget'ı. |
@@ -117,6 +117,9 @@ Her tabloda `user_id` (varsayılan `auth.uid()`) ve sahiplik RLS'i vardır. Ayr�
   sira, arkaplanda_goster, bitis_tarihi (durdurulan hedefin son geçerli günü; geçmiş halkalar korunur; kimlik alanları `metrik`, `periyot`, `yon` sonradan değiştirilemez)
 - `goal_versions`: goal_id, gecerli_baslangic, tam_esik, bronz_esik, aktif_gunler (ISO 1-7).
   Eşik değişikliği yeni sürüm açar; her gün o gün geçerli sürümle değerlendirilir, geçmiş bozulmaz.
+- `gorevler`: id, baslik, is_adi, aciklama, gun, hafta (yalnızca pazartesi; `gun` ile birlikte dolu olamaz),
+  son_tarih, tahmini_dk, zorluk (`kolay` / `orta` / `zor`), yapildi.
+  Hedeflerden ayrı, tek seferlik işlerdir; zinciri, halkaları ve kalkanı hiç etkilemez.
 - `sessions`: cihaz_id, kaynak_oturum_id (tekrar koruması: `unique(cihaz_id, kaynak_oturum_id)`, upsert),
   kategori (`ders` / `satranc` / `sosyal` / `diger`), uygulama (paket adı veya alan adı, izin listesindekiler),
   baslangic, bitis

@@ -11,6 +11,7 @@ ile çalışır, hedefler telefondan da açılan bir web panelinden yönetilir; 
 ## Özellikler
 
 - Hedef yönetimi: günlük ve haftalık hedefler, tam/bronz eşik geçmişi (eski günler bozulmaz), seçilebilir başlangıç şablonları, sıralama, sonlandırma ve manuel tik/değer girişi.
+- Görevler: hedeflerden ayrı tek seferlik işler; gün/hafta planı, son tarih, tahmini süre, zorluk, iş bazlı ilerleme ve açıklamalı kısımlar (zinciri etkilemez).
 - Zincir ve kalkan: tam ve bronz halkalar, 7 kesintisiz tam günde kazanılan ve boş günleri otomatik kapatan gümüş kalkan (en çok 2 hak), kilometre taşları, ayrı haftalık zincir.
 - Lively arkaplanı: tek dosyalık yerel paket, cihaz anahtarıyla okuma, çevrimdışı önbellek ve gün dönümünde otomatik yeniden hesaplama. Hedef kartına tıklayarak elle işaret girilebilir (Lively'de **Duvar kağıdı girişi: Fare** açık olmalı; eski, yalnızca okuyan anahtarlar için panelden yeni anahtar üret). Hedef ekleme ve düzenleme panelden yapılır.
 - Veri kaynakları: ders ve satranç süresi ([Heatmap](https://github.com/Mswindler-Mert/Heatmap) oturumları), Chess.com oyun sayısı (`satranc_oyun`, herkese açık API), antrenman (manuel tik veya Hevy Pro API, "sıradaki antrenman" Push → Pull → Bacak).
@@ -50,8 +51,8 @@ ile çalışır, hedefler telefondan da açılan bir web panelinden yönetilir; 
 ## Yedek
 
 Panelde **Ayarlar → Yedeği indir**, `checkpaper-yedek-YYYY-AA-GG.json` dosyasını indirir. Dosyada ayarlar, hedefler,
-hedef sürümleri (eşik geçmişi), işaretler, günlük metrikler ve tarih sınırı olmadan bütün oturumlar bulunur; `surum`
-alanı dosya biçiminin numarasıdır.
+hedef sürümleri (eşik geçmişi), görevler, işaretler, günlük metrikler ve tarih sınırı olmadan bütün oturumlar bulunur;
+`surum` alanı dosya biçiminin numarasıdır.
 
 - **Geri yükleme yok:** panel bu dosyayı henüz içeri alamaz. Yedek, verinin sende de bir kopyası olsun diyedir;
   yanlışlıkla silinen bir hedef dosyadan elle bakılarak yeniden oluşturulur.
@@ -112,7 +113,7 @@ Her kullanıcı kendi ücretsiz Supabase projesini ve Cloudflare Pages dağıtı
    - (İsteğe bağlı) GitHub **Settings → Secrets and variables → Actions → Variables** altına da aynı iki açık değeri ekle ki CI `main` build kontrolü çalışsın.
 10. **Arkaplan (Lively Wallpaper):**
 
-- GitHub Releases'ten `checkpaper-wallpaper.zip` paketini indir (ya da yerelde `npm run build -w @checkpaper/wallpaper` sonrası `apps/wallpaper/dist` içindeki üç dosyayı Lively'ye ekle).
+- GitHub Releases'ten `checkpaper-wallpaper.zip` paketini indir (ya da yerelde `npm run build -w @checkpaper/wallpaper` sonrası `apps/wallpaper/dist` içindeki dört dosyayı Lively'ye ekle). Yeni zip eskisini güncellemez, yanına ayrı bir kopya ekler; yeni kopyaya cihaz anahtarını girip çalıştığını görünce eskisini Lively'den sil.
 - Panelde **Cihazlar** sekmesinden `Lively arkaplan` türünde bir cihaz oluştur ve tek sefer gösterilen anahtarı kopyala.
 - Lively'de arkaplana sağ tık → **Customise** → **Cihaz anahtarı** alanına yapıştır. Kendi Supabase projeni kullanıyorsan **Sunucu adresi** alanına `https://<proje-ref>.supabase.co` adresini gir.
 

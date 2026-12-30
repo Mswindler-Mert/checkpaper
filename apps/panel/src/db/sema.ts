@@ -195,6 +195,54 @@ export type Database = {
         }
         Relationships: []
       }
+      gorevler: {
+        Row: {
+          aciklama: string
+          baslik: string
+          gun: string | null
+          guncellendi: string
+          hafta: string | null
+          id: string
+          is_adi: string
+          olusturuldu: string
+          son_tarih: string | null
+          tahmini_dk: number | null
+          user_id: string
+          yapildi: string | null
+          zorluk: string | null
+        }
+        Insert: {
+          aciklama?: string
+          baslik: string
+          gun?: string | null
+          guncellendi?: string
+          hafta?: string | null
+          id?: string
+          is_adi?: string
+          olusturuldu?: string
+          son_tarih?: string | null
+          tahmini_dk?: number | null
+          user_id?: string
+          yapildi?: string | null
+          zorluk?: string | null
+        }
+        Update: {
+          aciklama?: string
+          baslik?: string
+          gun?: string | null
+          guncellendi?: string
+          hafta?: string | null
+          id?: string
+          is_adi?: string
+          olusturuldu?: string
+          son_tarih?: string | null
+          tahmini_dk?: number | null
+          user_id?: string
+          yapildi?: string | null
+          zorluk?: string | null
+        }
+        Relationships: []
+      }
       izinli_uygulamalar: {
         Row: {
           uygulama: string

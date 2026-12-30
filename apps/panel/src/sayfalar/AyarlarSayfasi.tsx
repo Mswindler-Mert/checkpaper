@@ -5,7 +5,6 @@ import { useState, type FormEvent } from 'react'
 import { EntegrasyonFormu } from '../bilesenler/EntegrasyonFormu.tsx'
 import { HataKutusu } from '../bilesenler/HataKutusu.tsx'
 import { YedekKutusu } from '../bilesenler/YedekKutusu.tsx'
-import { hataMesajiCoz } from '../db/hatalar.ts'
 import { ayarlariKaydet } from '../db/mutasyonlar.ts'
 import { SORGU_ANAHTARLARI } from '../db/sorgular.ts'
 
@@ -199,7 +198,7 @@ export function AyarlarSayfasi({
           </p>
         )}
 
-        {mutasyon.error !== null && <HataKutusu hata={hataMesajiCoz(mutasyon.error)} />}
+        {mutasyon.error !== null && <HataKutusu hata={mutasyon.error} />}
 
         {kaydedildi && (
           <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">

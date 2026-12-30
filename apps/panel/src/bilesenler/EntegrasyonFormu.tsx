@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
 import { chessComKullaniciDogrula, type EntegrasyonAyarlari } from '../db/donustur.ts'
-import { hataMesajiCoz } from '../db/hatalar.ts'
 import { entegrasyonAyarlariniKaydet } from '../db/mutasyonlar.ts'
 import { entegrasyonAyarlariniGetir, SORGU_ANAHTARLARI } from '../db/sorgular.ts'
 import { HataKutusu } from './HataKutusu.tsx'
@@ -18,7 +17,7 @@ export function EntegrasyonFormu() {
     return <p className="text-sm text-zinc-400">Entegrasyon ayarları yükleniyor…</p>
   }
   if (sorgu.error !== null) {
-    return <HataKutusu hata={hataMesajiCoz(sorgu.error)} tekrarDene={() => void sorgu.refetch()} />
+    return <HataKutusu hata={sorgu.error} tekrarDene={() => void sorgu.refetch()} />
   }
   return <EntegrasyonAlanlari mevcut={sorgu.data} />
 }
@@ -110,7 +109,7 @@ function EntegrasyonAlanlari({ mevcut }: { mevcut: EntegrasyonAyarlari }) {
         </p>
       )}
 
-      {mutasyon.error !== null && <HataKutusu hata={hataMesajiCoz(mutasyon.error)} />}
+      {mutasyon.error !== null && <HataKutusu hata={mutasyon.error} />}
 
       {kaydedildi && (
         <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">

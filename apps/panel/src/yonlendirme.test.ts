@@ -5,6 +5,7 @@ import { hashYolunuCoz, sayfaHashDegeri } from './yonlendirme.ts'
 describe('hashYolunuCoz', () => {
   it('geçerli yolları çözer', () => {
     expect(hashYolunuCoz('#/bugun')).toBe('bugun')
+    expect(hashYolunuCoz('#/gorevler')).toBe('gorevler')
     expect(hashYolunuCoz('#/hedefler')).toBe('hedefler')
     expect(hashYolunuCoz('#/gecmis')).toBe('gecmis')
     expect(hashYolunuCoz('#/analiz')).toBe('analiz')
@@ -31,5 +32,6 @@ describe('sayfaHashDegeri', () => {
     expect(sayfaHashDegeri('analiz')).toBe('#/analiz')
     expect(sayfaHashDegeri('ozet')).toBe('#/ozet')
     expect(sayfaHashDegeri('bugun')).toBe('#/bugun')
+    expect(sayfaHashDegeri('gorevler')).toBe('#/gorevler')
   })
 })
