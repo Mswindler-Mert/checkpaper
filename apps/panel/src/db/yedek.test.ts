@@ -19,6 +19,7 @@ const VERI: YedekVerisi = {
     gece_baslangici: '23:00:00',
     gece_tasmasi_baslangic: null,
     saat_dilimi: 'Europe/Istanbul',
+    ders_kapasite_dk: 360,
     chess_com_kullanici: null,
     hevy_etkin: false,
   },
@@ -97,6 +98,34 @@ const VERI: YedekVerisi = {
       bitis: '2026-12-02T10:05:00+00:00',
     },
   ],
+  dersler: [
+    {
+      id: '77777777-7777-4777-8777-777777777777',
+      user_id: KULLANICI,
+      guncellendi: DAMGA,
+      kod: 'numeric',
+      ad: 'Numeric',
+      tur: 'sinav',
+      tarih: '2027-01-04T10:00:00+00:00',
+      kapsam_belli: true,
+      olusturuldu: DAMGA,
+    },
+  ],
+  dersKonulari: [
+    {
+      id: '88888888-8888-4888-8888-888888888888',
+      user_id: KULLANICI,
+      guncellendi: DAMGA,
+      ders_id: '77777777-7777-4777-8777-777777777777',
+      kod: 'k01',
+      ad: 'Simpson',
+      sira: 1,
+      tahmini_dk: 60,
+      durum: 'anlatildi',
+      zayif: false,
+      olusturuldu: DAMGA,
+    },
+  ],
 }
 
 describe('yedekOlustur', () => {
@@ -128,6 +157,8 @@ describe('yedekOlustur', () => {
       gunluk_metrikler: [{ tarih: '2026-12-02', kaynak: 'health_connect', deger: 7340 }],
     })
     expect(yedek.oturumlar).toEqual(VERI.oturumlar)
+    expect(yedek.dersler).toMatchObject([{ kod: 'numeric', tarih: '2027-01-04T10:00:00+00:00' }])
+    expect(yedek.ders_konulari).toMatchObject([{ kod: 'k01', tahmini_dk: 60, durum: 'anlatildi' }])
     expect(JSON.parse(JSON.stringify(yedek))).toEqual(yedek)
   })
 
@@ -154,6 +185,8 @@ describe('yedekOlustur', () => {
         isaretler: [],
         gunlukMetrikler: [],
         oturumlar: [],
+        dersler: [],
+        dersKonulari: [],
       },
       SIMDI,
     )
@@ -165,7 +198,7 @@ describe('yedekOlustur', () => {
   it('ozet metni sayilari Turkce bicimle yazar', () => {
     const oturumlar = Array.from({ length: 2233 }, () => VERI.oturumlar[0]!)
     expect(yedekOzeti(yedekOlustur({ ...VERI, oturumlar }, SIMDI))).toBe(
-      '1 hedef, 1 görev, 1 işaret, 1 günlük metrik, 2.233 oturum',
+      '1 hedef, 1 görev, 1 ders, 1 işaret, 1 günlük metrik, 2.233 oturum',
     )
   })
 })

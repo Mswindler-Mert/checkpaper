@@ -3,8 +3,12 @@ import {
   esikleriDogrula,
   gorevDogrula,
   type Ayarlar,
+  type Ders,
+  type DersDegisikligi,
   type GorevGirdisi,
   type GunAnahtari,
+  type KonuDurumu,
+  type KonuYazimi,
   type Periyot,
   type Yon,
 } from '@checkpaper/core'
@@ -280,5 +284,89 @@ export async function gorevYapildiIsaretle(id: string, yapildi: boolean): Promis
 
 export async function gorevSil(id: string): Promise<void> {
   const { error } = await istemciAl().from('gorevler').delete().eq('id', id)
+  if (error) throw error
+}
+
+export type DersGirdisi = Omit<Ders, 'id' | 'konular'>
+
+/** `id` verilirse dersi günceller, verilmezse yeni ders açar; dersin kimliğini döndürür. */
+export async function dersKaydet(id: string | null, ders: DersGirdisi): Promise<string> {
+  const satir = {
+    kod: ders.kod,
+    ad: ders.ad.trim(),
+    tur: ders.tur,
+    tarih: ders.tarihMs === null ? null : new Date(ders.tarihMs).toISOString(),
+    kapsam_belli: ders.kapsamBelli,
+  }
+  const tablo = istemciAl().from('dersler')
+  const { data, error } = await (
+    id === null ? tablo.insert(satir) : tablo.update(satir).eq('id', id)
+  )
+    .select('id')
+    .single()
+  if (error) throw error
+  return data.id
+}
+
+export async function dersSil(id: string): Promise<void> {
+  const { error } = await istemciAl().from('dersler').delete().eq('id', id)
+  if (error) throw error
+}
+
+/** Konuları koda göre ekler ya da günceller; aynı liste ikinci kez gelince kayıt çoğalmaz. */
+export async function konulariKaydet(
+  dersId: string,
+  konular: readonly KonuYazimi[],
+): Promise<void> {
+  if (konular.length === 0) return
+  const { error } = await istemciAl()
+    .from('ders_konulari')
+    .upsert(
+      konular.map((k) => ({
+        ders_id: dersId,
+        kod: k.kod,
+        ad: k.ad.trim(),
+        sira: k.sira,
+        tahmini_dk: k.tahminiDk,
+        durum: k.durum,
+        zayif: k.zayif,
+      })),
+      { onConflict: 'ders_id,kod' },
+    )
+  if (error) throw error
+}
+
+export async function konuDurumuKaydet(id: string, durum: KonuDurumu): Promise<void> {
+  const { error } = await istemciAl().from('ders_konulari').update({ durum }).eq('id', id)
+  if (error) throw error
+}
+
+export async function konuSil(id: string): Promise<void> {
+  const { error } = await istemciAl().from('ders_konulari').delete().eq('id', id)
+  if (error) throw error
+}
+
+/**
+ * Rapor farklarını sırayla yazar. Yarıda kalırsa aynı rapor yeniden uygulanabilir: yazılmış kısım
+ * bir daha fark olarak çıkmaz.
+ */
+export async function raporuUygula(degisiklikler: readonly DersDegisikligi[]): Promise<void> {
+  for (const d of degisiklikler) {
+    const id =
+      d.mevcut !== null && !d.dersDegisti
+        ? d.mevcut.id
+        : await dersKaydet(d.mevcut?.id ?? null, d.ders)
+    await konulariKaydet(
+      id,
+      d.konular.map((k) => k.konu),
+    )
+  }
+}
+
+export async function dersKapasitesiniKaydet(dakika: number): Promise<void> {
+  const userId = await oturumKullaniciIdAl()
+  const { error } = await istemciAl()
+    .from('ayarlar')
+    .upsert({ user_id: userId, ders_kapasite_dk: dakika }, { onConflict: 'user_id' })
   if (error) throw error
 }

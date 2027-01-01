@@ -1,4 +1,5 @@
 import {
+  derslerOzeti,
   haftalikOzetHesapla,
   haftalikPlanHesapla,
   hayatEloHesapla,
@@ -11,6 +12,7 @@ import {
 } from '@checkpaper/core'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+import { DersPanosu } from './bilesenler/DersPanosu.tsx'
 import { DurumSatiri } from './bilesenler/DurumSatiri.tsx'
 import { baglantiHatasiBasligi, sonrakiDenemeMetni } from './bilesenler/durumMetni.ts'
 import { HaftaSeridi } from './bilesenler/HaftaSeridi.tsx'
@@ -92,6 +94,13 @@ export function App() {
     [kartlar],
   )
 
+  // Tarihi gelmemiş ders kalmayınca (finaller bitince) saat bloğu kendiliğinden geri döner.
+  const dersler = useMemo(() => {
+    if (!girdi?.dersler?.length) return null
+    const o = derslerOzeti(girdi.dersler, simdi, girdi.ayarlar.saatDilimi, girdi.dersKapasiteDk)
+    return o.ilkGun ? o : null
+  }, [girdi, simdi])
+
   const cevrimdisiSayac =
     !girdi && durum === 'cevrimdisi' && !yenileniyor
       ? sonrakiDenemeMetni(sonrakiDeneme, simdi)
@@ -103,7 +112,11 @@ export function App() {
     <main className="sahne" data-tema={ayarlar.tema}>
       <SahneArkaplani />
       <div className="sol-alan">
-        <SaatBlogu simdi={simdi} odak={odak} />
+        {dersler && girdi ? (
+          <DersPanosu ozet={dersler} saatDilimi={girdi.ayarlar.saatDilimi} />
+        ) : (
+          <SaatBlogu simdi={simdi} odak={odak} />
+        )}
         <DurumSatiri
           durum={durum}
           alindi={alindi}

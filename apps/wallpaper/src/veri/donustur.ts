@@ -1,7 +1,10 @@
 import {
   gunAnahtariYap,
   VARSAYILAN_AYARLAR,
+  VARSAYILAN_DERS_KAPASITE_DK,
   type Ayarlar,
+  type Ders,
+  type DersKonusu,
   type Girdi,
   type GunlukMetrik,
   type Hedef,
@@ -139,6 +142,38 @@ function oturumuCevir(ham: unknown): Oturum {
   }
 }
 
+function konuyuCevir(ham: unknown): DersKonusu {
+  const n = nesne(ham, 'konular[]')
+  const durum = metin(n, 'durum')
+  if (durum !== 'baslamadi' && durum !== 'anlatildi' && durum !== 'bitti') {
+    throw new TypeError(`Beklenmeyen veri: durum "${durum}"`)
+  }
+  return {
+    id: metin(n, 'id'),
+    kod: metin(n, 'kod'),
+    ad: metin(n, 'ad'),
+    sira: sayi(n, 'sira'),
+    tahminiDk: bosOlabilenSayi(n, 'tahmini_dk'),
+    durum,
+    zayif: n['zayif'] === true,
+  }
+}
+
+function dersiCevir(ham: unknown): Ders {
+  const n = nesne(ham, 'dersler[]')
+  const tarihMs = typeof n['tarih'] === 'string' ? Date.parse(n['tarih']) : null
+  if (Number.isNaN(tarihMs)) throw new RangeError('Beklenmeyen veri: ders tarihi geçersiz')
+  return {
+    id: metin(n, 'id'),
+    kod: metin(n, 'kod'),
+    ad: metin(n, 'ad'),
+    tur: n['tur'] === 'teslim' ? 'teslim' : 'sinav',
+    tarihMs,
+    kapsamBelli: n['kapsam_belli'] !== false,
+    konular: dizi(n['konular'], 'konular').map(konuyuCevir),
+  }
+}
+
 /**
  * `cihaz_okuma_verisi` JSON'unu (`snake_case`) `core` girdisine çevirir. Biçim beklenenden farklıysa
  * `TypeError` / `RangeError` fırlatır; çağıran bunu "hata" sayıp önbelleğe düşer.
@@ -153,5 +188,8 @@ export function apiVerisiniGirdiyeCevir(veri: unknown): Girdi {
     isaretler: dizi(n['manual_marks'], 'manual_marks').map(isareti),
     metrikler: dizi(n['daily_metrics'], 'daily_metrics').map(metrigiCevir),
     oturumlar: n['sessions'] === undefined ? [] : dizi(n['sessions'], 'sessions').map(oturumuCevir),
+    // Eski sunucu ve eski önbellek ders alanlarını taşımaz.
+    dersler: n['dersler'] === undefined ? [] : dizi(n['dersler'], 'dersler').map(dersiCevir),
+    dersKapasiteDk: bosOlabilenSayi(n, 'ders_kapasite_dk') ?? VARSAYILAN_DERS_KAPASITE_DK,
   }
 }

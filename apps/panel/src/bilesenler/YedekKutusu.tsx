@@ -27,9 +27,9 @@ export function YedekKutusu({ saatDilimi }: { saatDilimi: string }) {
       <div>
         <h3 className="text-base font-semibold text-zinc-100">Yedek</h3>
         <p className="mt-1 text-sm text-zinc-400">
-          Ayarların, hedeflerin, işaretlerin, günlük metriklerin ve bütün oturumların tek JSON
-          dosyası olarak iner. Cihaz anahtarları dosyaya girmez. Dosyayı panele geri yükleme henüz
-          yok.
+          Ayarların, hedeflerin, görevlerin, derslerin, işaretlerin, günlük metriklerin ve bütün
+          oturumların tek JSON dosyası olarak iner. Cihaz anahtarları dosyaya girmez. Dosyayı panele
+          geri yükleme henüz yok.
         </p>
       </div>
 

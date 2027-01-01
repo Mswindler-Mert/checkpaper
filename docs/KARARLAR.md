@@ -164,3 +164,12 @@ Bugün geçerli kurallar `CLAUDE.md`'dedir; çelişkide o geçerlidir. Yeni kara
     `isaret_yazma` yalnızca manuel işaret yazar; yeni Lively anahtarları `okuma` + `isaret_yazma` ile üretilir, eski salt okunur
     anahtarlara sessizce yetki eklenmez (403 `kapsam_yok`, panelden yeni anahtar). Lively'de **Duvar kağıdı girişi: Fare** açık olmalı.
 - Görsellik ilkeleri: arkaplanda yalnızca `transform`/`opacity` ile tek seferlik CSS geçişleri kullanılır (sonsuz animasyon, canvas, `backdrop-filter` yok), `prefers-reduced-motion` desteklenir. Kutlama yalnızca aynı mantıksal günde tamamlanma geçişinde tetiklenir; açılışta ve gün dönümünde çıkmaz (`core/kutlama.ts`). Yıllık ızgara `zincir.gunDurumlari`ndan üretilir (`core/izgara.ts`, 53 hafta).
+- Dersler (sınav dönemi; `20270101000000_dersler.sql`): `dersler` ve `ders_konulari` görevlerden ve hedeflerden ayrıdır; zincir,
+  halka ve kalkana etkisi yoktur. Migration panel sürümünden önce uygulanır.
+  - Hesap `core/ders.ts` (`derslerOzeti`): kalan süre başlamadı %100, anlatıldı %50, bitti (testi geçti) %0. Süresi boş konu dersin
+    ortalamasını alır (`~` ile gösterilir). Konu listesi olmayan ders 0 değil "belirsiz"dir ve toplama girmez. Günde gereken, her tarih
+    için "o tarihe kadarki toplam / kalan gün"ün en büyüğüdür; günlük kapasite `ayarlar.ders_kapasite_dk` (ders hedefinden ayrı).
+  - Rapor `core/dersRaporu.ts`: sohbetin `[DERS]…[/DERS]` metni panele yapıştırılır, fark gösterilip onayla yazılır. Konu önce kodla,
+    kod yoksa adla eşleşir; raporda olmayan konu silinmez, durum geriye gitmez, aynı rapor ikinci kez değişiklik üretmez.
+  - Arkaplan: `cihaz_okuma_verisi` `dersler` ve `ders_kapasite_dk` alanlarını da verir. Tarihi gelmemiş ders varken `DersPanosu` saat
+    bloğunun yerine geçer, son tarih geçince saat bloğu kendiliğinden döner. `YEDEK_SURUMU` değişmedi (yalnız alan eklendi).
