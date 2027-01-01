@@ -23,7 +23,10 @@ const DERS_RENKLERI = [
 /** Büyük kartla gösterilen en yakın sınav sayısı. */
 const KART_SAYISI = 2
 /** Listede ekrana sığan en çok satır; fazlası "+N ders" olur. */
-const SATIR_EN_COK = 7
+const SATIR_EN_COK = 8
+/** Liste bundan uzunsa yalnız ilk `GENIS_SATIR` ders sıradaki konusunu gösterir; yoksa üstten taşar. */
+const GENIS_LISTE_EN_COK = 7
+const GENIS_SATIR = 4
 const KONU_EN_COK = 3
 /** Bu sayıdan çok konuda parçalı çubuk okunmaz; tek çubuk çizilir. */
 const PARCA_EN_COK = 24
@@ -99,8 +102,13 @@ export const DersPanosu = memo(function DersPanosu({
             <em>çubuk: biten kısım</em>
           </div>
           <ul className="ders-liste">
-            {satirlar.map((o) => (
-              <DersSatiri key={o.ders.id} ozet={o} saatDilimi={saatDilimi} />
+            {satirlar.map((o, i) => (
+              <DersSatiri
+                key={o.ders.id}
+                ozet={o}
+                saatDilimi={saatDilimi}
+                konuGoster={satirlar.length <= GENIS_LISTE_EN_COK || i < GENIS_SATIR}
+              />
             ))}
           </ul>
           {fazla > 0 && <p className="ders-fazla">+{fazla} ders daha</p>}
@@ -274,7 +282,15 @@ function sigacakKonular(konular: readonly KonuKalani[]): KonuKalani[] {
   return secilen
 }
 
-function DersSatiri({ ozet, saatDilimi }: { ozet: DersOzeti; saatDilimi: string }) {
+function DersSatiri({
+  ozet,
+  saatDilimi,
+  konuGoster,
+}: {
+  ozet: DersOzeti
+  saatDilimi: string
+  konuGoster: boolean
+}) {
   const { ders, kalanDk, ortalamaDk } = ozet
   const tarih = tarihEtiketi(ozet, saatDilimi)
   const yakin = ozet.kalanGun !== null && ozet.kalanGun <= YAKIN_GUN
@@ -304,7 +320,7 @@ function DersSatiri({ ozet, saatDilimi }: { ozet: DersOzeti; saatDilimi: string 
             </span>
           )}
         </div>
-        {kalanDk !== null && (
+        {konuGoster && kalanDk !== null && (
           <div className="ders-satir-alt">
             {ozet.siradakiler.length === 0 ? (
               <span className="ders-chip">Tüm konular tamam</span>
