@@ -1,3 +1,4 @@
+import type { Ders } from './ders.ts'
 import type { GunAnahtari } from './gun.ts'
 
 /** ISO-8601 hafta gunu: 1 = Pazartesi ... 7 = Pazar. */
@@ -77,4 +78,7 @@ export interface Girdi {
   isaretler: readonly ManuelIsaret[]
   metrikler: readonly GunlukMetrik[]
   oturumlar?: readonly Oturum[]
+  /** Yalnızca arkaplan doldurur; hedef, halka ve zincir hesabına girmez. */
+  dersler?: readonly Ders[]
+  dersKapasiteDk?: number
 }
