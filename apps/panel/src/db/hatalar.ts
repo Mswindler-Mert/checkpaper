@@ -23,6 +23,9 @@ export function hataMesajiCoz(hata: unknown): string {
   if (kod === 'PGRST205' && mesaj.toLowerCase().includes('gorevler')) {
     return 'Görevler tablosu henüz veritabanına eklenmemiş.'
   }
+  if (kod === 'PGRST205' && mesaj.toLowerCase().includes('ders')) {
+    return 'Dersler tablosu henüz veritabanına eklenmemiş.'
+  }
   if (kod === '42501') {
     return 'Yetki hatası (42501): bu işlem için izniniz yok veya oturumunuz sona erdi.'
   }

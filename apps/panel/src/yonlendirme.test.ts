@@ -6,6 +6,7 @@ describe('hashYolunuCoz', () => {
   it('geçerli yolları çözer', () => {
     expect(hashYolunuCoz('#/bugun')).toBe('bugun')
     expect(hashYolunuCoz('#/gorevler')).toBe('gorevler')
+    expect(hashYolunuCoz('#/dersler')).toBe('dersler')
     expect(hashYolunuCoz('#/hedefler')).toBe('hedefler')
     expect(hashYolunuCoz('#/gecmis')).toBe('gecmis')
     expect(hashYolunuCoz('#/analiz')).toBe('analiz')

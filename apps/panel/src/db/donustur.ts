@@ -2,6 +2,8 @@ import {
   gunAnahtariYap,
   VARSAYILAN_AYARLAR,
   type Ayarlar,
+  type Ders,
+  type DersKonusu,
   type Gorev,
   type GorevZorlugu,
   type GunAnahtari,
@@ -21,6 +23,8 @@ type Tablolar = Database['checkpaper']['Tables']
 export type AyarlarSatiri = Tablolar['ayarlar']['Row']
 export type HedefSatiri = Tablolar['goals']['Row']
 export type GorevSatiri = Tablolar['gorevler']['Row']
+export type DersSatiri = Tablolar['dersler']['Row']
+export type DersKonuSatiri = Tablolar['ders_konulari']['Row']
 export type HedefSurumuSatiri = Tablolar['goal_versions']['Row']
 export type ManuelIsaretSatiri = Tablolar['manual_marks']['Row']
 export type GunlukMetrikSatiri = Tablolar['daily_metrics']['Row']
@@ -200,5 +204,36 @@ export function gorevSatiriniDonustur(satir: GorevSatiri): Gorev {
     zorluk: zorlukDogrula(satir.zorluk),
     yapildiMs: satir.yapildi === null ? null : zamanCoz(satir.yapildi, 'yapıldı'),
     olusturulduMs: zamanCoz(satir.olusturuldu, 'oluşturuldu'),
+  }
+}
+
+function konuSatiriniDonustur(satir: DersKonuSatiri): DersKonusu {
+  const { durum } = satir
+  if (durum !== 'baslamadi' && durum !== 'anlatildi' && durum !== 'bitti') {
+    throw new RangeError(`Geçersiz konu durumu: "${durum}"`)
+  }
+  return {
+    id: satir.id,
+    kod: satir.kod,
+    ad: satir.ad,
+    sira: satir.sira,
+    tahminiDk: satir.tahmini_dk,
+    durum,
+    zayif: satir.zayif,
+  }
+}
+
+export function dersSatiriniDonustur(satir: DersSatiri, konular: readonly DersKonuSatiri[]): Ders {
+  if (satir.tur !== 'sinav' && satir.tur !== 'teslim') {
+    throw new RangeError(`Geçersiz ders türü: "${satir.tur}"`)
+  }
+  return {
+    id: satir.id,
+    kod: satir.kod,
+    ad: satir.ad,
+    tur: satir.tur,
+    tarihMs: satir.tarih === null ? null : zamanCoz(satir.tarih, 'sınav'),
+    kapsamBelli: satir.kapsam_belli,
+    konular: konular.map(konuSatiriniDonustur),
   }
 }

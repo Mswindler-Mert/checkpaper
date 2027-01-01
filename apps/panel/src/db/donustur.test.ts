@@ -27,6 +27,7 @@ describe('panel DB donusturuculeri', () => {
     const satir = {
       chess_com_kullanici: null,
       gece_baslangici: '23:00:00',
+      ders_kapasite_dk: 360,
       gun_baslangici: '04:00:00',
       guncellendi: '2026-12-24T00:00:00Z',
       hevy_etkin: false,

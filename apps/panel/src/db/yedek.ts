@@ -1,5 +1,7 @@
 import type {
   AyarlarSatiri,
+  DersKonuSatiri,
+  DersSatiri,
   GorevSatiri,
   GunlukMetrikSatiri,
   HedefSatiri,
@@ -22,6 +24,7 @@ const AYAR_ALANLARI = [
   'uyanik_bitis',
   'gece_baslangici',
   'gece_tasmasi_baslangic',
+  'ders_kapasite_dk',
   'saat_dilimi',
   'chess_com_kullanici',
   'hevy_etkin',
@@ -62,6 +65,28 @@ const GOREV_ALANLARI = [
   'olusturuldu',
 ] as const satisfies readonly (keyof GorevSatiri)[]
 
+const DERS_ALANLARI = [
+  'id',
+  'kod',
+  'ad',
+  'tur',
+  'tarih',
+  'kapsam_belli',
+  'olusturuldu',
+] as const satisfies readonly (keyof DersSatiri)[]
+
+const DERS_KONU_ALANLARI = [
+  'id',
+  'ders_id',
+  'kod',
+  'ad',
+  'sira',
+  'tahmini_dk',
+  'durum',
+  'zayif',
+  'olusturuldu',
+] as const satisfies readonly (keyof DersKonuSatiri)[]
+
 const ISARET_ALANLARI = [
   'id',
   'goal_id',
@@ -97,6 +122,8 @@ export interface YedekVerisi {
   isaretler: readonly ManuelIsaretSatiri[]
   gunlukMetrikler: readonly GunlukMetrikSatiri[]
   oturumlar: readonly YedekOturumSatiri[]
+  dersler: readonly DersSatiri[]
+  dersKonulari: readonly DersKonuSatiri[]
 }
 
 function sec<T extends object, K extends keyof T>(satir: T, alanlar: readonly K[]): Pick<T, K> {
@@ -116,17 +143,20 @@ export function yedekOlustur(veri: YedekVerisi, simdi: Date) {
     isaretler: veri.isaretler.map((satir) => sec(satir, ISARET_ALANLARI)),
     gunluk_metrikler: veri.gunlukMetrikler.map((satir) => sec(satir, METRIK_ALANLARI)),
     oturumlar: veri.oturumlar.map((satir) => sec(satir, OTURUM_ALANLARI)),
+    dersler: veri.dersler.map((satir) => sec(satir, DERS_ALANLARI)),
+    ders_konulari: veri.dersKonulari.map((satir) => sec(satir, DERS_KONU_ALANLARI)),
   }
 }
 
 export type Yedek = ReturnType<typeof yedekOlustur>
 
-/** İndirme sonrası kısa özet: "7 hedef, 12 görev, 120 işaret, 90 günlük metrik, 2.233 oturum". */
+/** İndirme sonrası kısa özet: "7 hedef, 12 görev, 9 ders, 120 işaret, 90 günlük metrik, 2.233 oturum". */
 export function yedekOzeti(yedek: Yedek): string {
   const sayi = (n: number) => n.toLocaleString('tr-TR')
   return [
     `${sayi(yedek.hedefler.length)} hedef`,
     `${sayi(yedek.gorevler.length)} görev`,
+    `${sayi(yedek.dersler.length)} ders`,
     `${sayi(yedek.isaretler.length)} işaret`,
     `${sayi(yedek.gunluk_metrikler.length)} günlük metrik`,
     `${sayi(yedek.oturumlar.length)} oturum`,

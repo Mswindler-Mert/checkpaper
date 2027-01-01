@@ -1,16 +1,19 @@
-import type {
-  Ayarlar,
-  Gorev,
-  GunlukMetrik,
-  Hedef,
-  HedefSurumu,
-  ManuelIsaret,
-  Oturum,
+import {
+  VARSAYILAN_DERS_KAPASITE_DK,
+  type Ayarlar,
+  type Ders,
+  type Gorev,
+  type GunlukMetrik,
+  type Hedef,
+  type HedefSurumu,
+  type ManuelIsaret,
+  type Oturum,
 } from '@checkpaper/core'
 
 import { supabase } from '../supabase.ts'
 import {
   ayarlarSatiriniDonustur,
+  dersSatiriniDonustur,
   entegrasyonSatiriniDonustur,
   type EntegrasyonAyarlari,
   gorevSatiriniDonustur,
@@ -20,6 +23,7 @@ import {
   oturumSatiriniDonustur,
   surumSatiriniDonustur,
   type CihazSatiri,
+  type DersKonuSatiri,
   type HedefSatiri,
   type HedefSurumuSatiri,
 } from './donustur.ts'
@@ -33,6 +37,8 @@ export const SORGU_ANAHTARLARI = {
   entegrasyon: ['entegrasyon'] as const,
   hedefler: ['hedefler'] as const,
   gorevler: ['gorevler'] as const,
+  dersler: ['dersler'] as const,
+  dersKapasitesi: ['dersKapasitesi'] as const,
   isaretler: ['isaretler'] as const,
   metrikler: ['metrikler'] as const,
   oturumlar: (pencereBaslangicIso: string) => ['oturumlar', pencereBaslangicIso] as const,
@@ -197,6 +203,43 @@ export async function gorevleriGetir(): Promise<Gorev[]> {
   return satirlar.map(gorevSatiriniDonustur)
 }
 
+/** Bütün konu satırlarını sayfa sayfa okur (ders ekranı ve yedek aynı okumayı kullanır). */
+function dersKonulariniGetir(): Promise<DersKonuSatiri[]> {
+  const istemci = istemciAl()
+  const sayim = { count: 'exact' } as const
+  return tumSayfalariGetir(
+    (ilk, son) => istemci.from('ders_konulari').select('*', sayim).order('id').range(ilk, son),
+    SAYFA_BOYUTU,
+  )
+}
+
+function dersSatirlariniGetir() {
+  const istemci = istemciAl()
+  const sayim = { count: 'exact' } as const
+  return tumSayfalariGetir(
+    (ilk, son) => istemci.from('dersler').select('*', sayim).order('id').range(ilk, son),
+    SAYFA_BOYUTU,
+  )
+}
+
+export async function dersleriGetir(): Promise<Ders[]> {
+  const [dersler, konular] = await Promise.all([dersSatirlariniGetir(), dersKonulariniGetir()])
+  const derseGore = new Map<string, DersKonuSatiri[]>()
+  for (const konu of konular) {
+    const liste = derseGore.get(konu.ders_id)
+    if (liste) liste.push(konu)
+    else derseGore.set(konu.ders_id, [konu])
+  }
+  return dersler.map((d) => dersSatiriniDonustur(d, derseGore.get(d.id) ?? []))
+}
+
+/** Günde çalışılabilecek süre (dk); ayar satırı yoksa varsayılan. */
+export async function dersKapasitesiniGetir(): Promise<number> {
+  const { data, error } = await istemciAl().from('ayarlar').select('ders_kapasite_dk').maybeSingle()
+  if (error) throw error
+  return data?.ders_kapasite_dk ?? VARSAYILAN_DERS_KAPASITE_DK
+}
+
 /**
  * Yedek için bütün satırları pencere sınırı olmadan okur (RLS yalnızca kullanıcının kendi satırlarını verir).
  * Sıralama benzersiz ve değişmeyen sütunlarladır: okuma sürerken gelen yeni oturum sayfaları kaydırmaz.
@@ -205,46 +248,57 @@ export async function yedekVerisiniGetir(): Promise<YedekVerisi> {
   const istemci = istemciAl()
   const sayim = { count: 'exact' } as const
 
-  const [ayarlar, hedefler, hedefSurumleri, gorevler, isaretler, gunlukMetrikler, oturumlar] =
-    await Promise.all([
-      istemci.from('ayarlar').select('*').maybeSingle(),
-      tumSayfalariGetir(
-        (ilk, son) => istemci.from('goals').select('*', sayim).order('id').range(ilk, son),
-        SAYFA_BOYUTU,
-      ),
-      tumSayfalariGetir(
-        (ilk, son) => istemci.from('goal_versions').select('*', sayim).order('id').range(ilk, son),
-        SAYFA_BOYUTU,
-      ),
-      tumSayfalariGetir(
-        (ilk, son) => istemci.from('gorevler').select('*', sayim).order('id').range(ilk, son),
-        SAYFA_BOYUTU,
-      ),
-      tumSayfalariGetir(
-        (ilk, son) => istemci.from('manual_marks').select('*', sayim).order('id').range(ilk, son),
-        SAYFA_BOYUTU,
-      ),
-      tumSayfalariGetir(
-        (ilk, son) =>
-          istemci
-            .from('daily_metrics')
-            .select('*', sayim)
-            .order('tarih')
-            .order('metrik')
-            .order('kaynak')
-            .range(ilk, son),
-        SAYFA_BOYUTU,
-      ),
-      tumSayfalariGetir(
-        (ilk, son) =>
-          istemci
-            .from('sessions')
-            .select('cihaz_id, kaynak_oturum_id, kategori, uygulama, baslangic, bitis', sayim)
-            .order('id')
-            .range(ilk, son),
-        SAYFA_BOYUTU,
-      ),
-    ])
+  const [
+    ayarlar,
+    hedefler,
+    hedefSurumleri,
+    gorevler,
+    isaretler,
+    gunlukMetrikler,
+    oturumlar,
+    dersler,
+    dersKonulari,
+  ] = await Promise.all([
+    istemci.from('ayarlar').select('*').maybeSingle(),
+    tumSayfalariGetir(
+      (ilk, son) => istemci.from('goals').select('*', sayim).order('id').range(ilk, son),
+      SAYFA_BOYUTU,
+    ),
+    tumSayfalariGetir(
+      (ilk, son) => istemci.from('goal_versions').select('*', sayim).order('id').range(ilk, son),
+      SAYFA_BOYUTU,
+    ),
+    tumSayfalariGetir(
+      (ilk, son) => istemci.from('gorevler').select('*', sayim).order('id').range(ilk, son),
+      SAYFA_BOYUTU,
+    ),
+    tumSayfalariGetir(
+      (ilk, son) => istemci.from('manual_marks').select('*', sayim).order('id').range(ilk, son),
+      SAYFA_BOYUTU,
+    ),
+    tumSayfalariGetir(
+      (ilk, son) =>
+        istemci
+          .from('daily_metrics')
+          .select('*', sayim)
+          .order('tarih')
+          .order('metrik')
+          .order('kaynak')
+          .range(ilk, son),
+      SAYFA_BOYUTU,
+    ),
+    tumSayfalariGetir(
+      (ilk, son) =>
+        istemci
+          .from('sessions')
+          .select('cihaz_id, kaynak_oturum_id, kategori, uygulama, baslangic, bitis', sayim)
+          .order('id')
+          .range(ilk, son),
+      SAYFA_BOYUTU,
+    ),
+    dersSatirlariniGetir(),
+    dersKonulariniGetir(),
+  ])
   if (ayarlar.error) throw ayarlar.error
 
   return {
@@ -255,6 +309,8 @@ export async function yedekVerisiniGetir(): Promise<YedekVerisi> {
     isaretler,
     gunlukMetrikler,
     oturumlar,
+    dersler,
+    dersKonulari,
   }
 }
 

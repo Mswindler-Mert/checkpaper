@@ -10,6 +10,7 @@ export type Database = {
       ayarlar: {
         Row: {
           chess_com_kullanici: string | null
+          ders_kapasite_dk: number
           gece_baslangici: string
           gece_tasmasi_baslangic: string | null
           gun_baslangici: string
@@ -22,6 +23,7 @@ export type Database = {
         }
         Insert: {
           chess_com_kullanici?: string | null
+          ders_kapasite_dk?: number
           gece_baslangici?: string
           gece_tasmasi_baslangic?: string | null
           gun_baslangici?: string
@@ -34,6 +36,7 @@ export type Database = {
         }
         Update: {
           chess_com_kullanici?: string | null
+          ders_kapasite_dk?: number
           gece_baslangici?: string
           gece_tasmasi_baslangic?: string | null
           gun_baslangici?: string
@@ -69,6 +72,92 @@ export type Database = {
           kaynak?: string
           metrik?: string
           tarih?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ders_konulari: {
+        Row: {
+          ad: string
+          ders_id: string
+          durum: string
+          guncellendi: string
+          id: string
+          kod: string
+          olusturuldu: string
+          sira: number
+          tahmini_dk: number | null
+          user_id: string
+          zayif: boolean
+        }
+        Insert: {
+          ad: string
+          ders_id: string
+          durum?: string
+          guncellendi?: string
+          id?: string
+          kod: string
+          olusturuldu?: string
+          sira?: number
+          tahmini_dk?: number | null
+          user_id?: string
+          zayif?: boolean
+        }
+        Update: {
+          ad?: string
+          ders_id?: string
+          durum?: string
+          guncellendi?: string
+          id?: string
+          kod?: string
+          olusturuldu?: string
+          sira?: number
+          tahmini_dk?: number | null
+          user_id?: string
+          zayif?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'ders_konulari_ders_id_user_id_fkey'
+            columns: ['ders_id', 'user_id']
+            isOneToOne: false
+            referencedRelation: 'dersler'
+            referencedColumns: ['id', 'user_id']
+          },
+        ]
+      }
+      dersler: {
+        Row: {
+          ad: string
+          guncellendi: string
+          id: string
+          kapsam_belli: boolean
+          kod: string
+          olusturuldu: string
+          tarih: string | null
+          tur: string
+          user_id: string
+        }
+        Insert: {
+          ad: string
+          guncellendi?: string
+          id?: string
+          kapsam_belli?: boolean
+          kod: string
+          olusturuldu?: string
+          tarih?: string | null
+          tur?: string
+          user_id?: string
+        }
+        Update: {
+          ad?: string
+          guncellendi?: string
+          id?: string
+          kapsam_belli?: boolean
+          kod?: string
+          olusturuldu?: string
+          tarih?: string | null
+          tur?: string
           user_id?: string
         }
         Relationships: []

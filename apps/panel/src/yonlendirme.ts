@@ -1,11 +1,20 @@
 import { useEffect, useState } from 'react'
 
 export type SayfaYolu =
-  'bugun' | 'gorevler' | 'hedefler' | 'gecmis' | 'analiz' | 'ozet' | 'cihazlar' | 'ayarlar'
+  | 'bugun'
+  | 'gorevler'
+  | 'dersler'
+  | 'hedefler'
+  | 'gecmis'
+  | 'analiz'
+  | 'ozet'
+  | 'cihazlar'
+  | 'ayarlar'
 
 const GECERLI_YOLLAR = new Set<SayfaYolu>([
   'bugun',
   'gorevler',
+  'dersler',
   'hedefler',
   'gecmis',
   'analiz',
