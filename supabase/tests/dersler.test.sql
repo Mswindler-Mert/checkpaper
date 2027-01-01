@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(25);
+select plan(26);
 
 insert into auth.users (id, email) values
   ('dededede-0000-4000-8000-000000000001', 'ders_a@test.local'),
@@ -99,6 +99,9 @@ select is(
 select is(
   checkpaper.cihaz_okuma_verisi('ck_dededed1_' || repeat('d1', 32)) -> 'ders_kapasite_dk',
   '420'::jsonb, 'okuma verisi kapasiteyi gönderir');
+select is(
+  checkpaper.cihaz_okuma_verisi('ck_dededed1_' || repeat('d1', 32)) -> 'gorevler',
+  '[]'::jsonb, 'okuma verisi görev listesini göndermeye devam eder');
 reset role;
 
 delete from checkpaper.dersler where id = 'aaaaaaaa-0000-4000-8000-0000000000d1';

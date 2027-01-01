@@ -107,7 +107,7 @@ create policy "ders_konulari_delete_sahip" on checkpaper.ders_konulari
 
 -- ----------------------------------------------------------------------------
 --  cihaz_okuma_verisi: `dersler` (konularıyla) ve `ders_kapasite_dk` eklenir
---  (gece_tasmasi migration'ındaki tanımın kopyası; tek fark en sondaki iki alandır).
+--  (20261228000000_gorev_tekrar.sql kopyası; tek fark en sondaki iki alandır).
 --  Eski arkaplan paketi ve Android bilmedikleri üst alanları yok sayar.
 -- ----------------------------------------------------------------------------
 
@@ -251,6 +251,27 @@ begin
       from checkpaper.sessions as s
       where s.user_id = v_user_id
         and s.bitis > v_pencere_baslangic
+    ), '[]'::jsonb),
+    'gorevler', coalesce((
+      select jsonb_agg(
+        jsonb_build_object(
+          'id', gr.id,
+          'baslik', gr.baslik,
+          'is_adi', gr.is_adi,
+          'gun', gr.gun,
+          'hafta', gr.hafta,
+          'son_tarih', gr.son_tarih,
+          'tahmini_dk', gr.tahmini_dk,
+          'zorluk', gr.zorluk,
+          'tekrar', gr.tekrar,
+          'yapildi', gr.yapildi,
+          'olusturuldu', gr.olusturuldu
+        )
+        order by gr.olusturuldu, gr.id
+      )
+      from checkpaper.gorevler as gr
+      where gr.user_id = v_user_id
+        and (gr.yapildi is null or gr.yapildi >= now() - interval '8 days')
     ), '[]'::jsonb),
     'ders_kapasite_dk', (
       select a.ders_kapasite_dk
