@@ -108,6 +108,31 @@ describe('apiVerisiniGirdiyeCevir', () => {
     )
   })
 
+  it('dersleri donusturur; eski sunucu yanitinda ders alanlari yoksa bos liste ve varsayilan sure kalir', () => {
+    const eski = apiVerisiniGirdiyeCevir(ornekVeri)
+    expect([eski.dersler, eski.dersKapasiteDk]).toEqual([[], 360])
+
+    const konu = { id: 'k', kod: 'k01', ad: 'Simpson', sira: 1, tahmini_dk: null, zayif: false }
+    const ders = { id: 'd', kod: 'numeric', ad: 'Numeric', tur: 'sinav', kapsam_belli: true }
+    const veri = (durum: string, tarih: string | null) => ({
+      ...ornekVeri,
+      ders_kapasite_dk: 420,
+      dersler: [{ ...ders, tarih, konular: [{ ...konu, durum }] }],
+    })
+    const yeni = apiVerisiniGirdiyeCevir(veri('anlatildi', '2027-01-04T10:00:00+00:00'))
+    expect(yeni.dersKapasiteDk).toBe(420)
+    expect(yeni.dersler).toMatchObject([
+      {
+        kod: 'numeric',
+        tarihMs: Date.parse('2027-01-04T13:00:00+03:00'),
+        konular: [{ kod: 'k01', tahminiDk: null, durum: 'anlatildi' }],
+      },
+    ])
+    expect(apiVerisiniGirdiyeCevir(veri('bitti', null)).dersler![0]!.tarihMs).toBeNull()
+    expect(() => apiVerisiniGirdiyeCevir(veri('belki', null))).toThrow(TypeError)
+    expect(() => apiVerisiniGirdiyeCevir(veri('bitti', 'dün'))).toThrow(RangeError)
+  })
+
   it('M2 sessions dizisini donusturur; eski M1 onbelleginde sessions yoksa bos dizi kabul eder', () => {
     // M1 önbellek uyumu
     expect(apiVerisiniGirdiyeCevir(ornekVeri).oturumlar).toEqual([])
