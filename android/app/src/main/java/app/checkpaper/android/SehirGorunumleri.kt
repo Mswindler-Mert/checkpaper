@@ -144,11 +144,9 @@ class SehirTabaniGorunumu(context: Context) : View(context) {
     }
 }
 
-/** Arkadaki sabit gece: gökyüzü, yıldızlar ve iki sıra uzak bina. Ekran ve widget aynı çizimi kullanır. */
+/** Arkadaki sabit gökyüzü ve yıldızlar. Ekran ve widget aynı çizimi kullanır; şehir `SehirTabaniGorunumu`nda. */
 class SehirZemini {
     private val boya = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val arka = Path()
-    private val on = Path()
     private var w = 0f
     private var h = 0f
     private var yogunluk = 1f
@@ -157,28 +155,18 @@ class SehirZemini {
         w = genislik
         h = yukseklik
         yogunluk = pxPerDp
-        val olcek = h * 0.42f / BOY
-        uzakBinalar(arka, UZAK_ARKA, w, h, olcek, olcek)
-        uzakBinalar(on, UZAK_ON, w, h, olcek, olcek)
     }
 
-    /** Uygulamada binalar arkada değil sayfanın dibindedir (`SehirTabaniGorunumu`); widget hepsini buradan çizer. */
-    fun ciz(canvas: Canvas, binalar: Boolean = true) {
+    fun ciz(canvas: Canvas) {
         boya.color = SehirRenk.GOK
         canvas.drawRect(0f, 0f, w, h, boya)
         boya.color = SehirRenk.YILDIZ
         for (i in YILDIZ_X.indices) {
             canvas.drawCircle(w * YILDIZ_X[i], h * YILDIZ_Y[i], YILDIZ_R[i] * yogunluk, boya)
         }
-        if (!binalar) return
-        boya.color = Tema.SEHIR.dagArka
-        canvas.drawPath(arka, boya)
-        boya.color = Tema.SEHIR.dagOn
-        canvas.drawPath(on, boya)
     }
 
     private companion object {
-        const val BOY = 362f
         val YILDIZ_X = floatArrayOf(.05f, .17f, .30f, .41f, .55f, .66f, .78f, .93f, .11f, .48f, .86f, .24f, .60f, .97f)
         val YILDIZ_Y = floatArrayOf(.10f, .05f, .14f, .07f, .12f, .05f, .16f, .09f, .27f, .24f, .30f, .36f, .38f, .42f)
         val YILDIZ_R = floatArrayOf(1.6f, 1f, 1.3f, 1f, 1.6f, 1.2f, 1f, 1.5f, 1f, 1.3f, 1f, 1.5f, 1f, 1.2f)

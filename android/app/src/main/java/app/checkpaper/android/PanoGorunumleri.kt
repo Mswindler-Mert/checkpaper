@@ -309,7 +309,7 @@ class SahneArkaplanGorunumu(context: Context) : View(context) {
         val hf = height.toFloat()
         if (wf <= 0f || hf <= 0f) return
         if (tema == Tema.SEHIR) {
-            sehir.ciz(canvas, binalar = false)
+            sehir.ciz(canvas)
             return
         }
 
