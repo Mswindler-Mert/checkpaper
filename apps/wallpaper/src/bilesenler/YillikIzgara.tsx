@@ -47,7 +47,11 @@ export const YillikIzgara = memo(function YillikIzgara({ ozet }: { ozet: DurumOz
         }}
       >
         {izgara.haftalar.flat().map((g) => (
-          <span key={g.gun} className={`aspect-square rounded-[0.1rem] ${HUCRE[g.durum]}`} />
+          <span
+            key={g.gun}
+            data-izgara={g.durum}
+            className={`aspect-square rounded-[0.1rem] ${HUCRE[g.durum]}`}
+          />
         ))}
       </div>
     </section>

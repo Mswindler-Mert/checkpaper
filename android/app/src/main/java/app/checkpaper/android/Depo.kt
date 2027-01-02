@@ -3,7 +3,14 @@ package app.checkpaper.android
 import android.content.Context
 
 /** Eşleştirme bilgisi ve eşitleme durumu. Anahtar şifreli, geri kalanı açık saklanır (sır değildir). */
-class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu, UyariGecmisi, WidgetDeposu, IsaretKuyrukDeposu {
+class Depo(context: Context) :
+    DurumDeposu,
+    SaglikDurumDeposu,
+    UyariDurumDeposu,
+    UyariGecmisi,
+    WidgetDeposu,
+    IsaretKuyrukDeposu,
+    GorevHatirlatmaGecmisi {
     private val tercihler =
         context.applicationContext.getSharedPreferences(DOSYA, Context.MODE_PRIVATE)
     private val sifreleyici = AnahtarSifreleyici()
@@ -92,12 +99,22 @@ class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu,
     /** Ana ekran ve widget teması (`Tema.kimlik`). */
     var tema: Tema
         get() = Tema.coz(tercihler.getString(TEMA, null))
-        set(deger) = tercihler.edit().putString(TEMA, deger.kimlik).apply()
+        set(deger) = tercihler.edit().putString(TEMA, deger.kimlik).putBoolean(SEHIR_TANITILDI, true).apply()
+
+    /** Gece Şehri'ni güncellemeden sonra bir kez açar; eski temalar ayarlardan yine seçilebilir. */
+    fun sehirTemasiniTanit() {
+        if (!tercihler.getBoolean(SEHIR_TANITILDI, false)) tema = Tema.SEHIR
+    }
 
     /** Akşam "geridesin" hatırlatması ve gün sonu özeti; varsayılan açık (bildirim izni yine gerekir). */
     var akilliBildirim: Boolean
         get() = tercihler.getBoolean(AKILLI_BILDIRIM, true)
         set(deger) = tercihler.edit().putBoolean(AKILLI_BILDIRIM, deger).apply()
+
+    /** Görev hatırlatmaları (sabah özeti ve son tarih uyarıları); varsayılan açık. */
+    var gorevHatirlatma: Boolean
+        get() = tercihler.getBoolean(GOREV_HATIRLATMA, true)
+        set(deger) = tercihler.edit().putBoolean(GOREV_HATIRLATMA, deger).apply()
 
     /** Web paneli adresi (`https://…pages.dev`); eşleştirme değişince korunur. */
     var panelAdresi: String?
@@ -128,6 +145,24 @@ class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu,
         }
     }
 
+    override fun gorevBildirildiMi(anahtar: String): Boolean =
+        (tercihler.getStringSet(GOREV_GONDERILEN, null) ?: emptySet()).contains(anahtar)
+
+    override fun gorevBildirildiIsaretle(anahtarlar: Collection<String>) {
+        if (anahtarlar.isEmpty()) return
+        val yeni = HashSet(tercihler.getStringSet(GOREV_GONDERILEN, null) ?: emptySet())
+        yeni.addAll(anahtarlar)
+        tercihler.edit().putStringSet(GOREV_GONDERILEN, yeni).apply()
+    }
+
+    override fun gorevGecmisiniTemizle(bugun: String, simdiMs: Long) {
+        val mevcut = tercihler.getStringSet(GOREV_GONDERILEN, null) ?: return
+        val gecerli = mevcut.filterTo(HashSet()) { GorevHatirlatmaKarari.kayitGecerliMi(it, bugun, simdiMs) }
+        if (gecerli.size != mevcut.size) {
+            tercihler.edit().putStringSet(GOREV_GONDERILEN, gecerli).apply()
+        }
+    }
+
     fun eslesmisMi(): Boolean = sunucuAdresi != null && anahtar != null
 
     fun eslestir(adres: String, yeniAnahtar: String) {
@@ -138,6 +173,7 @@ class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu,
             .remove(SAGLIK_DURUMU)
             .remove(BILDIRIM_DURUMU)
             .remove(UYARI_GONDERILEN)
+            .remove(GOREV_GONDERILEN)
             .remove(WIDGET_OZETI)
             .remove(WIDGET_DURUMU)
             .remove(BEKLEYEN_ISARETLER)
@@ -148,11 +184,14 @@ class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu,
     fun eslesmeyiKaldir() {
         val tema = tercihler.getString(TEMA, null)
         val akilli = tercihler.getBoolean(AKILLI_BILDIRIM, true)
+        val gorevHatirlatma = tercihler.getBoolean(GOREV_HATIRLATMA, true)
         val panel = tercihler.getString(PANEL_ADRESI, null)
         tercihler.edit()
             .clear()
             .putString(TEMA, tema)
+            .putBoolean(SEHIR_TANITILDI, true)
             .putBoolean(AKILLI_BILDIRIM, akilli)
+            .putBoolean(GOREV_HATIRLATMA, gorevHatirlatma)
             .putString(PANEL_ADRESI, panel)
             .apply()
     }
@@ -177,8 +216,11 @@ class Depo(context: Context) : DurumDeposu, SaglikDurumDeposu, UyariDurumDeposu,
         const val WIDGET_DURUMU = "widget_durumu"
         const val BEKLEYEN_ISARETLER = "bekleyen_isaretler"
         const val TEMA = "tema"
+        const val SEHIR_TANITILDI = "sehir_temasi_tanitildi"
         const val AKILLI_BILDIRIM = "akilli_bildirim"
         const val AKILLI_SON = "akilli_son_"
+        const val GOREV_HATIRLATMA = "gorev_hatirlatma"
+        const val GOREV_GONDERILEN = "gorev_gonderilen"
         const val PANEL_ADRESI = "panel_adresi"
     }
 }

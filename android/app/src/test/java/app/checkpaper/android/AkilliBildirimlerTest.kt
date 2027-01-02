@@ -332,4 +332,25 @@ class AkilliBildirimlerTest {
         assertEquals("Gün tamam! Zincir 728 gün 🔥 730. güne 2 gün.", tamamMetni(728))
         assertEquals("Gün tamam! Zincir 730 gün 🔥 730. gün kilometre taşı!", tamamMetni(730))
     }
+
+    @Test
+    fun bekleyenIsaretHatirlatmayiSusturur() {
+        val kayitli = ozet(kart(), hesapMs = ms(20, 0)).jsonMetni()
+        val kuyruk = IsaretKuyrugu.yaz(listOf(BekleyenIsaret("Satranç", "2026-12-16", 30.0, "")))
+        assertFalse(AkilliKarar.depodan(kayitli, null, ms(20, 0)) { null }!!.second.isEmpty())
+        assertTrue(AkilliKarar.depodan(kayitli, kuyruk, ms(20, 0)) { null }!!.second.isEmpty())
+    }
+
+    @Test
+    fun saatlerKullanicininSaatDilimineGoreOkunur() {
+        val ny = ZoneId.of("America/New_York")
+        fun nyMs(saat: Int) = LocalDate.parse("2026-12-16").atTime(saat, 0).atZone(ny).toInstant().toEpochMilli()
+        fun bildirimSayisi(simdi: Long): Int {
+            val ham = ozet(kart(), hesapMs = simdi, uyanikBasMs = nyMs(8), uyanikBitMs = nyMs(23))
+            val kayitli = ham.copy(gorevOzeti = ham.gorevOzeti.copy(saatDilimi = ny.id)).jsonMetni()
+            return AkilliKarar.depodan(kayitli, null, simdi) { null }!!.second.size
+        }
+        assertEquals(0, bildirimSayisi(ms(20, 0))) // İstanbul 20:00 = New York 12:00
+        assertEquals(1, bildirimSayisi(nyMs(20)))
+    }
 }

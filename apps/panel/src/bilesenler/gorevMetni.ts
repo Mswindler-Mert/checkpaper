@@ -1,10 +1,13 @@
 import {
+  gunAnahtari,
   gunEkle,
   haftaBaslangici,
   sonTarihCoz,
   type GecikmeNedeni,
+  type GorevAyarlari,
   type GorevZorlugu,
   type GunAnahtari,
+  type Yon,
 } from '@checkpaper/core'
 
 const TARIH_BICIMLEYICI = new Intl.DateTimeFormat('tr-TR', {
@@ -14,23 +17,30 @@ const TARIH_BICIMLEYICI = new Intl.DateTimeFormat('tr-TR', {
   weekday: 'short',
 })
 
+const UZUN_TARIH = new Intl.DateTimeFormat('tr-TR', {
+  timeZone: 'UTC',
+  day: 'numeric',
+  month: 'long',
+  weekday: 'long',
+})
+const YILLI_TARIH = new Intl.DateTimeFormat('tr-TR', {
+  timeZone: 'UTC',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+})
+
+/** `"2 Ocak Cumartesi"`; `bugun` verilirse başka yılın günü `"25 Aralık 2025"` olur. */
+export function uzunTarihMetni(gun: GunAnahtari, bugun?: GunAnahtari): string {
+  const bicim = bugun && bugun.slice(0, 4) !== gun.slice(0, 4) ? YILLI_TARIH : UZUN_TARIH
+  return bicim.format(new Date(`${gun}T12:00:00Z`))
+}
+
 /** `YYYY-MM-DD` anahtarını UTC öğle üstünden kısa Türkçe tarihe çevirir (ör. `"30 Ara Çar"`). */
 export function tarihMetni(gun: GunAnahtari): string {
   const [yil, ay, gunNo] = gun.split('-').map(Number)
   if (!yil || !ay || !gunNo) return gun
   return TARIH_BICIMLEYICI.format(new Date(Date.UTC(yil, ay - 1, gunNo, 12, 0, 0)))
-}
-
-/** "Bu hafta" gün başlığı üretir (`"Pzt 28 Ara"` veya bugün ise `"Bugün · Paz 27 Ara"`). */
-export function haftaGunuBasligi(gun: GunAnahtari, bugun: GunAnahtari): string {
-  const [yil, ay, gunNo] = gun.split('-').map(Number)
-  if (!yil || !ay || !gunNo) return gun === bugun ? `Bugün · ${gun}` : gun
-
-  const parcalar = TARIH_BICIMLEYICI.formatToParts(new Date(Date.UTC(yil, ay - 1, gunNo, 12, 0, 0)))
-  const parcaBul = (tip: Intl.DateTimeFormatPartTypes) =>
-    parcalar.find((p) => p.type === tip)?.value ?? ''
-  const etiket = `${parcaBul('weekday')} ${parcaBul('day')} ${parcaBul('month')}`.trim()
-  return gun === bugun ? `Bugün · ${etiket}` : etiket
 }
 
 /** Planlanan günü bugün/yarın için yazıyla, diğer günler için kısa tarihle döndürür. */
@@ -41,8 +51,13 @@ export function kisaGunMetni(gun: GunAnahtari, bugun: GunAnahtari): string {
 }
 
 /** Son tarih zamanını `"Son: bugün 23:59"`, `"Son: yarın 23:59"` veya `"Son: 30 Ara Çar 23:59"` yapar. */
-export function sonTarihMetni(sonTarihMs: number, bugun: GunAnahtari, saatDilimi: string): string {
-  const { tarih, saat } = sonTarihCoz(sonTarihMs, saatDilimi)
+export function sonTarihMetni(
+  sonTarihMs: number,
+  bugun: GunAnahtari,
+  ayarlar: GorevAyarlari,
+): string {
+  const { saat } = sonTarihCoz(sonTarihMs, ayarlar.saatDilimi)
+  const tarih = gunAnahtari(new Date(sonTarihMs), ayarlar.gunBaslangici, ayarlar.saatDilimi)
   const yarin = gunEkle(bugun, 1)
   const gunEtiketi = tarih === bugun ? 'bugün' : tarih === yarin ? 'yarın' : tarihMetni(tarih)
   return `Son: ${gunEtiketi} ${saat}`
@@ -53,11 +68,17 @@ export function kompaktSonTarihMetni(
   sonTarihMs: number,
   satirGunu: GunAnahtari,
   bugun: GunAnahtari,
-  saatDilimi: string,
+  ayarlar: GorevAyarlari,
 ): string {
-  const { tarih, saat } = sonTarihCoz(sonTarihMs, saatDilimi)
+  const { saat } = sonTarihCoz(sonTarihMs, ayarlar.saatDilimi)
+  const tarih = gunAnahtari(new Date(sonTarihMs), ayarlar.gunBaslangici, ayarlar.saatDilimi)
   if (tarih === satirGunu) return `Son: ${saat}`
-  return sonTarihMetni(sonTarihMs, bugun, saatDilimi)
+  return sonTarihMetni(sonTarihMs, bugun, ayarlar)
+}
+
+/** Hedefin eşiği: `"150 dk"`, sınır hedefinde `"en çok 60 dk"`. */
+export function esikMetni(yon: Yon, esik: number, birim: string): string {
+  return `${yon === 'en_cok' ? 'en çok ' : ''}${esik.toLocaleString('tr-TR')} ${birim}`
 }
 
 /** Dakikayı kısa Türkçe süreye çevirir (`"45 dk"`, `"2 sa"`, `"2 sa 30 dk"`). */

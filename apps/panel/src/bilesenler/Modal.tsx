@@ -32,15 +32,15 @@ export function Modal({
         aria-modal="true"
         aria-label={baslik}
         onClick={(o) => o.stopPropagation()}
-        className="max-h-[90svh] w-full max-w-lg overflow-y-auto rounded-2xl border border-zinc-800 bg-zinc-900 p-5 shadow-2xl"
+        className="max-h-[90svh] w-full max-w-lg overflow-y-auto rounded-2xl border border-gece-800 bg-gece-900 p-5 shadow-2xl"
       >
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-zinc-100">{baslik}</h2>
+          <h2 className="text-lg font-semibold text-gece-100">{baslik}</h2>
           <button
             type="button"
             onClick={kapat}
             aria-label="Kapat"
-            className="rounded-lg px-2.5 py-1 text-sm text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+            className="rounded-lg px-2.5 py-1 text-sm text-gece-400 hover:bg-gece-800 hover:text-gece-100"
           >
             ✕
           </button>

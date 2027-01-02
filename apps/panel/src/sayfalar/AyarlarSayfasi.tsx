@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 
 import { EntegrasyonFormu } from '../bilesenler/EntegrasyonFormu.tsx'
 import { HataKutusu } from '../bilesenler/HataKutusu.tsx'
+import { HesapKutusu } from '../bilesenler/HesapKutusu.tsx'
 import { YedekKutusu } from '../bilesenler/YedekKutusu.tsx'
 import { ayarlariKaydet } from '../db/mutasyonlar.ts'
 import { SORGU_ANAHTARLARI } from '../db/sorgular.ts'
@@ -69,13 +70,12 @@ export function AyarlarSayfasi({
   return (
     <section className="flex flex-col gap-5">
       <div>
-        <h2 className="text-lg font-semibold text-zinc-100">Ayarlar</h2>
-        <p className="mt-1 text-sm text-zinc-400">
+        <p className="text-sm text-gece-400">
           Gün sınırı gece yarısından sonraki çalışmaları önceki güne yazar (Heatmap ile aynı saat
           önerilir).
         </p>
         {!satirVarMi && (
-          <p className="mt-2 text-xs text-amber-300/90">
+          <p className="mt-2 text-xs text-bronz-300/90">
             Şu an varsayılan değerler kullanılıyor; kaydettiğinizde hesabınıza özel ayar satırı
             oluşturulacak.
           </p>
@@ -84,11 +84,11 @@ export function AyarlarSayfasi({
 
       <form
         onSubmit={gonder}
-        className="flex flex-col gap-4 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5"
+        className="flex flex-col gap-4 rounded-2xl border border-gece-800 bg-gece-900 p-5"
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-medium text-zinc-200">Gün başlangıcı (00:00 – 11:59)</span>
+            <span className="font-medium text-gece-200">Gün başlangıcı (00:00 – 11:59)</span>
             <input
               type="text"
               inputMode="numeric"
@@ -99,15 +99,15 @@ export function AyarlarSayfasi({
                 setGunBaslangici(o.target.value)
                 setKaydedildi(false)
               }}
-              className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-emerald-500"
+              className="rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 font-mono text-sm text-gece-100 outline-none focus:border-isik-500"
             />
-            <span className="text-xs text-zinc-500">
+            <span className="text-xs text-gece-500">
               Ör. 04:00 seçilirse 00:00-03:59 arası dünün sayılır.
             </span>
           </label>
 
           <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-medium text-zinc-200">
+            <span className="font-medium text-gece-200">
               Gece kuralı başlangıcı (12:00 – 23:59)
             </span>
             <input
@@ -120,15 +120,15 @@ export function AyarlarSayfasi({
                 setGeceBaslangici(o.target.value)
                 setKaydedildi(false)
               }}
-              className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-emerald-500"
+              className="rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 font-mono text-sm text-gece-100 outline-none focus:border-isik-500"
             />
-            <span className="text-xs text-zinc-500">
+            <span className="text-xs text-gece-500">
               Gece sosyal medya hedefinin başlayacağı saat (varsayılan 23:00).
             </span>
           </label>
 
           <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-medium text-zinc-200">Uyanık başlangıç saati</span>
+            <span className="font-medium text-gece-200">Uyanık başlangıç saati</span>
             <input
               type="text"
               inputMode="numeric"
@@ -139,12 +139,12 @@ export function AyarlarSayfasi({
                 setUyanikBaslangic(o.target.value)
                 setKaydedildi(false)
               }}
-              className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-emerald-500"
+              className="rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 font-mono text-sm text-gece-100 outline-none focus:border-isik-500"
             />
           </label>
 
           <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-medium text-zinc-200">
+            <span className="font-medium text-gece-200">
               Uyanık bitiş saati (24:00 veya 01:00 gibi)
             </span>
             <input
@@ -157,16 +157,16 @@ export function AyarlarSayfasi({
                 setUyanikBitis(o.target.value)
                 setKaydedildi(false)
               }}
-              className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-emerald-500"
+              className="rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 font-mono text-sm text-gece-100 outline-none focus:border-isik-500"
             />
-            <span className="text-xs text-zinc-500">
+            <span className="text-xs text-gece-500">
               &quot;Yolunda mısın&quot; temposu için kullanılır; gece yarısını geçebilir.
             </span>
           </label>
 
           {mevcutAyarlar.geceTasmasiBaslangic !== undefined && (
             <label className="flex flex-col gap-1.5 text-sm sm:col-span-2">
-              <span className="font-medium text-zinc-200">
+              <span className="font-medium text-gece-200">
                 Gece taşması başlangıcı (boş = kapalı)
               </span>
               <input
@@ -176,9 +176,9 @@ export function AyarlarSayfasi({
                   setGeceTasmasi(o.target.value)
                   setKaydedildi(false)
                 }}
-                className="scheme-dark rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-emerald-500"
+                className="scheme-dark rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 font-mono text-sm text-gece-100 outline-none focus:border-isik-500"
               />
-              <span className="text-xs text-zinc-500">
+              <span className="text-xs text-gece-500">
                 Bu tarihten sonra, gün başlangıcını kesintisiz (en çok 45 dk arayla) geçen ders
                 bloğu en geç 07:00&apos;ye kadar başladığı güne yazılır. Heatmap&apos;teki
                 &quot;Gece taşması başlangıcı&quot; ayarıyla aynı olmalı. Geçmiş bir tarih seçersen
@@ -188,12 +188,12 @@ export function AyarlarSayfasi({
           )}
         </div>
 
-        <div className="text-xs text-zinc-500">
-          Saat dilimi: <span className="font-mono text-zinc-300">{mevcutAyarlar.saatDilimi}</span>
+        <div className="text-xs text-gece-500">
+          Saat dilimi: <span className="font-mono text-gece-300">{mevcutAyarlar.saatDilimi}</span>
         </div>
 
         {dogrulamaHatasi && (
-          <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+          <p className="rounded-lg border border-mercan-500/30 bg-mercan-500/10 px-3 py-2 text-sm text-mercan-300">
             {dogrulamaHatasi}
           </p>
         )}
@@ -201,7 +201,7 @@ export function AyarlarSayfasi({
         {mutasyon.error !== null && <HataKutusu hata={mutasyon.error} />}
 
         {kaydedildi && (
-          <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
+          <p className="rounded-lg border border-isik-500/30 bg-isik-500/10 px-3 py-2 text-sm text-isik-300">
             Ayarlar kaydedildi.
           </p>
         )}
@@ -210,7 +210,7 @@ export function AyarlarSayfasi({
           <button
             type="submit"
             disabled={mutasyon.isPending}
-            className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50"
+            className="dugme-isik rounded-lg px-4 py-2 text-sm"
           >
             {mutasyon.isPending ? 'Kaydediliyor…' : 'Ayarları kaydet'}
           </button>
@@ -220,6 +220,8 @@ export function AyarlarSayfasi({
       <EntegrasyonFormu />
 
       <YedekKutusu saatDilimi={mevcutAyarlar.saatDilimi} />
+
+      <HesapKutusu />
     </section>
   )
 }

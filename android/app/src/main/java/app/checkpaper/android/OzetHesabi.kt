@@ -42,6 +42,12 @@ data class WidgetOzeti(
     val uyanikBitMs: Long = 0L,
     /** Telefondan manuel tik atılabilecek hedefler (günlük + haftalık). */
     val isaretHedefleri: List<IsaretHedefi> = emptyList(),
+    /** Widget ve hatırlatmalar için görev özeti (zinciri, halkayı ve kalkanı etkilemez). */
+    val gorevOzeti: GorevOzeti = GorevOzeti.BOS,
+    /** Son 5 haftanın gün halkaları (Geçmiş ekranı); eski günden yeniye. */
+    val gecmis: List<GecmisGunu> = emptyList(),
+    /** Önündeki günlerin görev, sınav ve teslimleri (Plan ekranı). */
+    val plan: List<PlanSatiri> = emptyList(),
 ) {
     fun jsonMetni(): String {
         val dizi = JSONArray()
@@ -60,6 +66,9 @@ data class WidgetOzeti(
             .put("kalkanKullanildi", kalkanKullanildi).put("hesapMs", hesapMs).put("kartlar", dizi)
             .put("uyanikBasMs", uyanikBasMs).put("uyanikBitMs", uyanikBitMs)
             .put("isaretHedefleri", JSONArray().also { d -> isaretHedefleri.forEach { d.put(it.json()) } })
+            .put("gorevOzeti", gorevOzeti.json())
+            .put("gecmis", JSONObject().also { o -> gecmis.forEach { o.put(it.tarih, it.halka) } })
+            .put("plan", JSONArray().also { d -> plan.forEach { d.put(it.json()) } })
             .toString()
     }
 
@@ -97,6 +106,13 @@ data class WidgetOzeti(
                     uyanikBitMs = o.optLong("uyanikBitMs", 0L),
                     isaretHedefleri = o.optJSONArray("isaretHedefleri")?.let { d ->
                         (0 until d.length()).map { IsaretHedefi.jsondan(d.getJSONObject(it)) }
+                    } ?: emptyList(),
+                    gorevOzeti = GorevOzeti.jsondan(o.optJSONObject("gorevOzeti")),
+                    gecmis = o.optJSONObject("gecmis")?.let { g ->
+                        g.keys().asSequence().map { GecmisGunu(it, g.optString(it)) }.sortedBy { it.tarih }.toList()
+                    } ?: emptyList(),
+                    plan = o.optJSONArray("plan")?.let { d ->
+                        (0 until d.length()).mapNotNull { d.optJSONObject(it)?.let(PlanSatiri::jsondan) }
                     } ?: emptyList(),
                 )
             } catch (e: org.json.JSONException) {
@@ -232,6 +248,8 @@ object OzetHesabi {
         var oncekiHalkali = false
         var sonKapaliAktifGun: LocalDate? = null
         var sonKapaliKalkan = false
+        val gecmis = ArrayList<GecmisGunu>()
+        val gecmisBasi = bugun.minusDays(SehirHesabi.GECMIS_GUN.toLong())
         if (enErken != null) {
             var gun = LocalDate.parse(enErken)
             while (!gun.isAfter(bugun)) {
@@ -272,6 +290,7 @@ object OzetHesabi {
                         }
                     }
                 }
+                if (gun.isAfter(gecmisBasi)) gecmis.add(GecmisGunu(gun.toString(), h))
                 gun = gun.plusDays(1)
             }
         }
@@ -305,6 +324,7 @@ object OzetHesabi {
             )
         }
 
+        val gorevler = Gorevler.ayristir(veri)
         return WidgetOzeti(
             bugun = bugunMetni,
             zincir = uzunluk,
@@ -316,6 +336,11 @@ object OzetHesabi {
             uyanikBasMs = pencere.first,
             uyanikBitMs = pencere.second,
             isaretHedefleri = Isaretler.hedefleriOku(veri, bugunMetni),
+            gorevOzeti = Gorevler.ozetle(gorevler, simdiMs, ayar.gunBaslangici, ayar.zone, bugun),
+            gecmis = gecmis,
+            plan = SehirHesabi.planla(
+                gorevler, veri.optJSONArray("dersler"), bugun, simdiMs, ayar.gunBaslangici, ayar.zone,
+            ),
         )
     }
 

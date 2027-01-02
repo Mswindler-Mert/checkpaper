@@ -8,7 +8,7 @@ import { useIsaretMutasyonlari } from '../kancalar/useIsaretMutasyonlari.ts'
  * Bir hedefin tek bir gün için manuel girişi:
  * - tik metrikleri (`manuel`): yapıldı / geri al
  * - haftalık hedefler: o günün katkısı için +1 / −1 sayaç
- * - diğerleri: sayısal değer girişi (manuel değer otomatik değeri geçersiz kılar)
+ * - diğerleri: kendiliğinden ölçülür; sayı kutusu "Düzelt"e basınca açılır (elle değer ölçülenin yerine geçer)
  */
 export function ManuelGiris({
   hedefId,
@@ -18,6 +18,7 @@ export function ManuelGiris({
   deger,
   manuelMi,
   birim,
+  acikBasla = false,
 }: {
   hedefId: string
   metrik: string
@@ -26,6 +27,8 @@ export function ManuelGiris({
   deger: number | undefined
   manuelMi: boolean
   birim: string
+  /** Çağıran zaten bir dokunuşla açtıysa sayı kutusu beklemeden görünür. */
+  acikBasla?: boolean
 }) {
   const { kaydet, sil } = useIsaretMutasyonlari()
   const baslangicMetni =
@@ -35,6 +38,7 @@ export function ManuelGiris({
         ? String(Math.round(deger * 10) / 10)
         : String(deger)
   const [metin, setMetin] = useState(baslangicMetni)
+  const [acik, setAcik] = useState(acikBasla)
   const [hata, setHata] = useState<string | null>(null)
 
   const tikMi = metrikBilgisi(metrik)?.birim === 'evet'
@@ -59,9 +63,7 @@ export function ManuelGiris({
             : kaydet.mutate({ hedefId, tarih: gun, deger: 1 })
         }
         className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-          yapildi
-            ? 'border border-zinc-700 text-zinc-300 hover:bg-zinc-800'
-            : 'bg-emerald-500 text-zinc-950 hover:bg-emerald-400'
+          yapildi ? 'border border-gece-700 text-gece-300 hover:bg-gece-800' : 'dugme-isik '
         }`}
       >
         {yapildi ? 'Geri al' : 'Yapıldı'}
@@ -77,21 +79,33 @@ export function ManuelGiris({
           disabled={mevcut <= 0}
           onClick={() => yaz(mevcut - 1)}
           aria-label="Bir azalt"
-          className="size-8 rounded-lg border border-zinc-700 text-sm text-zinc-200 hover:bg-zinc-800 disabled:opacity-30"
+          className="size-8 rounded-lg border border-gece-700 text-sm text-gece-200 hover:bg-gece-800 disabled:opacity-30"
         >
           −
         </button>
-        <span className="min-w-8 text-center font-mono text-sm text-zinc-100">{mevcut}</span>
+        <span className="min-w-8 text-center font-mono text-sm text-gece-100">{mevcut}</span>
         <button
           type="button"
           onClick={() => yaz(mevcut + 1)}
           aria-label="Bir artır"
-          className="size-8 rounded-lg bg-emerald-500 text-sm font-medium text-zinc-950 hover:bg-emerald-400"
+          className="dugme-isik size-8 rounded-lg text-sm"
         >
           +
         </button>
-        <span className="text-xs text-zinc-500">bugünkü katkı ({birim})</span>
+        <span className="text-xs text-gece-500">{birim}</span>
       </div>
+    )
+  }
+
+  if (!acik) {
+    return (
+      <button
+        type="button"
+        onClick={() => setAcik(true)}
+        className="min-h-11 rounded-lg px-3 font-semibold text-isik-300 hover:bg-gece-800"
+      >
+        Düzelt
+      </button>
     )
   }
 
@@ -111,6 +125,7 @@ export function ManuelGiris({
         <input
           type="text"
           inputMode="decimal"
+          autoFocus={!acikBasla}
           aria-label={`Değer (${birim})`}
           placeholder={birim}
           value={metin}
@@ -118,12 +133,12 @@ export function ManuelGiris({
           onKeyDown={(o) => {
             if (o.key === 'Enter') degerKaydet()
           }}
-          className="w-28 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 font-mono text-sm text-zinc-100 outline-none focus:border-emerald-500"
+          className="w-28 rounded-lg border border-gece-700 bg-gece-950 px-2.5 py-1.5 font-mono text-sm text-gece-100 outline-none focus:border-isik-500"
         />
         <button
           type="button"
           onClick={degerKaydet}
-          className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-medium text-zinc-950 hover:bg-emerald-400"
+          className="dugme-isik rounded-lg px-3 py-1.5 text-xs"
         >
           Kaydet
         </button>
@@ -131,13 +146,13 @@ export function ManuelGiris({
           <button
             type="button"
             onClick={() => sil.mutate({ hedefId, tarih: gun })}
-            className="rounded-lg border border-zinc-700 px-2.5 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800"
+            className="rounded-lg border border-gece-700 px-2.5 py-1.5 text-xs text-gece-300 hover:bg-gece-800"
           >
-            Manueli kaldır
+            Ölçülene dön
           </button>
         )}
       </div>
-      {hata && <p className="text-xs text-red-300">{hata}</p>}
+      {hata && <p className="text-xs text-mercan-300">{hata}</p>}
     </div>
   )
 }

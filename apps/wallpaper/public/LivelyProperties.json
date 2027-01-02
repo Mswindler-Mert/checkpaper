@@ -1,9 +1,14 @@
 {
   "tema": {
     "type": "dropdown",
-    "value": 0,
+    "value": 4,
     "text": "Tema",
-    "items": ["Gece Gogu", "Gun Batimi", "Kuzey Isiklari", "Okyanus"]
+    "items": ["Gece Gogu", "Gun Batimi", "Kuzey Isiklari", "Okyanus", "Gece Sehri"]
+  },
+  "gorevleriGoster": {
+    "type": "checkbox",
+    "value": true,
+    "text": "Gorevleri goster"
   },
   "cihazAnahtari": {
     "type": "textbox",

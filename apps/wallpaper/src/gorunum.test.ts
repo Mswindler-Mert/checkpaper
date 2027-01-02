@@ -1,6 +1,8 @@
 import type { Kart, TempoSonucu } from '@checkpaper/core'
 import { describe, expect, it } from 'vitest'
 
+import livelyMetni from '../public/LivelyProperties.json?raw'
+
 import {
   bentoYogunMu,
   eloRozetMetni,
@@ -11,7 +13,7 @@ import {
   odakSec,
   selam,
 } from './gorunum.ts'
-import { temaCoz } from './tema.ts'
+import { temaCoz, TEMALAR, temaPaleti, VARSAYILAN_TEMA } from './tema.ts'
 
 function kart(ek: Partial<Kart>): Kart {
   return {
@@ -154,8 +156,24 @@ describe('selam ve tema', () => {
     expect(temaCoz(2)).toBe('kuzey')
     expect(temaCoz('3')).toBe('okyanus')
     expect(temaCoz('gunbatimi')).toBe('gunbatimi')
-    expect(temaCoz(9)).toBe('gece')
-    expect(temaCoz(null)).toBe('gece')
+    expect(temaCoz(4)).toBe('sehir')
+    expect(temaCoz(9)).toBe('sehir')
+    expect(temaCoz(null)).toBe('sehir')
+  })
+
+  it('Lively menüsündeki liste ve varsayılan, kodla aynı sıradadır', () => {
+    const { tema } = JSON.parse(livelyMetni) as { tema: { value: number; items: string[] } }
+    expect(tema.items).toHaveLength(TEMALAR.length)
+    expect(temaCoz(tema.value)).toBe(VARSAYILAN_TEMA)
+    // Eski kurulumda kayıtlı 0, kullanıcının gördüğü temayı değiştirmez.
+    expect(temaCoz(0)).toBe('gece')
+  })
+
+  it('her temada komşu hedefler ayrı renktedir', () => {
+    for (const { kimlik } of TEMALAR) {
+      const palet = temaPaleti(kimlik)
+      expect(new Set(palet).size).toBe(palet.length)
+    }
   })
 })
 

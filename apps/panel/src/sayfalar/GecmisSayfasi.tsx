@@ -5,7 +5,6 @@ import {
   gunEkle,
   gunlukKartlariHesapla,
   hedefAktifMi,
-  isoHaftaGunu,
   metrikBirimEtiketi,
   type DurumOzeti,
   type Girdi,
@@ -14,6 +13,7 @@ import {
 } from '@checkpaper/core'
 import { useState } from 'react'
 
+import { uzunTarihMetni } from '../bilesenler/gorevMetni.ts'
 import { HataKutusu } from '../bilesenler/HataKutusu.tsx'
 import { HedefKarti } from '../bilesenler/HedefKarti.tsx'
 import { ManuelGiris } from '../bilesenler/ManuelGiris.tsx'
@@ -22,15 +22,14 @@ import { YillikIzgara } from '../bilesenler/YillikIzgara.tsx'
 import { ZincirOzeti } from '../bilesenler/ZincirOzeti.tsx'
 import { useIsaretMutasyonlari } from '../kancalar/useIsaretMutasyonlari.ts'
 
-const GUN_ADLARI = ['', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'] as const
 const GECMIS_GUN_SAYISI = 60
 
 const HALKA_STILI: Record<Halka, { etiket: string; sinif: string }> = {
-  tam: { etiket: 'Tam', sinif: 'bg-emerald-500/20 text-emerald-300' },
-  bronz: { etiket: 'Bronz', sinif: 'bg-amber-500/20 text-amber-300' },
-  kalkan: { etiket: '🛡 Kalkan', sinif: 'bg-sky-500/20 text-sky-300' },
-  yok: { etiket: 'Boş', sinif: 'bg-red-500/20 text-red-300' },
-  notr: { etiket: 'Nötr', sinif: 'bg-zinc-800 text-zinc-500' },
+  tam: { etiket: 'Tam', sinif: 'bg-isik-500/20 text-isik-300' },
+  bronz: { etiket: 'Bronz', sinif: 'bg-bronz-500/20 text-bronz-300' },
+  kalkan: { etiket: '🛡 Kalkan', sinif: 'bg-gok-500/20 text-gok-300' },
+  yok: { etiket: 'Boş', sinif: 'bg-mercan-500/20 text-mercan-300' },
+  notr: { etiket: 'Nötr', sinif: 'bg-gece-800 text-gece-500' },
 }
 
 export function GecmisSayfasi({
@@ -54,23 +53,23 @@ export function GecmisSayfasi({
       <HataKutusu hata={hata} />
 
       <div className="flex flex-col gap-2">
-        <h2 className="text-sm font-medium text-zinc-400">Son {GECMIS_GUN_SAYISI} gün</h2>
+        <h2 className="text-sm font-medium text-gece-400">Son {GECMIS_GUN_SAYISI} gün</h2>
         <ul className="flex flex-col gap-1.5">
           {gunler.map((gun) => {
             const halka = ozet.zincir.gunDurumlari.get(gun) ?? 'notr'
             const bugunMu = gun === bugun
             const stil =
               bugunMu && halka === 'yok'
-                ? { etiket: 'Sürüyor', sinif: 'bg-zinc-800 text-zinc-300' }
+                ? { etiket: 'Sürüyor', sinif: 'bg-gece-800 text-gece-300' }
                 : HALKA_STILI[halka]
             return (
               <li
                 key={gun}
-                className="flex items-center justify-between gap-3 rounded-lg border border-zinc-800/80 bg-zinc-900/40 px-3 py-2"
+                className="flex items-center justify-between gap-3 rounded-lg border border-gece-800/80 bg-gece-900 px-3 py-2"
               >
-                <span className="font-mono text-sm text-zinc-300">
-                  {gun} <span className="text-zinc-500">{GUN_ADLARI[isoHaftaGunu(gun)]}</span>
-                  {bugunMu ? <span className="ml-1.5 text-xs text-emerald-400">bugün</span> : null}
+                <span className="font-semibold text-gece-100">
+                  {uzunTarihMetni(gun)}
+                  {bugunMu ? <span className="ml-1.5 text-xs text-isik-400">bugün</span> : null}
                 </span>
                 <span className="flex items-center gap-2">
                   <span className={`rounded-md px-2 py-0.5 text-xs font-medium ${stil.sinif}`}>
@@ -79,7 +78,7 @@ export function GecmisSayfasi({
                   <button
                     type="button"
                     onClick={() => setSecilenGun(gun)}
-                    className="rounded-lg border border-zinc-700 px-2.5 py-1 text-xs text-zinc-200 hover:bg-zinc-800"
+                    className="rounded-lg border border-gece-700 px-2.5 py-1 text-xs text-gece-200 hover:bg-gece-800"
                   >
                     Düzenle
                   </button>
@@ -92,7 +91,7 @@ export function GecmisSayfasi({
 
       <Modal
         acik={secilenGun !== null}
-        baslik={secilenGun ? `${secilenGun} günü` : 'Gün'}
+        baslik={secilenGun ? uzunTarihMetni(secilenGun) : 'Gün'}
         kapat={() => setSecilenGun(null)}
       >
         {secilenGun && <GunDetayi gun={secilenGun} bugun={bugun} girdi={girdi} />}
@@ -122,14 +121,14 @@ function GunDetayi({ gun, bugun, girdi }: { gun: GunAnahtari; bugun: GunAnahtari
   return (
     <div className="flex flex-col gap-4">
       {gunKapandi && (
-        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+        <p className="rounded-lg border border-bronz-500/30 bg-bronz-500/10 px-3 py-2 text-xs text-bronz-200">
           Geçmiş bir günü düzenliyorsun. Kaydettiğin değer o günün halkasını ve zincirini yeniden
           hesaplatır.
         </p>
       )}
 
       {gunlukKartlar.length === 0 && haftalikSatirlar.length === 0 && (
-        <p className="text-sm text-zinc-400">Bu gün için aktif hedef yok.</p>
+        <p className="text-sm text-gece-400">Bu gün için aktif hedef yok.</p>
       )}
 
       {gunlukKartlar.length > 0 && (
@@ -142,14 +141,14 @@ function GunDetayi({ gun, bugun, girdi }: { gun: GunAnahtari; bugun: GunAnahtari
 
       {haftalikSatirlar.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h3 className="text-xs font-medium text-zinc-400">Haftalık hedeflere katkı</h3>
+          <h3 className="text-xs font-medium text-gece-400">Haftalık hedeflere katkı</h3>
           <ul className="flex flex-col gap-2">
             {haftalikSatirlar.map(({ hedef, cozum }) => (
               <li
                 key={hedef.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900/50 p-3"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gece-800 bg-gece-900 p-3"
               >
-                <span className="text-sm text-zinc-100">{hedef.baslik}</span>
+                <span className="text-sm text-gece-100">{hedef.baslik}</span>
                 <ManuelGiris
                   key={`${hedef.id}-${gun}-${cozum.deger ?? 'x'}-${cozum.manuel}`}
                   hedefId={hedef.id}

@@ -23,10 +23,10 @@ export function YedekKutusu({ saatDilimi }: { saatDilimi: string }) {
   const mutasyon = useMutation({ mutationFn: () => yedegiIndir(saatDilimi) })
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5">
+    <div className="flex flex-col gap-4 rounded-2xl border border-gece-800 bg-gece-900 p-5">
       <div>
-        <h3 className="text-base font-semibold text-zinc-100">Yedek</h3>
-        <p className="mt-1 text-sm text-zinc-400">
+        <h3 className="text-base font-semibold text-gece-100">Yedek</h3>
+        <p className="mt-1 text-sm text-gece-400">
           Ayarların, hedeflerin, görevlerin, derslerin, işaretlerin, günlük metriklerin ve bütün
           oturumların tek JSON dosyası olarak iner. Cihaz anahtarları dosyaya girmez. Dosyayı panele
           geri yükleme henüz yok.
@@ -36,7 +36,7 @@ export function YedekKutusu({ saatDilimi }: { saatDilimi: string }) {
       {mutasyon.error !== null && <HataKutusu hata={mutasyon.error} />}
 
       {mutasyon.isSuccess && (
-        <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
+        <p className="rounded-lg border border-isik-500/30 bg-isik-500/10 px-3 py-2 text-sm text-isik-300">
           Yedek indirildi: {mutasyon.data}.
         </p>
       )}
@@ -46,7 +46,7 @@ export function YedekKutusu({ saatDilimi }: { saatDilimi: string }) {
           type="button"
           onClick={() => mutasyon.mutate()}
           disabled={mutasyon.isPending}
-          className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50"
+          className="dugme-isik rounded-lg px-4 py-2 text-sm"
         >
           {mutasyon.isPending ? 'Hazırlanıyor…' : 'Yedeği indir'}
         </button>

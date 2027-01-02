@@ -1,5 +1,11 @@
-import { gunEkle, ilkGecerliBaslangic, VARSAYILAN_AYARLAR, type Girdi } from '@checkpaper/core'
-import { useQuery } from '@tanstack/react-query'
+import {
+  gunEkle,
+  ilkGecerliBaslangic,
+  VARSAYILAN_AYARLAR,
+  type Girdi,
+  type Oturum,
+} from '@checkpaper/core'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import {
@@ -24,6 +30,7 @@ export interface GirdiDurumu {
 }
 
 export function useGirdi(): GirdiDurumu {
+  const queryClient = useQueryClient()
   const ayarlarSorgu = useQuery({
     queryKey: SORGU_ANAHTARLARI.ayarlar,
     queryFn: ayarlariGetir,
@@ -61,6 +68,11 @@ export function useGirdi(): GirdiDurumu {
     queryKey: SORGU_ANAHTARLARI.oturumlar(pencereBaslangicIso),
     queryFn: () => tumOturumlariGetir(pencereBaslangicIso),
     enabled: hedeflerSorgu.isSuccess,
+    // Gün değişince pencere de değişir; yenisi gelene kadar (internet yoksa hep) eldeki oturumlar durur.
+    placeholderData: () =>
+      queryClient
+        .getQueriesData<Oturum[]>({ queryKey: ['oturumlar'] })
+        .findLast(([, veri]) => veri !== undefined)?.[1],
   })
 
   const girdi = useMemo<Girdi>(

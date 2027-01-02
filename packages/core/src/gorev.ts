@@ -21,6 +21,7 @@ import { saatDakika } from './saat.ts'
 import type { Ayarlar } from './tipler.ts'
 
 export type GorevZorlugu = 'kolay' | 'orta' | 'zor'
+export type GorevTekrari = 'gunluk' | 'haftalik'
 
 export interface Gorev {
   id: string
@@ -32,14 +33,29 @@ export interface Gorev {
   sonTarihMs: number | null
   tahminiDk: number | null
   zorluk: GorevZorlugu | null
+  tekrar: GorevTekrari | null
   yapildiMs: number | null
   olusturulduMs: number
 }
 
 export type GorevGirdisi = Pick<
   Gorev,
-  'baslik' | 'isAdi' | 'aciklama' | 'gun' | 'hafta' | 'sonTarihMs' | 'tahminiDk' | 'zorluk'
+  | 'baslik'
+  | 'isAdi'
+  | 'aciklama'
+  | 'gun'
+  | 'hafta'
+  | 'sonTarihMs'
+  | 'tahminiDk'
+  | 'zorluk'
+  | 'tekrar'
 >
+
+export interface GorevOzeti {
+  acik: { gorev: Gorev; geciken: boolean }[]
+  bugunBiten: number
+  bugunToplam: number
+}
 
 export type GorevBolumu = 'geciken' | 'bugun' | 'hafta' | 'sonra' | 'biten'
 export type GecikmeNedeni = 'son_tarih' | 'gun' | 'hafta'
@@ -130,6 +146,19 @@ export function gorevDogrula(girdi: GorevGirdisi): string | null {
     girdi.zorluk !== 'zor'
   ) {
     return 'Zorluk yalnızca kolay, orta veya zor olabilir.'
+  }
+
+  if (girdi.tekrar !== null && girdi.tekrar !== 'gunluk' && girdi.tekrar !== 'haftalik') {
+    return 'Tekrar yalnızca günlük veya haftalık olabilir.'
+  }
+
+  if (girdi.tekrar !== null) {
+    if (girdi.gun === null && girdi.hafta === null && girdi.sonTarihMs === null) {
+      return 'Tekrarlayan görev için gün, hafta veya son tarih seçilmelidir.'
+    }
+    if (girdi.tekrar === 'gunluk' && girdi.hafta !== null) {
+      return 'Haftaya planlanan görev her gün tekrarlanamaz.'
+    }
   }
 
   return null
@@ -302,6 +331,40 @@ export function gorevleriGrupla(
   })
 
   return gruplar
+}
+
+/** Duvar kağıdı için geciken ve bugünkü görevlerin özetini döndürür. */
+export function gorevOzeti(
+  gorevler: readonly Gorev[],
+  bugun: GunAnahtari,
+  simdi: Date,
+  ayarlar: GorevAyarlari,
+): GorevOzeti {
+  if (Number.isNaN(simdi.getTime())) {
+    throw new RangeError('Geçersiz zaman')
+  }
+
+  const gruplar = gorevleriGrupla(gorevler, bugun, simdi, ayarlar)
+  const acik: { gorev: Gorev; geciken: boolean }[] = []
+
+  for (const gorev of gruplar.geciken) {
+    acik.push({ gorev, geciken: true })
+  }
+
+  let bugunBiten = 0
+  for (const gorev of gruplar.bugun) {
+    if (gorev.yapildiMs === null) {
+      acik.push({ gorev, geciken: false })
+    } else {
+      bugunBiten += 1
+    }
+  }
+
+  return {
+    acik,
+    bugunBiten,
+    bugunToplam: acik.length + bugunBiten,
+  }
 }
 
 function haftaIcindeMi(

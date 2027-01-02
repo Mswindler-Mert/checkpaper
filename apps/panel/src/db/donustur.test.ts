@@ -136,6 +136,7 @@ describe('panel DB donusturuculeri', () => {
       son_tarih: '2026-12-30T21:00:00Z',
       tahmini_dk: 90,
       zorluk: 'zor',
+      tekrar: 'gunluk',
       yapildi: '2026-12-28T15:00:00Z',
       olusturuldu: '2026-12-27T10:00:00Z',
       guncellendi: '2026-12-28T15:00:00Z',
@@ -150,6 +151,7 @@ describe('panel DB donusturuculeri', () => {
       sonTarihMs: Date.parse('2026-12-30T21:00:00Z'),
       tahminiDk: 90,
       zorluk: 'zor',
+      tekrar: 'gunluk',
       yapildiMs: Date.parse('2026-12-28T15:00:00Z'),
       olusturulduMs: Date.parse('2026-12-27T10:00:00Z'),
     })
@@ -165,6 +167,7 @@ describe('panel DB donusturuculeri', () => {
       son_tarih: null,
       tahmini_dk: null,
       zorluk: null,
+      tekrar: null,
       yapildi: null,
       olusturuldu: '2026-12-27T10:00:00Z',
       guncellendi: '2026-12-27T10:00:00Z',
@@ -173,10 +176,28 @@ describe('panel DB donusturuculeri', () => {
     expect(sade.hafta).toBe('2026-12-28')
     expect(sade.sonTarihMs).toBeNull()
     expect(sade.zorluk).toBeNull()
+    expect(sade.tekrar).toBeNull()
     expect(sade.yapildiMs).toBeNull()
+
+    const eskiSatir = {
+      id: '44444444-4444-4444-8444-444444444444',
+      user_id: '22222222-2222-4222-8222-222222222222',
+      baslik: 'Eski görev',
+      is_adi: '',
+      aciklama: '',
+      gun: '2026-12-28',
+      hafta: null,
+      son_tarih: null,
+      tahmini_dk: null,
+      zorluk: null,
+      yapildi: null,
+      olusturuldu: '2026-12-27T10:00:00Z',
+      guncellendi: '2026-12-27T10:00:00Z',
+    } as Parameters<typeof gorevSatiriniDonustur>[0]
+    expect(gorevSatiriniDonustur(eskiSatir).tekrar).toBeNull()
   })
 
-  it('gorev satirinda gecersiz zorluk veya zaman varsa RangeError firlatir', () => {
+  it('gorev satirinda gecersiz zorluk, tekrar veya zaman varsa RangeError firlatir', () => {
     const temel = {
       id: '11111111-1111-4111-8111-111111111111',
       user_id: '22222222-2222-4222-8222-222222222222',
@@ -188,11 +209,13 @@ describe('panel DB donusturuculeri', () => {
       son_tarih: null,
       tahmini_dk: null,
       zorluk: null,
+      tekrar: null,
       yapildi: null,
       olusturuldu: '2026-12-27T10:00:00Z',
       guncellendi: '2026-12-27T10:00:00Z',
     }
     expect(() => gorevSatiriniDonustur({ ...temel, zorluk: 'imkansiz' })).toThrow(RangeError)
+    expect(() => gorevSatiriniDonustur({ ...temel, tekrar: 'aylik' })).toThrow(RangeError)
     expect(() => gorevSatiriniDonustur({ ...temel, son_tarih: 'bozuk' })).toThrow(RangeError)
     expect(() => gorevSatiriniDonustur({ ...temel, olusturuldu: 'bozuk' })).toThrow(RangeError)
   })

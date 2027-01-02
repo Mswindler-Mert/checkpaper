@@ -10,10 +10,9 @@ import {
 
 import { IlerlemeCubugu } from './IlerlemeCubugu.tsx'
 import { ManuelGiris } from './ManuelGiris.tsx'
+import { esikMetni } from './gorevMetni.ts'
 import { sonucEtiketi } from './sonucEtiketi.ts'
 import { TEMPO_STILI } from './tempoStili.ts'
-
-const sayi = (n: number) => n.toLocaleString('tr-TR')
 
 export function HedefKarti({
   kart,
@@ -36,10 +35,9 @@ export function HedefKarti({
   const haftalik = kart.periyot === 'haftalik'
   const girisDegeri = haftalik ? kart.bugunkuKatki : kart.deger
   const girisManuel = haftalik ? kart.bugunManuel : kart.manuel
-  const karsilastirma = kart.yon === 'en_az' ? '≥' : '≤'
 
   return (
-    <li className="relative flex flex-col gap-3 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
+    <li className="relative flex flex-col gap-3 rounded-xl border border-gece-800 bg-gece-900 p-4">
       {tempoStili && (
         <span
           aria-hidden
@@ -49,17 +47,17 @@ export function HedefKarti({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span
-            className={`font-medium ${ustuCizili ? 'text-zinc-500 line-through' : 'text-zinc-100'}`}
+            className={`font-medium ${ustuCizili ? 'text-gece-500 line-through' : 'text-gece-100'}`}
           >
             {kart.baslik}
           </span>
           {kart.manuel && (
-            <span className="rounded-md bg-zinc-800 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-zinc-400">
-              manuel
+            <span className="rounded-md bg-gece-800 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-gece-400">
+              elle
             </span>
           )}
           {kart.acilisSayisi !== undefined && (
-            <span className="text-xs text-zinc-500">{kart.acilisSayisi} açılış</span>
+            <span className="text-xs text-gece-500">{kart.acilisSayisi} açılış</span>
           )}
         </div>
         <span className="flex items-center gap-1.5">
@@ -84,16 +82,15 @@ export function HedefKarti({
       />
 
       {antrenman && (
-        <p className="text-sm text-zinc-300">
-          Sıradaki antrenman: <b className="font-semibold text-sky-300">{antrenman.siradaki}</b>
-          <span className="text-zinc-500"> · {antrenman.ayrinti}</span>
+        <p className="text-sm text-gece-300">
+          Sıradaki antrenman: <b className="font-semibold text-gok-300">{antrenman.siradaki}</b>
+          <span className="text-gece-500"> · {antrenman.ayrinti}</span>
         </p>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="font-mono text-xs text-zinc-400">
-          {kartDegeriBicimlendir(kart)} / {karsilastirma} {sayi(kart.tamEsik)} {kart.birim}
-          {kart.bronzEsik !== null ? ` (bronz ${sayi(kart.bronzEsik)})` : ''}
+        <p className="font-semibold text-gece-300">
+          {kartDegeriBicimlendir(kart)} / {esikMetni(kart.yon, kart.tamEsik, kart.birim)}
           {haftalik ? ' · bu hafta' : ''}
         </p>
         <ManuelGiris

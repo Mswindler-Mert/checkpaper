@@ -1,8 +1,9 @@
-import type { Session } from '@supabase/supabase-js'
 import { createContext, useContext } from 'react'
 
+import type { Kullanici } from '../db/onbellek.ts'
+
 export interface OturumBaglamDegeri {
-  oturum: Session
+  kullanici: Kullanici
   cikisYap: () => Promise<void>
 }
 

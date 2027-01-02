@@ -50,7 +50,9 @@ class AyarlarActivity : Activity() {
     private lateinit var pilDurumu: TextView
     private lateinit var esitleDugmesi: Button
     private lateinit var sonEsitleme: TextView
-    private lateinit var sonHata: TextView
+    private lateinit var buyukBaslik: TextView
+    private lateinit var sorunKarti: LinearLayout
+    private lateinit var parcalar: SehirParcalari
     private lateinit var saglikAnahtari: Switch
     private lateinit var saglikIzinDurumu: TextView
     private lateinit var saglikNotu: TextView
@@ -60,6 +62,21 @@ class AyarlarActivity : Activity() {
     private lateinit var bildirimNotu: TextView
     private lateinit var bildirimDugmesi: Button
     private lateinit var akilliBildirimAnahtari: Switch
+    private lateinit var gorevHatirlatmaAnahtari: Switch
+
+    private enum class Grup(val ad: String, val icinde: String) {
+        VERILER("Veriler", "Uygulama süresi, adım, uyku, pil"),
+        BILDIRIMLER("Bildirimler", "Hatırlatmalar, limit uyarısı"),
+        GORUNUM("Görünüm", "Uygulamanın ve widget'ın teması"),
+        BAGLANTI("Bağlantı", "Panel adresi, cihaz anahtarı"),
+    }
+
+    private class GrupGorunumu(val baslik: View, val ok: View, val icerik: View)
+
+    private val grupGorunumleri = LinkedHashMap<Grup, GrupGorunumu>()
+
+    /** Aynı anda en çok bir başlık açık durur. */
+    private var acikGrup: Grup? = null
 
     /** Tema kartları: seçili temaya göre kenarlık ve onay işareti güncellenir. */
     private val temaKartlari = LinkedHashMap<Tema, Pair<LinearLayout, TextView>>()
@@ -70,6 +87,10 @@ class AyarlarActivity : Activity() {
 
     @Volatile
     private var saglikKullanilabilir = false
+
+    /** Health Connect'ten ilk cevap geldi mi; gelmeden "izin yok" denmez. */
+    @Volatile
+    private var saglikSoruldu = false
 
     /** Son izin isteği: ne istendi, ne zaman başladı (sistem penceresi hiç açılmadan döndü mü anlamak için). */
     private var saglikIstenen: Set<String> = emptySet()
@@ -90,8 +111,15 @@ class AyarlarActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         depo = Depo(this)
+        val acilacak = savedInstanceState?.getString(ACIK_GRUP) ?: intent.getStringExtra(ACIK_GRUP)
+        acikGrup = Grup.entries.find { it.name == acilacak }
         setContentView(arayuzuKur())
         temayiUygula()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(ACIK_GRUP, acikGrup?.name)
     }
 
     override fun onResume() {
@@ -137,10 +165,12 @@ class AyarlarActivity : Activity() {
         depo.tema = secilen
         // Widget da seçili temayı kullandığından hemen yeniden çizdirilir.
         WidgetGoruntusu.hepsiniCiz(this)
+        // Kartların ve yazıların rengi temadan gelir; ekran aynı yerde yeniden kurulur.
+        val konum = kaydirici.scrollY
+        setContentView(arayuzuKur())
         temayiUygula()
-        anahtarRenkleri(saglikAnahtari)
-        anahtarRenkleri(akilliBildirimAnahtari)
         guncelle()
+        kaydirici.post { kaydirici.scrollTo(0, konum) }
     }
 
     private fun panelAdresiniKaydet() {
@@ -176,6 +206,8 @@ class AyarlarActivity : Activity() {
     private fun eslesmeyiKaldir() {
         EsitlemeYonetici.planiKaldir(this)
         depo.eslesmeyiKaldir()
+        // Ana ekrandaki widget eski hesabın verisini göstermesin.
+        WidgetGoruntusu.hepsiniCiz(this)
         eslesmeFormuAcik = false
         guncelle()
     }
@@ -193,8 +225,8 @@ class AyarlarActivity : Activity() {
                 if (elle) {
                     bildir(
                         when (sonuc) {
-                            is EsitlemeSonucu.Basarili -> "Eşitlendi (${sonuc.gonderilen} oturum)"
-                            is EsitlemeSonucu.Basarisiz -> "Eşitlenemedi: ${sonuc.ozet}"
+                            is EsitlemeSonucu.Basarili -> "Gönderildi (${sonuc.gonderilen} oturum)"
+                            is EsitlemeSonucu.Basarisiz -> "Gönderilemedi: ${sonuc.ozet}"
                             null -> "Önce eşleştir"
                         },
                     )
@@ -206,7 +238,6 @@ class AyarlarActivity : Activity() {
     // ---- Sağlık verisi (Health Connect)
 
     private fun saglikAnahtariDegisti(acik: Boolean) {
-        if (anahtarGuncelleniyor) return
         depo.saglikGonder = acik
         if (acik) {
             if (!saglikKullanilabilir) {
@@ -297,6 +328,7 @@ class AyarlarActivity : Activity() {
             val izinler = if (kullanilabilir) HealthConnectKaynagi.verilenIzinler(this) else null
             saglikKullanilabilir = kullanilabilir
             saglikIzinleri = izinler
+            saglikSoruldu = true
             runOnUiThread { if (!isFinishing && !isDestroyed) guncelle() }
         }.start()
     }
@@ -381,20 +413,20 @@ class AyarlarActivity : Activity() {
         val kisitsiz = PilKisitlamasi.kisitsizMi(this)
         // Zorunlu bir uyarı değil, isteğe bağlı bir seçenek: kısıtlama açıkken kırmızı ✖ gösterilmez.
         pilDurumu.text = if (kisitsiz) {
-            "✔ Pil kısıtlaması kapalı (anlık güncelleme)"
+            "✓ Pil kısıtlaması kapalı (anlık güncelleme)"
         } else {
             "Pil kısıtlaması açık (varsayılan; güncelleme biraz gecikebilir)"
         }
-        pilDurumu.setTextColor(if (kisitsiz) Tema.YESIL else Tema.SOLUK)
+        pilDurumu.setTextColor(seciliTema.soluk)
 
         esitleDugmesi.isEnabled = eslesmis && !esitleniyor
-        esitleDugmesi.text = if (esitleniyor) "Eşitleniyor…" else "Şimdi eşitle"
+        esitleDugmesi.text = if (esitleniyor) "Gönderiliyor…" else "Şimdi gönder"
 
         val sonBasarili = depo.sonBasariliMs
         sonEsitleme.text = if (sonBasarili > 0L) {
-            "Son başarılı eşitleme: ${tarihMetni(sonBasarili)}"
+            "Son gönderim ${tarihMetni(sonBasarili)}"
         } else {
-            "Henüz başarılı eşitleme yok"
+            "Henüz veri gönderilmedi"
         }
 
         val izinler = saglikIzinleri
@@ -402,6 +434,7 @@ class AyarlarActivity : Activity() {
         anahtarGuncelleniyor = true
         saglikAnahtari.isChecked = depo.saglikGonder
         akilliBildirimAnahtari.isChecked = depo.akilliBildirim
+        gorevHatirlatmaAnahtari.isChecked = depo.gorevHatirlatma
         anahtarGuncelleniyor = false
         when {
             !saglikKullanilabilir ->
@@ -417,6 +450,11 @@ class AyarlarActivity : Activity() {
         } else {
             "Arka planda okuma iznini ver (isteğe bağlı)"
         }
+        // Kapalı özelliğin izni sorun değildir; açınca izin zaten sorulur.
+        val saglikGorunur = if (depo.saglikGonder) View.VISIBLE else View.GONE
+        saglikIzinDurumu.visibility = saglikGorunur
+        saglikIzinDugmesi.visibility = saglikGorunur
+        arkaPlanIzinDugmesi.visibility = saglikGorunur
         val saglikMetni = StringBuilder()
         if (!depo.saglikGonder) saglikMetni.append("Kapalı: adım ve uyku gönderilmiyor.")
         depo.saglikDurumu?.let { if (saglikMetni.isNotEmpty()) saglikMetni.append('\n'); saglikMetni.append(it) }
@@ -424,7 +462,12 @@ class AyarlarActivity : Activity() {
             if (saglikMetni.isNotEmpty()) saglikMetni.append('\n')
             saglikMetni.append("Son gönderim: ${tarihMetni(depo.saglikSonBasariliMs)}")
         }
-        if (saglikIzinli) saglikIzinNotu = null
+        // Arka plan izni istendiyse, o verilene kadar not kalır.
+        if (saglikIzinli && (HealthConnectKaynagi.ARKA_PLAN_IZNI !in saglikIstenen ||
+                izinler?.containsAll(saglikIstenen) == true)
+        ) {
+            saglikIzinNotu = null
+        }
         saglikIzinNotu?.let {
             if (saglikMetni.isNotEmpty()) saglikMetni.append('\n')
             saglikMetni.append(it)
@@ -436,9 +479,8 @@ class AyarlarActivity : Activity() {
         bildirimDugmesi.text = if (bildirimIzinli) "Bildirim ayarlarını aç" else "Bildirim izni ver"
         bildirimNotu.text = depo.bildirimDurumu.orEmpty()
 
-        val hata = depo.sonHata
-        sonHata.visibility = if (hata.isNullOrEmpty()) View.GONE else View.VISIBLE
-        sonHata.text = if (hata.isNullOrEmpty()) "" else "Son hata: $hata"
+        sorunlariCiz()
+        gruplariGoster()
     }
 
     private fun tarihMetni(ms: Long): String =
@@ -446,8 +488,8 @@ class AyarlarActivity : Activity() {
             .format(Date(ms))
 
     private fun durum(gorunum: TextView, iyi: Boolean, metin: String) {
-        gorunum.text = (if (iyi) "✔ " else "✖ ") + metin
-        gorunum.setTextColor(if (iyi) Tema.YESIL else Tema.KIRMIZI)
+        gorunum.text = (if (iyi) "✓ " else "✕ ") + metin
+        gorunum.setTextColor(if (iyi) depo.tema.soluk else SehirRenk.MERCAN)
     }
 
     private fun bildir(metin: String) = Toast.makeText(this, metin, Toast.LENGTH_LONG).show()
@@ -460,76 +502,163 @@ class AyarlarActivity : Activity() {
         ).toInt()
 
     private fun arayuzuKur(): View {
+        parcalar = SehirParcalari(this, depo.tema)
+        temaKartlari.clear()
+        grupGorunumleri.clear()
         val kok = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             val bosluk = dp(16)
             setPadding(bosluk, bosluk, bosluk, dp(32))
         }
 
-        // Üst çubuk: panoya dönüş düğmesi + başlık
+        // Üst çubuk: panoya dönüş düğmesi + ekranın adı
         val ustCubuk = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, dp(8))
-        }
-        val geriDugmesi = TextView(this).apply {
-            text = "←"
-            contentDescription = "Geri"
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-            setTextColor(Tema.YAZI)
-            gravity = Gravity.CENTER
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Tema.CAM)
-                setStroke(dp(1), Tema.CAM_KENAR)
-            }
-            setOnClickListener { finish() }
         }
         ustCubuk.addView(
-            geriDugmesi,
-            LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(12) },
+            yuvarlakDugme("←", 20f, "Geri") { finish() },
+            LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(12) },
         )
-        ustCubuk.addView(baslik("Ayarlar", 24))
+        ustCubuk.addView(parcalar.metin("Ayarlar", 18f, depo.tema.soluk, kalin = true))
         kok.addView(ustCubuk)
 
-        kok.addView(
-            aciklama(
-                "Seçili uygulamaların (Instagram, X, TikTok, YouTube) kullanım süresini ve açılış " +
-                    "sayısını panele gönderir. Başka hiçbir uygulama ya da içerik okunmaz.",
-            ),
+        // Ekranın tek cevabı: bir sorun var mı, varsa nasıl çözülür.
+        buyukBaslik = parcalar.metin("", 32f, kalin = true)
+        kok.addView(buyukBaslik, parcalar.satirYerlesimi(12))
+        sonEsitleme = parcalar.metin("", 15f, depo.tema.soluk)
+        kok.addView(sonEsitleme, parcalar.satirYerlesimi(2))
+        sorunKarti = parcalar.kart()
+        kok.addView(sorunKarti, parcalar.satirYerlesimi(12))
+        esitleDugmesi = dugme("Şimdi gönder") { esitle(elle = true) }
+        kok.addView(esitleDugmesi, parcalar.satirYerlesimi(12))
+
+        kok.addView(grup(Grup.VERILER) { verileriKur(it) }, parcalar.satirYerlesimi(16))
+        kok.addView(grup(Grup.BILDIRIMLER) { bildirimleriKur(it) }, parcalar.satirYerlesimi(10))
+        kok.addView(grup(Grup.GORUNUM) { it.addView(temaSeciciKur()) }, parcalar.satirYerlesimi(10))
+        kok.addView(grup(Grup.BAGLANTI) { baglantiyiKur(it) }, parcalar.satirYerlesimi(10))
+
+        kaydirici = ScrollView(this).apply {
+            isFillViewport = true
+            // Sistem çubuğu boşlukları ScrollView'a verilir (içeriğe değil): padding alanı kırpıldığından
+            // kaydırılan içerik üstte saat/pil çubuğunun, altta gezinme çubuğunun altına girmez.
+            clipToPadding = true
+            setOnApplyWindowInsetsListener { gorunum, insets ->
+                // targetSdk 35 (Android 15): pencere kenardan kenara çizilir, boşluklar elle eklenir.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    val cubuk = insets.getInsets(
+                        // Klavye de: açıkken bağlantı kutuları ve "Eşleştir" altında kalmasın.
+                        WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or
+                            WindowInsets.Type.ime(),
+                    )
+                    gorunum.setPadding(cubuk.left, cubuk.top, cubuk.right, cubuk.bottom)
+                }
+                insets
+            }
+            addView(kok)
+        }
+        return kaydirici
+    }
+
+    private fun verileriKur(kap: LinearLayout) {
+        altBaslik(
+            kap,
+            "Uygulama süresi",
+            "Instagram, X, TikTok ve YouTube'da geçen süre ve açılış sayısı panele gider. " +
+                "Başka hiçbir uygulama ya da içerik okunmaz.",
         )
+        izinDurumu = durumGorunumu()
+        kap.addView(izinDurumu)
+        kap.addView(dugme("Kullanım erişimini aç") { ayarAc(Settings.ACTION_USAGE_ACCESS_SETTINGS) })
 
-        // ---- Tema seçici (2x2 kart ızgarası)
-        kok.addView(bolum("Tema"))
-        kok.addView(aciklama("Ana ekran panosu ve widget seçili temayı kullanır."))
-        kok.addView(temaSeciciKur())
+        altBaslik(
+            kap,
+            "Adım ve uyku",
+            "Health Connect'ten yalnızca günlük toplam adım ve uyku süresi okunur. Yalnızca telefonda aç; " +
+                "tablette kapalı kalsın (aynı adımlar iki kez sayılmasın).",
+        )
+        saglikAnahtari = anahtar("Adım ve uykuyu gönder") { acik -> saglikAnahtariDegisti(acik) }
+        kap.addView(saglikAnahtari)
+        saglikIzinDurumu = durumGorunumu()
+        kap.addView(saglikIzinDurumu)
+        saglikIzinDugmesi = dugme("Sağlık izinlerini ver") { saglikIzniIste(HealthConnectKaynagi.OKUMA_IZINLERI) }
+        kap.addView(saglikIzinDugmesi)
+        arkaPlanIzinDugmesi = dugme("Arka planda okuma iznini ver (isteğe bağlı)") {
+            saglikIzniIste(setOf(HealthConnectKaynagi.ARKA_PLAN_IZNI))
+        }
+        kap.addView(arkaPlanIzinDugmesi)
+        kap.addView(dugme("Health Connect ayarlarını aç") { saglikAyarlariniAc() })
+        saglikNotu = aciklama("")
+        kap.addView(saglikNotu)
 
-        // ---- Hedef yönetimi (web paneli)
-        kok.addView(bolum("Hedef yönetimi"))
-        kok.addView(
-            aciklama(
-                "Hedef ekleme, eşik değiştirme ve silme web panelinde yapılır. Panel adresini bir kez gir; " +
-                    "tarayıcıda e-posta ve şifrenle giriş yaparsın. İstersen tarayıcı menüsünden ana ekrana ekleyebilirsin.",
-            ),
+        altBaslik(
+            kap,
+            "Anlık güncelleme",
+            "Duvar kağıdı ve widget 15 dakikada bir tam zamanında güncellensin istersen pil kısıtlamasını kapat. " +
+                "Kapatmazsan veri kaybolmaz, yalnız biraz gecikebilir. Samsung: Ayarlar › Pil › Arka plan " +
+                "kullanım sınırları › Hiç uyutulmayacak uygulamalar listesine Checkpaper'ı ekle.",
+        )
+        pilDurumu = durumGorunumu()
+        kap.addView(pilDurumu)
+        kap.addView(dugme("Pil ayarlarını aç") { ayarAc(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS) })
+    }
+
+    private fun bildirimleriKur(kap: LinearLayout) {
+        altBaslik(
+            kap,
+            "Hatırlatmalar",
+            "Akşam 20:00 civarı geride kalan hedef, gün sonunda zincir özeti. Görevler için sabah 09:00-12:00 " +
+                "arası özet, son tarihe 24 ve 3 saat kala hatırlatma.",
+        )
+        akilliBildirimAnahtari = anahtar("Akşam hatırlatması ve gün sonu özeti") { acik ->
+            depo.akilliBildirim = acik
+            guncelle()
+        }
+        kap.addView(akilliBildirimAnahtari)
+        gorevHatirlatmaAnahtari = anahtar("Görev hatırlatmaları") { acik ->
+            depo.gorevHatirlatma = acik
+            guncelle()
+        }
+        kap.addView(gorevHatirlatmaAnahtari)
+
+        altBaslik(
+            kap,
+            "Limit uyarısı",
+            "Sosyal medya gibi üst sınırlı hedefler limitin %80'ine ulaşınca ve aşılınca, hedef ve eşik " +
+                "başına günde en çok bir kez bildirim gelir.",
+        )
+        bildirimDurumu = durumGorunumu()
+        kap.addView(bildirimDurumu)
+        bildirimDugmesi = dugme("Bildirim izni ver") { bildirimIzniIste() }
+        kap.addView(bildirimDugmesi)
+        bildirimNotu = aciklama("")
+        kap.addView(bildirimNotu)
+    }
+
+    private fun baglantiyiKur(kap: LinearLayout) {
+        altBaslik(
+            kap,
+            "Panel adresi",
+            "Hedef ekleme, eşik değiştirme ve silme web panelinde yapılır. Panel adresini bir kez gir; " +
+                "tarayıcıda e-posta ve şifrenle giriş yaparsın.",
         )
         panelGirdisi = girdi("https://…pages.dev").apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
             depo.panelAdresi?.let { setText(it) }
         }
-        kok.addView(panelGirdisi)
-        kok.addView(dugme("Kaydet") { panelAdresiniKaydet() })
-        kok.addView(dugme("Paneli aç") { paneliAc(this) })
+        kap.addView(panelGirdisi)
+        kap.addView(dugme("Kaydet") { panelAdresiniKaydet() })
+        kap.addView(dugme("Paneli aç") { paneliAc(this) })
 
-        kok.addView(bolum("Eşleştirme"))
-        eslesmeDurumu = durumGorunumu()
-        kok.addView(eslesmeDurumu)
-        eslesmeFormu = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        eslesmeFormu.addView(
-            aciklama(
-                "Panel › Cihazlar sayfasında “Android yardımcı” türünde bir cihaz oluştur; " +
-                    "anahtarı ve Supabase proje adresini buraya yapıştır. Telefon ve tablet için ayrı cihaz oluştur.",
-            ),
+        altBaslik(
+            kap,
+            "Cihaz anahtarı",
+            "Panel › Cihazlar sayfasında “Android yardımcı” türünde bir cihaz oluştur; anahtarı ve Supabase " +
+                "proje adresini buraya yapıştır. Telefon ve tablet için ayrı cihaz oluştur.",
         )
+        eslesmeDurumu = durumGorunumu()
+        kap.addView(eslesmeDurumu)
+        eslesmeFormu = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         sunucuGirdisi = girdi("Supabase proje adresi (https://…supabase.co)").apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
         }
@@ -541,132 +670,171 @@ class AyarlarActivity : Activity() {
         }
         eslesmeFormu.addView(anahtarGirdisi)
         eslesmeFormu.addView(dugme("Eşleştir") { eslestir() })
-        kok.addView(eslesmeFormu)
+        kap.addView(eslesmeFormu)
         anahtarDegistirDugmesi = dugme("Anahtarı değiştir") {
             eslesmeFormuAcik = !eslesmeFormuAcik
             guncelle()
         }
-        kok.addView(anahtarDegistirDugmesi)
+        kap.addView(anahtarDegistirDugmesi)
         kaldirDugmesi = dugme("Eşleştirmeyi kaldır") { eslesmeyiKaldir() }
-        kok.addView(kaldirDugmesi)
+        kap.addView(kaldirDugmesi)
+    }
 
-        kok.addView(bolum("Kullanım erişimi"))
-        izinDurumu = durumGorunumu()
-        kok.addView(izinDurumu)
-        kok.addView(dugme("Kullanım erişimini aç") { ayarAc(Settings.ACTION_USAGE_ACCESS_SETTINGS) })
+    // ---- Sorunlar
 
-        kok.addView(bolum("Anlık güncelleme (isteğe bağlı)"))
-        kok.addView(
-            aciklama(
-                "Duvar kağıdı ve widget'ın 15 dakikada bir anında güncellenmesini istersen pil kısıtlamasını " +
-                    "kapat. Kapatmazsan da hiçbir veri kaybolmaz: sistem eşitlemeyi geciktirebilir, " +
-                    "uygulamayı açtığında geri kalanı gönderilir.",
+    private fun sorunlariCiz() {
+        val sorunlar = AyarSorunlari.bul(
+            AyarDurumu(
+                eslesmis = depo.eslesmisMi(),
+                kullanimIzni = KullanimIzni.verilmisMi(this),
+                saglikAcik = depo.saglikGonder,
+                saglikKullanilabilir = if (saglikSoruldu) saglikKullanilabilir else null,
+                saglikIzni = saglikIzinleri?.containsAll(HealthConnectKaynagi.OKUMA_IZINLERI) == true,
+                hatirlatmaAcik = depo.akilliBildirim || depo.gorevHatirlatma,
+                bildirimIzni = Bildirimci.izinVarMi(this),
+                sonHata = depo.sonHata,
             ),
         )
-        pilDurumu = durumGorunumu()
-        kok.addView(pilDurumu)
-        kok.addView(
-            aciklama(
-                "Samsung: Ayarlar › Pil › Arka plan kullanım sınırları › Hiç uyutulmayacak uygulamalar " +
-                    "listesine Checkpaper'ı ekle.",
-            ),
-        )
-        kok.addView(
-            dugme("Pil ayarlarını aç") {
-                ayarAc(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+        buyukBaslik.text = AyarSorunlari.baslik(sorunlar.size)
+        sorunKarti.visibility = if (sorunlar.isEmpty()) View.GONE else View.VISIBLE
+        sorunKarti.removeAllViews()
+        // Gönderim sorununun kendi "Yeniden dene" düğmesi var.
+        esitleDugmesi.visibility = if (AyarSorunu.GONDERIM in sorunlar) View.GONE else View.VISIBLE
+        for (sorun in sorunlar) {
+            val ayrinti = when (sorun) {
+                AyarSorunu.GONDERIM -> depo.sonHata
+                AyarSorunu.SAGLIK_IZNI -> saglikIzinNotu
+                else -> null
+            }
+            sorunKarti.addView(sorunSatiri(sorun, ayrinti))
+        }
+    }
+
+    private fun sorunSatiri(sorun: AyarSorunu, ayrinti: String?): View = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(0, dp(6), 0, dp(6))
+        val yazi = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(parcalar.metin(sorun.metin, 16f))
+            if (!ayrinti.isNullOrEmpty()) addView(parcalar.metin(ayrinti, 14f, depo.tema.soluk))
+        }
+        addView(yazi, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(12) })
+        addView(
+            parcalar.metin(sorun.cozum, 15f, SehirRenk.MUREKKEP, kalin = true).apply {
+                gravity = Gravity.CENTER
+                minHeight = dp(44)
+                setPadding(dp(14), dp(8), dp(14), dp(8))
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(12).toFloat()
+                    setColor(SehirRenk.ISIK)
+                }
+                setOnClickListener { sorunuCoz(sorun) }
             },
         )
+    }
 
-        kok.addView(bolum("Sağlık verisi (adım, uyku)"))
-        kok.addView(
-            aciklama(
-                "Health Connect'ten yalnızca günlük toplam adım ve uyku süresi okunur. Yalnızca telefonda aç; " +
-                    "tablette kapalı kalsın (aynı adımlar iki kez sayılmasın).",
-            ),
-        )
-        saglikAnahtari = Switch(this).apply {
-            text = "Sağlık verisi gönder"
-            setTextColor(Tema.YAZI)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            setPadding(0, dp(8), 0, dp(8))
-            isChecked = false
-            setOnCheckedChangeListener { _, acik -> saglikAnahtariDegisti(acik) }
+    private fun sorunuCoz(sorun: AyarSorunu) {
+        when (sorun) {
+            AyarSorunu.BAGLANTI -> grubuAc(Grup.BAGLANTI)
+            AyarSorunu.KULLANIM_IZNI -> ayarAc(Settings.ACTION_USAGE_ACCESS_SETTINGS)
+            AyarSorunu.SAGLIK_YOK -> saglikAyarlariniAc()
+            AyarSorunu.SAGLIK_IZNI -> saglikIzniIste(HealthConnectKaynagi.OKUMA_IZINLERI)
+            AyarSorunu.BILDIRIM_IZNI -> bildirimIzniIste()
+            AyarSorunu.GONDERIM -> esitle(elle = true)
         }
-        anahtarRenkleri(saglikAnahtari)
-        kok.addView(saglikAnahtari)
-        saglikIzinDurumu = durumGorunumu()
-        kok.addView(saglikIzinDurumu)
-        saglikIzinDugmesi = dugme("Sağlık izinlerini ver") { saglikIzniIste(HealthConnectKaynagi.OKUMA_IZINLERI) }
-        kok.addView(saglikIzinDugmesi)
-        arkaPlanIzinDugmesi = dugme("Arka planda okuma iznini ver (isteğe bağlı)") {
-            saglikIzniIste(setOf(HealthConnectKaynagi.ARKA_PLAN_IZNI))
+    }
+
+    // ---- Açılır başlıklar
+
+    private fun grup(grup: Grup, kur: (LinearLayout) -> Unit): View {
+        val icerik = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            kur(this)
         }
-        kok.addView(arkaPlanIzinDugmesi)
-        kok.addView(dugme("Health Connect ayarlarını aç") { saglikAyarlariniAc() })
-        saglikNotu = aciklama("")
-        kok.addView(saglikNotu)
-
-        kok.addView(bolum("Limit bildirimleri"))
-        kok.addView(
-            aciklama(
-                "Sosyal medya gibi üst sınırlı hedefler limitin %80'ine ulaşınca ve aşılınca, hedef ve eşik " +
-                    "başına günde en çok bir kez bildirim gelir.",
-            ),
-        )
-        bildirimDurumu = durumGorunumu()
-        kok.addView(bildirimDurumu)
-        bildirimDugmesi = dugme("Bildirim izni ver") { bildirimIzniIste() }
-        kok.addView(bildirimDugmesi)
-        bildirimNotu = aciklama("")
-        kok.addView(bildirimNotu)
-
-        // ---- Akıllı bildirimler (akşam hatırlatması + gün sonu özeti)
-        kok.addView(bolum("Akıllı bildirimler"))
-        kok.addView(
-            aciklama(
-                "Akşam 20:00 civarı geride olduğun hedef için bir hatırlatma, gün bitimine doğru zincir " +
-                    "özeti. Günde en çok birer kez.",
-            ),
-        )
-        akilliBildirimAnahtari = Switch(this).apply {
-            text = "Akşam hatırlatması ve gün sonu özeti"
-            setTextColor(Tema.YAZI)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-            setPadding(0, dp(8), 0, dp(8))
-            isChecked = depo.akilliBildirim
-            setOnCheckedChangeListener { _, acik ->
-                if (!anahtarGuncelleniyor) depo.akilliBildirim = acik
+        val ok = parcalar.metin("›", 24f, depo.tema.soluk, kalin = true).apply { gravity = Gravity.CENTER }
+        val baslik = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(48)
+            val yazi = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(parcalar.metin(grup.ad, 18f, kalin = true))
+                addView(parcalar.metin(grup.icinde, 14f, depo.tema.soluk))
+            }
+            addView(yazi, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(ok, LinearLayout.LayoutParams(dp(32), dp(32)))
+            setOnClickListener {
+                acikGrup = if (acikGrup == grup) null else grup
+                gruplariGoster()
             }
         }
-        anahtarRenkleri(akilliBildirimAnahtari)
-        kok.addView(akilliBildirimAnahtari)
-
-        kok.addView(bolum("Eşitleme"))
-        esitleDugmesi = dugme("Şimdi eşitle") { esitle(elle = true) }
-        kok.addView(esitleDugmesi)
-        sonEsitleme = aciklama("")
-        kok.addView(sonEsitleme)
-        sonHata = aciklama("").apply { setTextColor(Tema.KIRMIZI) }
-        kok.addView(sonHata)
-
-        kaydirici = ScrollView(this).apply {
-            isFillViewport = true
-            // Sistem çubuğu boşlukları ScrollView'a verilir (içeriğe değil): padding alanı kırpıldığından
-            // kaydırılan içerik üstte saat/pil çubuğunun, altta gezinme çubuğunun altına girmez.
-            clipToPadding = true
-            setOnApplyWindowInsetsListener { gorunum, insets ->
-                // targetSdk 35 (Android 15): pencere kenardan kenara çizilir, boşluklar elle eklenir.
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                    val cubuk = insets.getInsets(
-                        WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
-                    )
-                    gorunum.setPadding(cubuk.left, cubuk.top, cubuk.right, cubuk.bottom)
-                }
-                insets
-            }
-            addView(kok)
+        grupGorunumleri[grup] = GrupGorunumu(baslik, ok, icerik)
+        return parcalar.kart().apply {
+            addView(baslik)
+            addView(icerik)
         }
-        return kaydirici
+    }
+
+    private fun gruplariGoster() {
+        for ((grup, g) in grupGorunumleri) {
+            val acik = grup == acikGrup
+            g.icerik.visibility = if (acik) View.VISIBLE else View.GONE
+            g.ok.rotation = if (acik) 90f else 0f
+            g.baslik.contentDescription = "${grup.ad}, ${if (acik) "açık" else "kapalı"}. ${grup.icinde}"
+        }
+    }
+
+    private fun grubuAc(grup: Grup) {
+        acikGrup = grup
+        gruplariGoster()
+        kaydirici.post {
+            val kart = grupGorunumleri[grup]?.baslik?.parent as? View ?: return@post
+            kaydirici.smoothScrollTo(0, kart.top)
+        }
+    }
+
+    /** Alt başlık; açıklaması "?" ile açılır. */
+    private fun altBaslik(kap: LinearLayout, ad: String, bilgi: String) {
+        val metin = aciklama(bilgi).apply { visibility = View.GONE }
+        val satir = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(12), 0, 0)
+            addView(
+                parcalar.metin(ad, 16f, kalin = true),
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f),
+            )
+            addView(
+                yuvarlakDugme("?", 16f, "$ad nedir") {
+                    metin.visibility = if (metin.visibility == View.GONE) View.VISIBLE else View.GONE
+                },
+                LinearLayout.LayoutParams(dp(44), dp(44)),
+            )
+        }
+        kap.addView(satir)
+        kap.addView(metin)
+    }
+
+    private fun yuvarlakDugme(yazi: String, boyut: Float, ad: String, tiklama: () -> Unit) =
+        parcalar.metin(yazi, boyut).apply {
+            contentDescription = ad
+            gravity = Gravity.CENTER
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Tema.CAM)
+                setStroke(dp(1), Tema.CAM_KENAR)
+            }
+            setOnClickListener { tiklama() }
+        }
+
+    private fun anahtar(ad: String, degisti: (Boolean) -> Unit) = Switch(this).apply {
+        text = ad
+        setTextColor(Tema.YAZI)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+        minimumHeight = dp(48)
+        anahtarRenkleri(this)
+        setOnCheckedChangeListener { _, acik -> if (!anahtarGuncelleniyor) degisti(acik) }
     }
 
     /** Dört tema için iki satırlık seçilebilir önizleme kartları. */
@@ -745,21 +913,10 @@ class AyarlarActivity : Activity() {
         return kap
     }
 
-    private fun baslik(metin: String, sp: Int) = TextView(this).apply {
-        text = metin
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, sp.toFloat())
-        setTypeface(typeface, Typeface.BOLD)
-        setTextColor(Tema.YAZI)
-    }
-
-    private fun bolum(metin: String) = baslik(metin, 18).apply {
-        setPadding(0, dp(24), 0, dp(4))
-    }
-
     private fun aciklama(metin: String) = TextView(this).apply {
         text = metin
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-        setTextColor(Tema.SOLUK)
+        setTextColor(depo.tema.soluk)
         setPadding(0, dp(4), 0, dp(4))
     }
 
@@ -833,6 +990,7 @@ class AyarlarActivity : Activity() {
     companion object {
         /** İzin penceresi bu süreden kısa sürede sonuçla döndüyse hiç gösterilmemiş sayılır. */
         private const val HIZLI_DONUS_MS = 1_500L
+        private const val ACIK_GRUP = "acik_grup"
         private const val ISTEK_SAGLIK = 4101
         private const val ISTEK_BILDIRIM = 4102
 
@@ -845,7 +1003,9 @@ class AyarlarActivity : Activity() {
             if (adres.isNullOrEmpty()) {
                 Toast.makeText(etkinlik, "Önce ayarlardan panel adresini gir", Toast.LENGTH_LONG).show()
                 if (etkinlik !is AyarlarActivity) {
-                    etkinlik.startActivity(Intent(etkinlik, AyarlarActivity::class.java))
+                    etkinlik.startActivity(
+                        Intent(etkinlik, AyarlarActivity::class.java).putExtra(ACIK_GRUP, Grup.BAGLANTI.name),
+                    )
                 }
                 return
             }

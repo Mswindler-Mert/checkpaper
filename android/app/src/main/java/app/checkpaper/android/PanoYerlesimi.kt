@@ -14,12 +14,25 @@ data class PanoYerlesimPlani(
     val hedefKartlariCiftliMi: Boolean,
 )
 
+/** Büyük widget'ta alt görev bölümünün görünme ve satır planı (saf JVM; Android sınıfı kullanmaz). */
+data class WidgetGorevPlani(
+    val goster: Boolean,
+    val gosterilenSatir: Int,
+    val fazlaSatir: Int,
+)
+
 object PanoYerlesimi {
     /** Material 3 Medium / tablet eşiği: 600dp ve üstü iki sütunlu düzen. */
     const val TABLET_ESIK_DP = 600
 
     /** Geniş tablet yatay eşiği: sağ sütunda hedef kartlarını çiftli satırlara böler. */
     const val GENIS_TABLET_ESIK_DP = 840
+
+    /** Büyük widget'ta hedefleri kırpmadan görev bölümünün açılması için en düşük yükseklik (dp). */
+    const val WIDGET_GOREV_YUKSEKLIK_ESIK_DP = 200
+
+    /** Widget görev bölümünde gösterilebilecek en çok görev satırı sayısı. */
+    const val WIDGET_GOREV_EN_COK_SATIR = 3
 
     /**
      * Mevcut pencere genişliği (`screenWidthDp`) ve en küçük ekran genişliğine
@@ -77,5 +90,26 @@ object PanoYerlesimi {
             i += 2
         }
         return satirlar
+    }
+
+    /**
+     * Widget boyutuna ve görev sayılarına göre alt görev bölümünün görünme ve satır kararı.
+     * Küçük genişlikte (`WidgetMetni.kucukMu`), yeterli yükseklik yoksa (`< WIDGET_GOREV_YUKSEKLIK_ESIK_DP`),
+     * ya da gösterilecek hiç görev yoksa (`toplamGorevSayisi <= 0`) görev bölümü açılmaz.
+     */
+    fun widgetGorevPlani(
+        genislikDp: Int,
+        yukseklikDp: Int,
+        acikGorevSayisi: Int,
+        toplamGorevSayisi: Int = acikGorevSayisi,
+    ): WidgetGorevPlani {
+        val toplam = toplamGorevSayisi.coerceAtLeast(0)
+        val acik = acikGorevSayisi.coerceAtLeast(0)
+        if (WidgetMetni.kucukMu(genislikDp) || yukseklikDp < WIDGET_GOREV_YUKSEKLIK_ESIK_DP || toplam == 0) {
+            return WidgetGorevPlani(goster = false, gosterilenSatir = 0, fazlaSatir = 0)
+        }
+        val gosterilen = minOf(acik, WIDGET_GOREV_EN_COK_SATIR)
+        val fazla = (acik - gosterilen).coerceAtLeast(0)
+        return WidgetGorevPlani(goster = true, gosterilenSatir = gosterilen, fazlaSatir = fazla)
     }
 }

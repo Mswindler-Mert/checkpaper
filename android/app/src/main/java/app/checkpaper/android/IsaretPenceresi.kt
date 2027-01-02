@@ -2,6 +2,7 @@ package app.checkpaper.android
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Context
 import android.text.InputType
 import android.widget.EditText
 import android.widget.Toast
@@ -20,7 +21,7 @@ object IsaretPenceresi {
         if (antrenman) {
             // Haftalık antrenman: o güne 1 antrenman ve türü (sıradaki antrenman döngüsü nottan okur).
             for (tur in Isaretler.ANTRENMAN_TURLERI) {
-                secenekler.add("$tur yapıldı" to { gonder(etkinlik, hedef, tarih, 1.0, tur, bitti) })
+                secenekler.add("$tur yapıldı" to { gonder(etkinlik, hedef, tarih, 1.0, tur, bitti = bitti) })
             }
         } else {
             val tam = if (hedef.tamEsik > 0) hedef.tamEsik else 1.0
@@ -30,11 +31,11 @@ object IsaretPenceresi {
                 "Limit içinde kaldım (0 ${hedef.birim})"
             }
             val deger = if (hedef.yon == "en_az") tam else 0.0
-            secenekler.add(etiket to { gonder(etkinlik, hedef, tarih, deger, "", bitti) })
+            secenekler.add(etiket to { gonder(etkinlik, hedef, tarih, deger, "", bitti = bitti) })
         }
         secenekler.add("Değer gir…" to { degerSor(etkinlik, hedef, tarih, bitti) })
         if (hedef.bugunkuDeger != null) {
-            secenekler.add("Bugünkü işareti kaldır" to { gonder(etkinlik, hedef, tarih, null, "", bitti) })
+            secenekler.add("Bugünkü işareti kaldır" to { gonder(etkinlik, hedef, tarih, null, "", bitti = bitti) })
         }
 
         val mevcut = hedef.bugunkuDeger?.let {
@@ -64,19 +65,30 @@ object IsaretPenceresi {
                 if (deger == null || deger < 0) {
                     Toast.makeText(etkinlik, "Geçerli bir sayı gir", Toast.LENGTH_SHORT).show()
                 } else {
-                    gonder(etkinlik, hedef, tarih, deger, hedef.not, bitti)
+                    gonder(etkinlik, hedef, tarih, deger, hedef.not, bitti = bitti)
                 }
             }
             .setNegativeButton("Vazgeç", null)
             .show()
     }
 
-    private fun gonder(
+    /** Ağa çıkmadan, kuyruğun son hâliyle yeniden çizer. */
+    private fun widgetiCiz(uygulama: Context) {
+        try {
+            WidgetGoruntusu.hepsiniCiz(uygulama)
+        } catch (e: Exception) {
+            // Çizim bir sonraki yenilemede tamamlanır.
+        }
+    }
+
+    /** `sessiz`: başarı ve çevrimdışı kayıt için ayrıca bildirim balonu gösterilmez (hata her zaman yazılır). */
+    fun gonder(
         etkinlik: Activity,
         hedef: IsaretHedefi,
         tarih: String,
         deger: Double?,
         not: String,
+        sessiz: Boolean = false,
         bitti: () -> Unit,
     ) {
         val depo = Depo(etkinlik)
@@ -87,19 +99,12 @@ object IsaretPenceresi {
             return
         }
         val uygulama = etkinlik.applicationContext
+        // Kuyruğa çağıranın iş parçacığında yazılır: kararların sırası dokunuş sırasıdır.
+        val kayit = IsaretKuyrugu.karar(depo, BekleyenIsaret(hedef.hedefId, tarih, deger, not), bugun = tarih)
         yurutucu.execute {
-            val sonuc = Isaretler.gonderSonuc(
-                HttpEsitlemeIstemcisi(),
-                adres,
-                anahtar,
-                hedef.hedefId,
-                tarih,
-                deger,
-                not,
-            )
+            val sonuc = IsaretKuyrugu.gonderKarar(HttpEsitlemeIstemcisi(), adres, anahtar, depo, kayit)
             val metin = when (sonuc) {
                 IsaretGonderimSonucu.Basarili -> {
-                    IsaretKuyrugu.kaldir(depo, hedef.hedefId, tarih)
                     // Özeti yeniden çek: pano, widget ve bildirimler yeni değeri görsün.
                     try {
                         WidgetYenileyici.yenile(uygulama)
@@ -109,25 +114,20 @@ object IsaretPenceresi {
                     if (deger == null) "İşaret kaldırıldı" else "${hedef.baslik} işaretlendi"
                 }
                 is IsaretGonderimSonucu.GeciciHata -> {
-                    IsaretKuyrugu.ekle(
-                        depo,
-                        BekleyenIsaret(hedef.hedefId, tarih, deger, not),
-                        bugun = tarih,
-                    )
                     EsitlemeYonetici.kuyrukIcinPlanla(uygulama)
-                    // Widget bekleyen işareti hemen göstersin (ağa çıkmadan yeniden çizer).
-                    try {
-                        WidgetGoruntusu.hepsiniCiz(uygulama)
-                    } catch (e: Exception) {
-                        // Çizim bir sonraki yenilemede tamamlanır.
-                    }
+                    widgetiCiz(uygulama)
                     "Çevrimdışı kaydedildi, ağ gelince gönderilecek"
                 }
-                is IsaretGonderimSonucu.KaliciHata -> sonuc.mesaj
+                is IsaretGonderimSonucu.KaliciHata -> {
+                    widgetiCiz(uygulama)
+                    sonuc.mesaj
+                }
             }
             etkinlik.runOnUiThread {
                 if (etkinlik.isFinishing || etkinlik.isDestroyed) return@runOnUiThread
-                Toast.makeText(etkinlik, metin, Toast.LENGTH_SHORT).show()
+                if (!sessiz || sonuc is IsaretGonderimSonucu.KaliciHata) {
+                    Toast.makeText(etkinlik, metin, Toast.LENGTH_SHORT).show()
+                }
                 bitti()
             }
         }

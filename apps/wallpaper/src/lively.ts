@@ -13,6 +13,8 @@ export interface LivelyAyarlari {
   sunucuAdresi: string
   /** Arkaplan teması (Lively açılır listesi; geliştirmede `?tema=kuzey`). */
   tema: TemaKimligi
+  /** Görev kutusunun görünürlüğü (Lively onay kutusu; alan gönderilmezse açık sayılır). */
+  gorevleriGoster: boolean
 }
 
 type Dinleyici = (ayarlar: LivelyAyarlari) => void
@@ -21,6 +23,7 @@ let ayarlar: LivelyAyarlari = {
   cihazAnahtari: '',
   sunucuAdresi: '',
   tema: temaCoz(new URLSearchParams(window.location.search).get('tema')),
+  gorevleriGoster: true,
 }
 const dinleyiciler = new Set<Dinleyici>()
 
@@ -33,6 +36,12 @@ declare global {
 window.livelyPropertyListener = (ad, deger) => {
   if (ad === 'tema') {
     ayarlar = { ...ayarlar, tema: temaCoz(deger) }
+    for (const d of dinleyiciler) d(ayarlar)
+    return
+  }
+  if (ad === 'gorevleriGoster') {
+    if (typeof deger !== 'boolean') return
+    ayarlar = { ...ayarlar, gorevleriGoster: deger }
     for (const d of dinleyiciler) d(ayarlar)
     return
   }
