@@ -102,7 +102,7 @@ Bugün geçerli kurallar `CLAUDE.md`'dedir; çelişkide o geçerlidir. Yeni kara
   (izin kapalı) eşik gönderilmiş sayılmaz. Bildirim kanalı `limit_uyarilari`, Android 13+ `POST_NOTIFICATIONS`. Haftalık ve
   `daily_metrics` tabanlı hedefler için uyarı yok.
 - Android yayını: `android-v<versionName>` etiketi `android-release.yml`'i çalıştırır (test + lint + imzalı release APK + SHA-256 → GitHub
-  Release, `--latest=false`). Etiket `versionName` ile uyuşmazsa ya da keystore secret'ı eksikse hata verir. Şu anki sürüm 0.5.0 (`versionCode = 6`).
+  Release, `--latest=false`). Etiket `versionName` ile uyuşmazsa ya da keystore secret'ı eksikse hata verir. Şu anki sürüm 0.6.0 (`versionCode = 7`).
 - Android CI/imza: yerelde SDK gerekmez; `android.yml` birim test + lint + debug APK artifact üretir, release'i yalnızca derler. Keystore secret'ları
   (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`) tanımlı değilse standart debug
   imzasına düşer. Gradle wrapper repoda yok (sürüm workflow'da sabit).
