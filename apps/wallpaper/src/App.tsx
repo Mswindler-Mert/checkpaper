@@ -10,7 +10,7 @@ import {
   type Girdi,
   type Kart,
 } from '@checkpaper/core'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
 import { DersPanosu } from './bilesenler/DersPanosu.tsx'
 import { DurumSatiri } from './bilesenler/DurumSatiri.tsx'
@@ -44,10 +44,13 @@ import { useDakikaDamgasi } from './veri/zamanlayici.ts'
 /** Antrenman hedefi (haftalık ya da günlük) sıradaki Push/Pull/Bacak bilgisini taşır. */
 const ANTRENMAN_METRIGI = 'antrenman_sayisi'
 
-/** 1366×768 gibi kısa ekranlarda görev kutusu saat bloğunu sıkıştırmasın diye daha az satır gösterir. */
-function gorevSatirLimitiSec(): number {
-  if (typeof window === 'undefined') return 5
-  return window.innerHeight < 840 ? 3 : 5
+/**
+ * 1366×768 gibi kısa ekranlarda görev kutusu saat bloğunu sıkıştırmasın diye daha az satır gösterir.
+ * Gece Şehri'nde sol alan şehrin üstünde durduğundan daha da kısadır.
+ */
+function gorevSatirLimitiSec(yukseklik: number, tema: string): number {
+  if (yukseklik >= 840) return 5
+  return tema === 'sehir' && yukseklik < 800 ? 2 : 3
 }
 
 /** Ders panosu açıkken görev kutusu ancak bu kadar ders varken sığar, o zaman da kısa çizilir. */
@@ -55,14 +58,15 @@ const GOREVLI_DERS_EN_COK = 4
 const DERS_PANOSUNDA_GOREV = 2
 
 export function App() {
-  const [ayarlar, setAyarlar] = useState(livelyAyarlariniAl)
-  const [gorevSatirLimiti, setGorevSatirLimiti] = useState(gorevSatirLimitiSec)
+  // Lively kayıtlı ayarları sayfa açılırken bir kez yollar; abonelikten önce gelen de okunur.
+  const ayarlar = useSyncExternalStore(livelyAyarlariniDinle, livelyAyarlariniAl)
+  const [yukseklik, setYukseklik] = useState(() => window.innerHeight)
+  const gorevSatirLimiti = gorevSatirLimitiSec(yukseklik, ayarlar.tema)
   const simdi = useDakikaDamgasi()
   const palet = temaPaleti(ayarlar.tema)
 
-  useEffect(() => livelyAyarlariniDinle(setAyarlar), [])
   useEffect(() => {
-    const guncelle = () => setGorevSatirLimiti(gorevSatirLimitiSec())
+    const guncelle = () => setYukseklik(window.innerHeight)
     window.addEventListener('resize', guncelle)
     return () => window.removeEventListener('resize', guncelle)
   }, [])
@@ -138,6 +142,7 @@ export function App() {
             ozet={gorevlerOzeti}
             bugun={ozet.bugun}
             saatDilimi={girdi.ayarlar.saatDilimi}
+            gunBaslangici={girdi.ayarlar.gunBaslangici}
             enCokSatir={dersler ? DERS_PANOSUNDA_GOREV : gorevSatirLimiti}
           />
         )}

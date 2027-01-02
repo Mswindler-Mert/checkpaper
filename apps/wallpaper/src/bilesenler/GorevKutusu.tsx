@@ -1,4 +1,4 @@
-import { sonTarihCoz, type GunAnahtari } from '@checkpaper/core'
+import { gunAnahtari, sonTarihCoz, type GunAnahtari } from '@checkpaper/core'
 import { memo, type CSSProperties } from 'react'
 
 import type { GorevOzetiSonucu } from '../veri/ozetOnbellek.ts'
@@ -13,11 +13,13 @@ export const GorevKutusu = memo(function GorevKutusu({
   ozet,
   bugun,
   saatDilimi,
+  gunBaslangici,
   enCokSatir = VARSAYILAN_EN_COK_SATIR,
 }: {
   ozet: GorevOzetiSonucu
   bugun: GunAnahtari
   saatDilimi: string
+  gunBaslangici: string
   enCokSatir?: number
 }) {
   if (ozet.acik.length === 0 && ozet.bugunToplam === 0) {
@@ -51,7 +53,12 @@ export const GorevKutusu = memo(function GorevKutusu({
             const isAdi = gorev.isAdi.trim()
             const sonTarih =
               gorev.sonTarihMs !== null ? sonTarihCoz(gorev.sonTarihMs, saatDilimi) : null
-            const saat = sonTarih && sonTarih.tarih <= bugun ? sonTarih.saat : null
+            // Gün, görevin listeye girdiği günle aynı sınırdan hesaplanır: 00:30 hâlâ bu gecedir.
+            const saat =
+              sonTarih &&
+              gunAnahtari(new Date(gorev.sonTarihMs!), gunBaslangici, saatDilimi) <= bugun
+                ? sonTarih.saat
+                : null
 
             return (
               <li key={gorev.id} className="gorev-satir">

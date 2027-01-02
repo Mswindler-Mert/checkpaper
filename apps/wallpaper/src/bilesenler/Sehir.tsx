@@ -46,24 +46,38 @@ function pencereler() {
 const { sonuk: SONUK, yanik: YANIK } = pencereler()
 const GOVDELER = BINALAR.map(([x, en, boy]) => `M${x} ${ZEMIN}v-${boy}h${en}v${boy}z`).join('')
 
+/**
+ * Çizim iki kez yan yana dizilir: çok geniş ekranda (21:9, 32:9) şehir büyüyüp yazıların üstüne
+ * tırmanmaz, yana doğru uzar.
+ */
+const DILIMLER = [0, EN]
+
 /** Yerin üstünde duran şehir. Sağdaki kutular da aynı yere oturur; şehir onların arkasına çizilmez. */
 export function Sehir() {
   return (
     <>
-      <svg className="sehir" viewBox={`0 0 ${EN} ${ZEMIN}`} preserveAspectRatio="xMinYMax slice">
-        <g transform={`translate(0 ${ZEMIN}) scale(1.42 0.62) translate(0 -742)`}>
-          <path
-            fill="#183f73"
-            d="M-10 742V417H43V476H115V375H176V432H252V418H330V415H372V376H410V459H478V463H551V401H601V423H669V432H742V411H805V463H852V473H930V443H1001V407H1039V472H1081V487H1156V393H1213V387H1252V432H1307V400H1383V742Z"
-          />
-          <path
-            fill="#14355f"
-            d="M-10 742V477H65V537H128V571H185V444H252V552H327V562H394V475H486V457H542V464H634V529H690V559H751V539H804V556H882V474H977V546H1073V520H1137V515H1226V465H1318V504H1369V471H1428V742Z"
-          />
-        </g>
-        <path fill="#0a203d" d={GOVDELER} />
-        <path fill="#1f4577" d={SONUK} />
-        <path fill="#ffcf3f" d={YANIK} />
+      <svg
+        className="sehir"
+        viewBox={`0 0 ${EN * DILIMLER.length} ${ZEMIN}`}
+        preserveAspectRatio="xMinYMax slice"
+      >
+        {DILIMLER.map((x) => (
+          <g key={x} transform={`translate(${x} 0)`}>
+            <g transform={`translate(0 ${ZEMIN}) scale(1.42 0.62) translate(0 -742)`}>
+              <path
+                fill="#183f73"
+                d="M-10 742V417H43V476H115V375H176V432H252V418H330V415H372V376H410V459H478V463H551V401H601V423H669V432H742V411H805V463H852V473H930V443H1001V407H1039V472H1081V487H1156V393H1213V387H1252V432H1307V400H1383V742Z"
+              />
+              <path
+                fill="#14355f"
+                d="M-10 742V477H65V537H128V571H185V444H252V552H327V562H394V475H486V457H542V464H634V529H690V559H751V539H804V556H882V474H977V546H1073V520H1137V515H1226V465H1318V504H1369V471H1428V742Z"
+              />
+            </g>
+            <path fill="#0a203d" d={GOVDELER} />
+            <path fill="#1f4577" d={SONUK} />
+            <path fill="#ffcf3f" d={YANIK} />
+          </g>
+        ))}
       </svg>
       <div className="sehir-yer" />
     </>

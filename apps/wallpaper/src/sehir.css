@@ -41,23 +41,20 @@
   bottom: var(--yer);
   width: 100%;
   height: var(--sehir-boyu);
-  /* Çok geniş ekranda çizim büyür; uzak binaların tepesi kesilmesin. */
-  overflow: visible;
 }
 [data-tema='sehir'][data-panolu='true'] .sehir {
-  --ust: -60%;
   /* Sağdaki kutuların arkası boş kalır: aralarından bina parçası görünmesin. */
   --sag-pay: max(2.5rem, 4.5vw);
-  --sag-en: min(50vw, 49rem);
+  --sag-en: min(50vw - 0.6rem, 49rem);
   --sol-kesim: calc(100% - var(--sag-pay) - var(--sag-en) + 0.5rem);
   --sag-kesim: calc(100% - var(--sag-pay) - 0.5rem);
   clip-path: polygon(
-    0 var(--ust),
-    var(--sol-kesim) var(--ust),
+    0 0%,
+    var(--sol-kesim) 0%,
     var(--sol-kesim) 100%,
     var(--sag-kesim) 100%,
-    var(--sag-kesim) var(--ust),
-    100% var(--ust),
+    var(--sag-kesim) 0%,
+    100% 0%,
     100% 100%,
     0 100%
   );
@@ -65,18 +62,18 @@
 /* Ders panosu açıkken onun arkası da boştur. */
 [data-tema='sehir'][data-dersli='true'] .sehir {
   --sol-bas: calc(max(2.5rem, 5.5vw) + 0.5rem);
-  --sol-son: calc(max(2.5rem, 5.5vw) + min(40vw, 38rem) - 0.5rem);
+  --sol-son: calc(max(2.5rem, 5.5vw) + min(40vw - 0.6rem, 38rem) - 0.5rem);
   clip-path: polygon(
-    0 var(--ust),
-    var(--sol-bas) var(--ust),
+    0 0%,
+    var(--sol-bas) 0%,
     var(--sol-bas) 100%,
     var(--sol-son) 100%,
-    var(--sol-son) var(--ust),
-    var(--sol-kesim) var(--ust),
+    var(--sol-son) 0%,
+    var(--sol-kesim) 0%,
     var(--sol-kesim) 100%,
     var(--sag-kesim) 100%,
-    var(--sag-kesim) var(--ust),
-    100% var(--ust),
+    var(--sag-kesim) 0%,
+    100% 0%,
     100% 100%,
     0 100%
   );
@@ -171,6 +168,17 @@
 [data-tema='sehir'] .isaret-menu {
   background: #071a33;
   outline: 0.12rem solid #24508c;
+}
+/* Hata bildirimi görev kutusunun üstünde açılır; ondan ayrılsın. */
+[data-tema='sehir'] .geri-alma-bildirim {
+  background: #4a2024;
+  outline: 0.12rem solid #ff7a6b;
+}
+/* Kısa ekran (1080p'de %150 ölçek): görev kutusu ezilmesin. */
+@media (max-height: 800px) {
+  [data-tema='sehir'] .sol-alan {
+    gap: 0.9rem;
+  }
 }
 /* En alttaki kutu yere oturur, bina gibi. */
 [data-tema='sehir'] .alt-serit {
