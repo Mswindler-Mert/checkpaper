@@ -1,12 +1,12 @@
 import { useOturum } from '../oturum/oturumBaglami.ts'
 
 export function HesapKutusu() {
-  const { oturum, cikisYap } = useOturum()
+  const { kullanici, cikisYap } = useOturum()
   return (
     <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gece-900 p-5">
       <div className="min-w-0">
         <h3 className="font-semibold text-gece-100">Hesap</h3>
-        <p className="text-sm break-all text-gece-400">{oturum.user.email}</p>
+        <p className="text-sm break-all text-gece-400">{kullanici.email}</p>
       </div>
       <button
         type="button"

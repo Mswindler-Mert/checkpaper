@@ -1,3 +1,4 @@
+import { CevrimdisiSeridi } from './bilesenler/CevrimdisiSeridi.tsx'
 import { GeriAlCubugu } from './bilesenler/GeriAlCubugu.tsx'
 import { HataKutusu } from './bilesenler/HataKutusu.tsx'
 import { Kabuk, SayfaBasligi } from './bilesenler/Kabuk.tsx'
@@ -46,6 +47,7 @@ function PanelIcerigi() {
 
   return (
     <Kabuk sayfa={sayfa}>
+      <CevrimdisiSeridi />
       {hata !== null && (
         <div className="mb-4">
           <HataKutusu hata={hata} tekrarDene={yenile} />
