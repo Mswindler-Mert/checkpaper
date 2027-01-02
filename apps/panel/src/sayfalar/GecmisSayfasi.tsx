@@ -5,7 +5,6 @@ import {
   gunEkle,
   gunlukKartlariHesapla,
   hedefAktifMi,
-  isoHaftaGunu,
   metrikBirimEtiketi,
   type DurumOzeti,
   type Girdi,
@@ -14,6 +13,7 @@ import {
 } from '@checkpaper/core'
 import { useState } from 'react'
 
+import { uzunTarihMetni } from '../bilesenler/gorevMetni.ts'
 import { HataKutusu } from '../bilesenler/HataKutusu.tsx'
 import { HedefKarti } from '../bilesenler/HedefKarti.tsx'
 import { ManuelGiris } from '../bilesenler/ManuelGiris.tsx'
@@ -22,7 +22,6 @@ import { YillikIzgara } from '../bilesenler/YillikIzgara.tsx'
 import { ZincirOzeti } from '../bilesenler/ZincirOzeti.tsx'
 import { useIsaretMutasyonlari } from '../kancalar/useIsaretMutasyonlari.ts'
 
-const GUN_ADLARI = ['', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'] as const
 const GECMIS_GUN_SAYISI = 60
 
 const HALKA_STILI: Record<Halka, { etiket: string; sinif: string }> = {
@@ -68,8 +67,8 @@ export function GecmisSayfasi({
                 key={gun}
                 className="flex items-center justify-between gap-3 rounded-lg border border-gece-800/80 bg-gece-900 px-3 py-2"
               >
-                <span className="font-mono text-sm text-gece-300">
-                  {gun} <span className="text-gece-500">{GUN_ADLARI[isoHaftaGunu(gun)]}</span>
+                <span className="font-semibold text-gece-100">
+                  {uzunTarihMetni(gun)}
                   {bugunMu ? <span className="ml-1.5 text-xs text-isik-400">bugün</span> : null}
                 </span>
                 <span className="flex items-center gap-2">
@@ -92,7 +91,7 @@ export function GecmisSayfasi({
 
       <Modal
         acik={secilenGun !== null}
-        baslik={secilenGun ? `${secilenGun} günü` : 'Gün'}
+        baslik={secilenGun ? uzunTarihMetni(secilenGun) : 'Gün'}
         kapat={() => setSecilenGun(null)}
       >
         {secilenGun && <GunDetayi gun={secilenGun} bugun={bugun} girdi={girdi} />}

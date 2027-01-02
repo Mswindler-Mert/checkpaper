@@ -167,7 +167,6 @@ export function DersFormu({
           type="checkbox"
           checked={kapsamBelli}
           onChange={(o) => setKapsamBelli(o.target.checked)}
-          className="size-4 accent-isik-500"
         />
         Sınav kapsamı belli
       </label>
@@ -242,12 +241,7 @@ export function KonuFormu({
         />
       </Alan>
       <label className="flex items-center gap-2.5 text-sm text-gece-200">
-        <input
-          type="checkbox"
-          checked={zayif}
-          onChange={(o) => setZayif(o.target.checked)}
-          className="size-4 accent-isik-500"
-        />
+        <input type="checkbox" checked={zayif} onChange={(o) => setZayif(o.target.checked)} />
         Bu konuda zorlanıyorum
       </label>
       <FormAlti

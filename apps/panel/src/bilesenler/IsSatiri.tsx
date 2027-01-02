@@ -2,8 +2,8 @@ import type { ReactNode } from 'react'
 
 import { Simge } from './Simge.tsx'
 
-/** İş kutusu yerine pencere: bitince ışığı yanar. */
-export function Pencere({
+/** Yuvarlak onay: boşken karanlık, iş bitince ay gibi yanar. */
+export function Onay({
   yanik,
   etiket,
   onClick,
@@ -15,7 +15,7 @@ export function Pencere({
   onClick?: () => void
   vurgu?: boolean
 }) {
-  // Dokunulamayan pencere boş çerçevedir: düğme sanılmasın.
+  // Dokunulamayan onay boş çerçevedir: düğme sanılmasın.
   const renk = yanik
     ? 'bg-isik-500 text-murekkep'
     : onClick
@@ -24,7 +24,7 @@ export function Pencere({
   const kutu = (
     <span
       aria-hidden="true"
-      className={`flex h-7 w-6 items-center justify-center rounded-[5px] text-base font-extrabold transition-colors duration-300 motion-reduce:transition-none ${renk} ${
+      className={`flex size-8 items-center justify-center rounded-full text-base font-extrabold transition-colors duration-300 motion-reduce:transition-none ${renk} ${
         vurgu ? 'ring-2 ring-mercan-500' : ''
       }`}
     >
@@ -48,16 +48,16 @@ export function Pencere({
   )
 }
 
-/** Bugün listesinin satırı: pencere, başlık, altında kısa bilgi, sağda tek değer. */
+/** Bugün listesinin satırı: onay, başlık, altında kısa bilgi, sağda tek değer. */
 export function IsSatiri({
-  pencere,
+  onay,
   baslik,
   bitti = false,
   bilgi,
   sag,
   onClick,
 }: {
-  pencere: ReactNode
+  onay: ReactNode
   baslik: string
   bitti?: boolean
   bilgi?: ReactNode
@@ -78,7 +78,7 @@ export function IsSatiri({
   )
   return (
     <div className="flex min-h-14 items-center gap-2">
-      {pencere}
+      {onay}
       {onClick ? (
         <button
           type="button"
@@ -95,7 +95,7 @@ export function IsSatiri({
   )
 }
 
-/** Pencere yerinde duran simge: ders ve sınav satırları. */
+/** Onay yerinde duran simge: ders ve sınav satırları. */
 export function Isaret({ ad }: { ad: 'bugun' | 'plan' }) {
   return (
     <span className="flex size-11 shrink-0 items-center justify-center text-isik-300">

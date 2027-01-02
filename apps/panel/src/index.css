@@ -103,6 +103,22 @@
     outline: 3px solid #fff;
     outline-offset: 2px;
   }
+  /* Formlardaki onay kutusu: listedeki yuvarlak onayla aynı dil. */
+  input[type='checkbox'] {
+    appearance: none;
+    flex-shrink: 0;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 2px solid var(--color-gece-700);
+    border-radius: 50%;
+    background: var(--color-gece-950) center / 1rem no-repeat;
+    cursor: pointer;
+  }
+  input[type='checkbox']:checked {
+    border-color: var(--color-isik-500);
+    background-color: var(--color-isik-500);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231b1400' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.5 3.5L13 4.5'/%3E%3C/svg%3E");
+  }
   ::placeholder {
     color: var(--color-gece-500);
   }

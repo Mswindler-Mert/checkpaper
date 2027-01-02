@@ -14,6 +14,7 @@ import {
 } from '@checkpaper/core'
 import { useState, type FormEvent } from 'react'
 
+import { esikMetni, uzunTarihMetni } from '../bilesenler/gorevMetni.ts'
 import { ondalikSayiCoz } from '../db/donustur.ts'
 
 const GUN_KISALTMALARI: readonly { gun: number; ad: string }[] = [
@@ -221,8 +222,8 @@ export function HedefFormu({
             onChange={(o) => setYon(o.target.value as Yon)}
             className="rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 text-sm text-gece-100 disabled:opacity-60"
           >
-            <option value="en_az">En az (≥)</option>
-            <option value="en_cok">En çok / limit (≤)</option>
+            <option value="en_az">En az</option>
+            <option value="en_cok">En çok (sınır)</option>
           </select>
         </label>
       </div>
@@ -247,7 +248,7 @@ export function HedefFormu({
       {mevcutHedef && (
         <p className="text-xs text-gece-500">
           Geçmiş halkaların bozulmaması için metrik, periyot ve yön sonradan değiştirilemez. Eşik
-          değişikliği bugünden ({bugun}) itibaren yeni sürüm açar.
+          değişikliği bugünden itibaren geçerli olur.
         </p>
       )}
 
@@ -337,7 +338,6 @@ export function HedefFormu({
           type="checkbox"
           checked={arkaplandaGoster}
           onChange={(o) => setArkaplandaGoster(o.target.checked)}
-          className="size-4 accent-isik-500"
         />
         Lively masaüstü arkaplanında göster
       </label>
@@ -347,11 +347,13 @@ export function HedefFormu({
           <p className="mb-2 text-xs font-medium text-gece-400">Eşik geçmişi</p>
           <ul className="flex flex-col gap-1 text-xs text-gece-300">
             {siraliSurumler.map((s) => (
-              <li key={s.gecerliBaslangic} className="flex justify-between font-mono">
-                <span>{s.gecerliBaslangic} itibarıyla</span>
+              <li key={s.gecerliBaslangic} className="flex justify-between gap-3">
+                <span>{uzunTarihMetni(s.gecerliBaslangic, bugun)} itibarıyla</span>
                 <span>
-                  tam: {s.tamEsik} {temelBirim}
-                  {s.bronzEsik !== null ? ` · bronz: ${s.bronzEsik}` : ''}
+                  {esikMetni(mevcutHedef.yon, s.tamEsik, temelBirim)}
+                  {s.bronzEsik !== null
+                    ? ` · bronz ${esikMetni(mevcutHedef.yon, s.bronzEsik, temelBirim)}`
+                    : ''}
                 </span>
               </li>
             ))}

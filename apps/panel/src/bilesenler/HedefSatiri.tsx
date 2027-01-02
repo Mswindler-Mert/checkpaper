@@ -11,7 +11,8 @@ import {
 import { useState } from 'react'
 
 import { IlerlemeCubugu } from './IlerlemeCubugu.tsx'
-import { IsSatiri, Pencere } from './IsSatiri.tsx'
+import { IsSatiri, Onay } from './IsSatiri.tsx'
+import { esikMetni } from './gorevMetni.ts'
 import { ManuelGiris } from './ManuelGiris.tsx'
 
 const ANTRENMAN_METRIGI = 'antrenman_sayisi'
@@ -60,8 +61,8 @@ export function HedefSatiri({
   return (
     <li className="py-0.5">
       <IsSatiri
-        pencere={
-          <Pencere
+        onay={
+          <Onay
             yanik={bitti}
             vurgu={asim}
             etiket={haftalik ? `${kart.baslik}: bugün bir tane daha` : kart.baslik}
@@ -75,8 +76,7 @@ export function HedefSatiri({
         sag={
           tik && !haftalik ? null : (
             <span className={asim ? 'text-mercan-300' : ''}>
-              {kartDegeriBicimlendir(kart)} / {kart.yon === 'en_cok' ? 'en çok ' : ''}
-              {sayi(kart.tamEsik)} {kart.birim}
+              {kartDegeriBicimlendir(kart)} / {esikMetni(kart.yon, kart.tamEsik, kart.birim)}
             </span>
           )
         }
@@ -108,6 +108,7 @@ export function HedefSatiri({
             deger={bugunkuDeger}
             manuelMi={bugunkuElle}
             birim={kart.birim}
+            acikBasla
           />
         </div>
       )}

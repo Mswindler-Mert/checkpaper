@@ -1,5 +1,7 @@
 import type { DurumOzeti } from '@checkpaper/core'
 
+import { uzunTarihMetni } from './gorevMetni.ts'
+
 export function ZincirOzeti({ ozet }: { ozet: DurumOzeti }) {
   const { zincir, kalkanNotu, haftaZinciri } = ozet
   return (
@@ -33,7 +35,7 @@ export function ZincirOzeti({ ozet }: { ozet: DurumOzeti }) {
       </div>
       {kalkanNotu && (
         <p className="rounded-lg border border-gok-500/30 bg-gok-500/10 px-3 py-2 text-xs text-gok-200">
-          Kalkan kullanıldı: {kalkanNotu.gun} günü boş geçti ve otomatik olarak kapatıldı.
+          Kalkan kullanıldı: {uzunTarihMetni(kalkanNotu.gun)} boş geçti, zincir kırılmadı.
         </p>
       )}
     </section>

@@ -13,6 +13,7 @@ import {
   type DegisimTonu,
   type HaftalikKartTonu,
 } from './analizMetni.ts'
+import { tarihMetni } from './gorevMetni.ts'
 
 const DEGISIM_SINIFLARI: Record<DegisimTonu, string> = {
   pozitif: 'text-isik-400',
@@ -65,9 +66,9 @@ function EloCizgiGrafigi({ seri }: { seri: readonly HayatEloGunKaydi[] }) {
         />
       </svg>
       <div className="mt-1 flex justify-between text-[11px] text-gece-500">
-        <span>{grafik.ilkTarih}</span>
+        <span>{tarihMetni(grafik.ilkTarih)}</span>
         <span>Son {grafik.gunSayisi} gün</span>
-        <span>{grafik.sonTarih}</span>
+        <span>{tarihMetni(grafik.sonTarih)}</span>
       </div>
     </div>
   )

@@ -10,10 +10,9 @@ import {
 
 import { IlerlemeCubugu } from './IlerlemeCubugu.tsx'
 import { ManuelGiris } from './ManuelGiris.tsx'
+import { esikMetni } from './gorevMetni.ts'
 import { sonucEtiketi } from './sonucEtiketi.ts'
 import { TEMPO_STILI } from './tempoStili.ts'
-
-const sayi = (n: number) => n.toLocaleString('tr-TR')
 
 export function HedefKarti({
   kart,
@@ -36,7 +35,6 @@ export function HedefKarti({
   const haftalik = kart.periyot === 'haftalik'
   const girisDegeri = haftalik ? kart.bugunkuKatki : kart.deger
   const girisManuel = haftalik ? kart.bugunManuel : kart.manuel
-  const karsilastirma = kart.yon === 'en_az' ? '≥' : '≤'
 
   return (
     <li className="relative flex flex-col gap-3 rounded-xl border border-gece-800 bg-gece-900 p-4">
@@ -55,7 +53,7 @@ export function HedefKarti({
           </span>
           {kart.manuel && (
             <span className="rounded-md bg-gece-800 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-gece-400">
-              manuel
+              elle
             </span>
           )}
           {kart.acilisSayisi !== undefined && (
@@ -91,9 +89,8 @@ export function HedefKarti({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="font-mono text-xs text-gece-400">
-          {kartDegeriBicimlendir(kart)} / {karsilastirma} {sayi(kart.tamEsik)} {kart.birim}
-          {kart.bronzEsik !== null ? ` (bronz ${sayi(kart.bronzEsik)})` : ''}
+        <p className="font-semibold text-gece-300">
+          {kartDegeriBicimlendir(kart)} / {esikMetni(kart.yon, kart.tamEsik, kart.birim)}
           {haftalik ? ' · bu hafta' : ''}
         </p>
         <ManuelGiris

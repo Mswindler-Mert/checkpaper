@@ -8,7 +8,7 @@ import { useIsaretMutasyonlari } from '../kancalar/useIsaretMutasyonlari.ts'
  * Bir hedefin tek bir gün için manuel girişi:
  * - tik metrikleri (`manuel`): yapıldı / geri al
  * - haftalık hedefler: o günün katkısı için +1 / −1 sayaç
- * - diğerleri: sayısal değer girişi (manuel değer otomatik değeri geçersiz kılar)
+ * - diğerleri: kendiliğinden ölçülür; sayı kutusu "Düzelt"e basınca açılır (elle değer ölçülenin yerine geçer)
  */
 export function ManuelGiris({
   hedefId,
@@ -18,6 +18,7 @@ export function ManuelGiris({
   deger,
   manuelMi,
   birim,
+  acikBasla = false,
 }: {
   hedefId: string
   metrik: string
@@ -26,6 +27,8 @@ export function ManuelGiris({
   deger: number | undefined
   manuelMi: boolean
   birim: string
+  /** Çağıran zaten bir dokunuşla açtıysa sayı kutusu beklemeden görünür. */
+  acikBasla?: boolean
 }) {
   const { kaydet, sil } = useIsaretMutasyonlari()
   const baslangicMetni =
@@ -35,6 +38,7 @@ export function ManuelGiris({
         ? String(Math.round(deger * 10) / 10)
         : String(deger)
   const [metin, setMetin] = useState(baslangicMetni)
+  const [acik, setAcik] = useState(acikBasla)
   const [hata, setHata] = useState<string | null>(null)
 
   const tikMi = metrikBilgisi(metrik)?.birim === 'evet'
@@ -88,8 +92,20 @@ export function ManuelGiris({
         >
           +
         </button>
-        <span className="text-xs text-gece-500">bugünkü katkı ({birim})</span>
+        <span className="text-xs text-gece-500">{birim}</span>
       </div>
+    )
+  }
+
+  if (!acik) {
+    return (
+      <button
+        type="button"
+        onClick={() => setAcik(true)}
+        className="min-h-11 rounded-lg px-3 font-semibold text-isik-300 hover:bg-gece-800"
+      >
+        Düzelt
+      </button>
     )
   }
 
@@ -109,6 +125,7 @@ export function ManuelGiris({
         <input
           type="text"
           inputMode="decimal"
+          autoFocus={!acikBasla}
           aria-label={`Değer (${birim})`}
           placeholder={birim}
           value={metin}
@@ -131,7 +148,7 @@ export function ManuelGiris({
             onClick={() => sil.mutate({ hedefId, tarih: gun })}
             className="rounded-lg border border-gece-700 px-2.5 py-1.5 text-xs text-gece-300 hover:bg-gece-800"
           >
-            Manueli kaldır
+            Ölçülene dön
           </button>
         )}
       </div>

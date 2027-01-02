@@ -208,7 +208,7 @@ export function BugunSayfasi({
             <li>
               <a href={hashDegeri('plan', 'dersler')} className="block rounded-xl">
                 <IsSatiri
-                  pencere={<Isaret ad="bugun" />}
+                  onay={<Isaret ad="bugun" />}
                   baslik={ders.simdiCalis.konu.ad}
                   bilgi={`Sıradaki ders: ${ders.simdiCalis.ders.ad}`}
                   sag={sureMetni(ders.simdiCalis.kalanDk)}
@@ -219,7 +219,7 @@ export function BugunSayfasi({
           {yaklasanlar.slice(0, YAKLASAN_SINIRI).map((y) => (
             <li key={y.id}>
               <IsSatiri
-                pencere={<Isaret ad="plan" />}
+                onay={<Isaret ad="plan" />}
                 baslik={y.baslik}
                 bilgi={y.bilgi}
                 sag={y.kalan && <span className="text-isik-300">{y.kalan}</span>}

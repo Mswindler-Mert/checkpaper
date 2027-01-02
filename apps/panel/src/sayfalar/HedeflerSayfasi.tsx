@@ -12,6 +12,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { metrikAdi } from '../bilesenler/adlar.ts'
+import { esikMetni, uzunTarihMetni } from '../bilesenler/gorevMetni.ts'
 import { HataKutusu } from '../bilesenler/HataKutusu.tsx'
 import { Modal } from '../bilesenler/Modal.tsx'
 import {
@@ -198,9 +199,7 @@ export function HedeflerSayfasi({
         <div className="rounded-2xl border border-gece-800 bg-gece-900 p-5">
           <h3 className="text-base font-medium text-gece-100">Başlangıç hedef şablonları</h3>
           <p className="mt-1 text-xs text-gece-400">
-            Şimdi takip etmek istediklerini seçip tek tıkla ekleyebilirsin. Sosyal medya hedefleri
-            mobil kaynak (M5 Android yardımcı) tamamlanana kadar varsayılan olarak işaretsizdir; PC
-            Heatmap senkronu veya manuel giriş için şimdi de seçebilirsin.
+            Takip etmek istediklerini seç. Sonradan değiştirebilirsin.
           </p>
           <div className="mt-4 grid gap-2 sm:grid-cols-2">
             {BASLANGIC_HEDEF_SABLONLARI.map((sablon) => {
@@ -216,15 +215,12 @@ export function HedeflerSayfasi({
                     type="checkbox"
                     checked={secili}
                     onChange={() => sablonSecimiDegistir(sablon.anahtar)}
-                    className="mt-0.5 size-4 accent-isik-500"
                   />
                   <span className="flex flex-col">
                     <span className="font-medium text-gece-100">{sablon.baslik}</span>
                     <span className="text-xs text-gece-400">
                       {sablon.periyot === 'gunluk' ? 'Günlük' : 'Haftalık'} ·{' '}
-                      {sablon.yon === 'en_az' ? 'en az' : 'en çok'} {sablon.tamEsik}{' '}
-                      {metrikBirimEtiketi(sablon.metrik)}
-                      {sablon.bronzEsik !== null ? ` (bronz ${sablon.bronzEsik})` : ''}
+                      {esikMetni(sablon.yon, sablon.tamEsik, metrikBirimEtiketi(sablon.metrik))}
                     </span>
                   </span>
                 </label>
@@ -273,8 +269,10 @@ export function HedeflerSayfasi({
                     {metrikAdi(hedef.metrik)} ·{' '}
                     {surum ? (
                       <>
-                        {hedef.yon === 'en_az' ? '≥' : '≤'} {surum.tamEsik} {birim}
-                        {surum.bronzEsik !== null ? ` (bronz ${surum.bronzEsik})` : ''}
+                        {esikMetni(hedef.yon, surum.tamEsik, birim)}
+                        {surum.bronzEsik !== null
+                          ? ` · bronz ${esikMetni(hedef.yon, surum.bronzEsik, birim)}`
+                          : ''}
                       </>
                     ) : (
                       <span className="text-bronz-300">Eşik tanımlı değil</span>
@@ -355,8 +353,8 @@ export function HedeflerSayfasi({
               >
                 <span>
                   {hedef.baslik}{' '}
-                  <span className="font-mono text-xs text-gece-500">
-                    (son gün: {hedef.bitisTarihi})
+                  <span className="text-xs text-gece-500">
+                    (son gün {uzunTarihMetni(hedef.bitisTarihi!, bugun)})
                   </span>
                 </span>
                 <button

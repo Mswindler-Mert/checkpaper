@@ -2,6 +2,7 @@ import { gunAnahtariYap, sonTarihYap } from '@checkpaper/core'
 import { describe, expect, it } from 'vitest'
 
 import {
+  esikMetni,
   gecikmeMetni,
   haftaPlanMetni,
   kisaGunMetni,
@@ -9,6 +10,7 @@ import {
   sonTarihMetni,
   sureMetni,
   tarihMetni,
+  uzunTarihMetni,
   zorlukMetni,
 } from './gorevMetni.ts'
 
@@ -89,5 +91,19 @@ describe('kisaGunMetni ve kompaktSonTarihMetni', () => {
     expect(kompaktSonTarihMetni(baskaGun, gunAnahtariYap('2026-12-28'), bugun, saatDilimi)).toMatch(
       /^Son: .*30.*Ara.*18:00$/,
     )
+  })
+})
+
+describe('esikMetni ve uzunTarihMetni', () => {
+  it('eşiği işaretsiz ve Türkçe sayıyla yazar', () => {
+    expect(esikMetni('en_az', 8000, 'adım')).toBe('8.000 adım')
+    expect(esikMetni('en_cok', 60, 'dk')).toBe('en çok 60 dk')
+  })
+
+  it('günü yazıyla verir, yılı yalnız başka yılda ekler', () => {
+    const bugun = gunAnahtariYap('2027-01-02')
+    expect(uzunTarihMetni(bugun)).toBe('2 Ocak Cumartesi')
+    expect(uzunTarihMetni(gunAnahtariYap('2026-12-25'), bugun)).toBe('25 Aralık 2026')
+    expect(uzunTarihMetni(bugun, bugun)).toBe('2 Ocak Cumartesi')
   })
 })

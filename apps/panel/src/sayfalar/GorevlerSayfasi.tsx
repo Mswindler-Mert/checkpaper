@@ -124,7 +124,7 @@ export function GorevlerSayfasi({
             <li key={d.id}>
               <a href={hashDegeri('plan', 'dersler')} className="block rounded-xl">
                 <IsSatiri
-                  pencere={<Isaret ad="plan" />}
+                  onay={<Isaret ad="plan" />}
                   baslik={`${d.ad} ${d.tur === 'sinav' ? 'sınavı' : 'teslimi'}`}
                   sag={<span className="text-isik-300">{d.saat}</span>}
                 />

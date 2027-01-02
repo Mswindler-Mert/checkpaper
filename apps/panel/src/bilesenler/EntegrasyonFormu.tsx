@@ -91,7 +91,6 @@ function EntegrasyonAlanlari({ mevcut }: { mevcut: EntegrasyonAyarlari }) {
             setHevyEtkin(o.target.checked)
             setKaydedildi(false)
           }}
-          className="mt-0.5 size-4 accent-isik-500"
         />
         <span className="flex flex-col gap-1">
           <span className="font-medium text-gece-200">Hevy senkronu</span>

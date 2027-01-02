@@ -1,7 +1,7 @@
 import { gecikmeNedeni, type Gorev, type GorevTekrari, type GunAnahtari } from '@checkpaper/core'
 
 import { GorevAciklamasi } from './GorevAciklamasi.tsx'
-import { IsSatiri, Pencere } from './IsSatiri.tsx'
+import { IsSatiri, Onay } from './IsSatiri.tsx'
 import {
   gecikmeMetni,
   haftaPlanMetni,
@@ -90,9 +90,7 @@ export function GorevSatiri({
   return (
     <li>
       <IsSatiri
-        pencere={
-          <Pencere yanik={bitti} etiket={gorev.baslik} onClick={() => isaretle(gorev, !bitti)} />
-        }
+        onay={<Onay yanik={bitti} etiket={gorev.baslik} onClick={() => isaretle(gorev, !bitti)} />}
         baslik={gorev.baslik}
         bitti={bitti}
         bilgi={bilgiler.join(' · ')}
@@ -126,7 +124,7 @@ export function IsKisimSatiri({
     <li className="flex flex-col gap-2 rounded-xl border border-gece-800/90 bg-gece-950/50 p-2.5 sm:p-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-1 items-start gap-2">
-          <Pencere
+          <Onay
             yanik={bitti}
             etiket={gorev.baslik}
             onClick={() => isaretiDegistir(gorev.id, !bitti)}

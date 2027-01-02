@@ -5,6 +5,7 @@ import {
   type GecikmeNedeni,
   type GorevZorlugu,
   type GunAnahtari,
+  type Yon,
 } from '@checkpaper/core'
 
 const TARIH_BICIMLEYICI = new Intl.DateTimeFormat('tr-TR', {
@@ -13,6 +14,25 @@ const TARIH_BICIMLEYICI = new Intl.DateTimeFormat('tr-TR', {
   month: 'short',
   weekday: 'short',
 })
+
+const UZUN_TARIH = new Intl.DateTimeFormat('tr-TR', {
+  timeZone: 'UTC',
+  day: 'numeric',
+  month: 'long',
+  weekday: 'long',
+})
+const YILLI_TARIH = new Intl.DateTimeFormat('tr-TR', {
+  timeZone: 'UTC',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+})
+
+/** `"2 Ocak Cumartesi"`; `bugun` verilirse başka yılın günü `"25 Aralık 2025"` olur. */
+export function uzunTarihMetni(gun: GunAnahtari, bugun?: GunAnahtari): string {
+  const bicim = bugun && bugun.slice(0, 4) !== gun.slice(0, 4) ? YILLI_TARIH : UZUN_TARIH
+  return bicim.format(new Date(`${gun}T12:00:00Z`))
+}
 
 /** `YYYY-MM-DD` anahtarını UTC öğle üstünden kısa Türkçe tarihe çevirir (ör. `"30 Ara Çar"`). */
 export function tarihMetni(gun: GunAnahtari): string {
@@ -46,6 +66,11 @@ export function kompaktSonTarihMetni(
   const { tarih, saat } = sonTarihCoz(sonTarihMs, saatDilimi)
   if (tarih === satirGunu) return `Son: ${saat}`
   return sonTarihMetni(sonTarihMs, bugun, saatDilimi)
+}
+
+/** Hedefin eşiği: `"150 dk"`, sınır hedefinde `"en çok 60 dk"`. */
+export function esikMetni(yon: Yon, esik: number, birim: string): string {
+  return `${yon === 'en_cok' ? 'en çok ' : ''}${esik.toLocaleString('tr-TR')} ${birim}`
 }
 
 /** Dakikayı kısa Türkçe süreye çevirir (`"45 dk"`, `"2 sa"`, `"2 sa 30 dk"`). */

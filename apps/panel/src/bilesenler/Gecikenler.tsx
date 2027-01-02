@@ -1,7 +1,7 @@
 import { gecikmeNedeni, gunEkle, type Gorev, type GunAnahtari } from '@checkpaper/core'
 import { useState } from 'react'
 
-import { IsSatiri, Pencere } from './IsSatiri.tsx'
+import { IsSatiri, Onay } from './IsSatiri.tsx'
 import { gecikmeMetni } from './gorevMetni.ts'
 
 const ikincilDugme =
@@ -53,7 +53,7 @@ export function Gecikenler({
               <li key={g.id} className="flex flex-col pb-2 sm:flex-row sm:items-center sm:gap-3">
                 <div className="min-w-0 flex-1">
                   <IsSatiri
-                    pencere={<Pencere yanik={false} etiket={g.baslik} onClick={() => bitir(g)} />}
+                    onay={<Onay yanik={false} etiket={g.baslik} onClick={() => bitir(g)} />}
                     baslik={g.baslik}
                     bilgi={[g.isAdi.trim(), neden ? gecikmeMetni(neden).toLowerCase() : '']
                       .filter((b) => b !== '')

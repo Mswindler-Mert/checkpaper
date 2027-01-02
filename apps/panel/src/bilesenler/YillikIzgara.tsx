@@ -1,5 +1,4 @@
 import {
-  isoHaftaGunu,
   yillikIzgara,
   type DurumOzeti,
   type GunAnahtari,
@@ -7,8 +6,9 @@ import {
 } from '@checkpaper/core'
 import { useMemo } from 'react'
 
+import { uzunTarihMetni } from './gorevMetni.ts'
+
 const AYLAR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara']
-const GUN_ADLARI = ['', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'] as const
 
 const HUCRE: Record<IzgaraDurumu, string> = {
   tam: 'bg-isik-500',
@@ -98,8 +98,8 @@ export function YillikIzgara({
                     key={g.gun}
                     type="button"
                     onClick={() => gunSec(g.gun)}
-                    title={`${g.gun} ${GUN_ADLARI[isoHaftaGunu(g.gun)]} · ${ETIKET[g.durum]}`}
-                    aria-label={`${g.gun}: ${ETIKET[g.durum]}`}
+                    title={`${uzunTarihMetni(g.gun)} · ${ETIKET[g.durum]}`}
+                    aria-label={`${uzunTarihMetni(g.gun)}: ${ETIKET[g.durum]}`}
                     className={`aspect-square rounded-[2px] hover:outline hover:outline-1 hover:outline-gece-300 ${HUCRE[g.durum]}`}
                   />
                 ),
