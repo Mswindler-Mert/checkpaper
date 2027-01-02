@@ -1,9 +1,5 @@
 import {
-  gecerliGunMu,
   gorevleriGrupla,
-  gunAnahtariYap,
-  gunEkle,
-  haftaBaslangici,
   haftaGorunumu,
   isAnahtari,
   isIlerlemeleri,
@@ -12,23 +8,19 @@ import {
   type Ayarlar,
   type Gorev,
   type GorevBolumu,
-  type GorevGirdisi,
   type GunAnahtari,
   type IsGrubu,
   type IsIlerlemesi,
 } from '@checkpaper/core'
-import { useQuery } from '@tanstack/react-query'
-import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useMemo, useState } from 'react'
 
 import { GorevSatiri, IsKisimSatiri, KompaktHaftaSatiri } from '../bilesenler/GorevSatiri.tsx'
+import { GorevPenceresi, type GorevTaslagi } from '../bilesenler/GorevPenceresi.tsx'
 import { HataKutusu } from '../bilesenler/HataKutusu.tsx'
-import { Modal } from '../bilesenler/Modal.tsx'
+import { HizliEkle } from '../bilesenler/HizliEkle.tsx'
 import { haftaGunuBasligi, sureMetni } from '../bilesenler/gorevMetni.ts'
-import { gorevleriGetir, SORGU_ANAHTARLARI } from '../db/sorgular.ts'
-import { useGorevMutasyonlari } from '../kancalar/useGorevMutasyonlari.ts'
-import { GorevFormu } from './GorevFormu.tsx'
-
-type HizliPlan = 'bugun' | 'hafta' | 'gun'
+import { useGeriAlinir } from '../kancalar/useGeriAlinir.ts'
+import { useGorevler } from '../kancalar/useGorevler.ts'
 
 export function GorevlerSayfasi({
   bugun,
@@ -39,26 +31,9 @@ export function GorevlerSayfasi({
   simdi: Date
   ayarlar: Ayarlar
 }) {
-  const gorevlerSorgu = useQuery({
-    queryKey: SORGU_ANAHTARLARI.gorevler,
-    queryFn: gorevleriGetir,
-  })
-  const { olustur, guncelle, yapildiIsaretle, sil } = useGorevMutasyonlari()
-
-  // `isPending` ekrana bir çizim sonra yansır; aynı anda gelen ikinci gönderimi bu kilit durdurur.
-  const ekleniyor = useRef(false)
-  const hizliBaslikRef = useRef<HTMLInputElement>(null)
-  const [hizliBaslik, setHizliBaslik] = useState('')
-  const [hizliPlan, setHizliPlan] = useState<HizliPlan>('bugun')
-  const [hizliGun, setHizliGun] = useState<string>(() => gunEkle(bugun, 1))
-
-  const [yeniFormAcik, setYeniFormAcik] = useState(false)
-  const [formBaslangicIsAdi, setFormBaslangicIsAdi] = useState('')
-  const [formSayaci, setFormSayaci] = useState(0)
-  const [duzenlenen, setDuzenlenen] = useState<Gorev | null>(null)
-  const [silinecek, setSilinecek] = useState<Gorev | null>(null)
-
-  const gorevler = useMemo(() => gorevlerSorgu.data ?? [], [gorevlerSorgu.data])
+  const { sorgu: gorevlerSorgu, gorevler } = useGorevler()
+  const islem = useGeriAlinir()
+  const [taslak, setTaslak] = useState<GorevTaslagi | null>(null)
 
   const gruplar = useMemo(
     () => gorevleriGrupla(gorevler, bugun, simdi, ayarlar),
@@ -111,95 +86,13 @@ export function GorevlerSayfasi({
     return [...gorulen.values()]
   }, [gorevler])
 
-  /** Seçili düğmenin karşılığı; "Bir gün" seçili ama tarih geçersizse `null`. */
-  function hizliPlaniCoz(): Pick<GorevGirdisi, 'gun' | 'hafta'> | null {
-    if (hizliPlan === 'bugun') return { gun: bugun, hafta: null }
-    if (hizliPlan === 'hafta') return { gun: null, hafta: haftaBaslangici(bugun) }
-    return gecerliGunMu(hizliGun) ? { gun: gunAnahtariYap(hizliGun), hafta: null } : null
-  }
-
-  function gorevEkle(girdi: GorevGirdisi, basarili: () => void) {
-    if (ekleniyor.current) return
-    ekleniyor.current = true
-    olustur.mutate(girdi, {
-      onSuccess: basarili,
-      onSettled: () => {
-        ekleniyor.current = false
-      },
-    })
-  }
-
-  function hizliEkleGonder(olay: FormEvent<HTMLFormElement>) {
-    olay.preventDefault()
-    const temizBaslik = hizliBaslik.trim()
-    if (!temizBaslik) return
-
-    const plan = hizliPlaniCoz()
-    if (!plan) return
-
-    gorevEkle(
-      {
-        baslik: temizBaslik,
-        isAdi: '',
-        aciklama: '',
-        ...plan,
-        sonTarihMs: null,
-        tahminiDk: null,
-        zorluk: null,
-        tekrar: null,
-      },
-      () => {
-        setHizliBaslik('')
-        hizliBaslikRef.current?.focus()
-      },
-    )
-  }
-
-  function ayrintiliAc() {
-    olustur.reset()
-    setFormBaslangicIsAdi('')
-    setFormSayaci((s) => s + 1)
-    setYeniFormAcik(true)
-  }
-
-  function kisimEkleAc(isAdi: string) {
-    olustur.reset()
-    setFormBaslangicIsAdi(isAdi)
-    setFormSayaci((s) => s + 1)
-    setYeniFormAcik(true)
-  }
-
-  function duzenlemeyiAc(gorev: Gorev) {
-    guncelle.reset()
-    setDuzenlenen(gorev)
-  }
-
-  function formdanOlustur(girdi: GorevGirdisi) {
-    gorevEkle(girdi, () => {
-      setYeniFormAcik(false)
-      setHizliBaslik('')
-    })
-  }
-
-  function formdanGuncelle(girdi: GorevGirdisi) {
-    if (!duzenlenen) return
-    guncelle.mutate(
-      { id: duzenlenen.id, girdi },
-      {
-        onSuccess: () => setDuzenlenen(null),
-      },
-    )
-  }
+  const kisimEkleAc = (isAdi: string) =>
+    setTaslak({ baslik: '', isAdi, plan: { gun: bugun, hafta: null } })
+  const duzenlemeyiAc = (gorev: Gorev) => setTaslak({ gorev })
 
   function isaretiDegistir(id: string, yapildi: boolean) {
-    yapildiIsaretle.mutate({ id, yapildi })
-  }
-
-  function silmeyiOnayla() {
-    if (!silinecek) return
-    const id = silinecek.id
-    setSilinecek(null)
-    sil.mutate(id)
+    const gorev = gorevler.find((g) => g.id === id)
+    if (gorev) islem.gorevBitir(gorev, yapildi)
   }
 
   if (gorevlerSorgu.isPending) {
@@ -210,85 +103,20 @@ export function GorevlerSayfasi({
     return <HataKutusu hata={gorevlerSorgu.error} tekrarDene={() => void gorevlerSorgu.refetch()} />
   }
 
-  const hizliEkleHatasi = !yeniFormAcik ? olustur.error : null
-  const sayfaMutasyonHatasi = yapildiIsaretle.error ?? sil.error ?? hizliEkleHatasi
-
   return (
     <section className="flex flex-col gap-5">
-      <form
-        onSubmit={hizliEkleGonder}
-        className="flex flex-col gap-3 rounded-2xl border border-gece-800 bg-gece-900 p-3.5 sm:p-4"
-      >
-        <input
-          ref={hizliBaslikRef}
-          type="text"
-          maxLength={120}
-          placeholder="Ne yapacaksın?"
-          aria-label="Yeni görev başlığı"
-          value={hizliBaslik}
-          onChange={(o) => setHizliBaslik(o.target.value)}
-          className="min-h-10 w-full rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 text-sm text-gece-100 outline-none focus:border-isik-500"
+      <div className="rounded-2xl bg-gece-900 p-4">
+        <HizliEkle
+          bugun={bugun}
+          ayarlar={ayarlar}
+          dersler={mevcutIsAdlari}
+          ayrintiliAc={(baslik, plan) =>
+            setTaslak({ baslik, isAdi: '', plan: plan ?? { gun: bugun, hafta: null } })
+          }
         />
+      </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                { deger: 'bugun', etiket: 'Bugün' },
-                { deger: 'hafta', etiket: 'Bu hafta' },
-                { deger: 'gun', etiket: 'Bir gün' },
-              ] as const
-            ).map((secenek) => {
-              const secili = hizliPlan === secenek.deger
-              return (
-                <button
-                  key={secenek.deger}
-                  type="button"
-                  onClick={() => setHizliPlan(secenek.deger)}
-                  className={`min-h-10 rounded-lg border px-3 py-2 text-xs font-medium transition ${
-                    secili
-                      ? 'border-isik-500/60 bg-isik-500/20 text-isik-200'
-                      : 'border-gece-800 bg-gece-950 text-gece-300 hover:border-gece-700'
-                  }`}
-                >
-                  {secenek.etiket}
-                </button>
-              )
-            })}
-
-            {hizliPlan === 'gun' && (
-              <input
-                type="date"
-                required
-                min={bugun}
-                aria-label="Görev tarihi"
-                value={hizliGun}
-                onChange={(o) => setHizliGun(o.target.value)}
-                className="scheme-dark min-h-10 rounded-lg border border-gece-700 bg-gece-950 px-2.5 py-1.5 text-xs text-gece-100 outline-none focus:border-isik-500"
-              />
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={ayrintiliAc}
-              className="min-h-10 rounded-lg border border-gece-700 px-3 py-2 text-xs font-medium text-gece-200 hover:bg-gece-800"
-            >
-              Ayrıntılı ekle
-            </button>
-            <button
-              type="submit"
-              disabled={olustur.isPending || hizliBaslik.trim() === ''}
-              className="dugme-isik min-h-10 rounded-lg px-4 py-2 text-sm"
-            >
-              {olustur.isPending ? 'Ekleniyor…' : 'Ekle'}
-            </button>
-          </div>
-        </div>
-      </form>
-
-      <HataKutusu hata={sayfaMutasyonHatasi} />
+      <HataKutusu hata={islem.hata} />
 
       {gruplar.geciken.length > 0 && (
         <GorevBolumKutusu
@@ -440,68 +268,16 @@ export function GorevlerSayfasi({
         </details>
       )}
 
-      <Modal acik={yeniFormAcik} baslik="Yeni görev ekle" kapat={() => setYeniFormAcik(false)}>
-        <GorevFormu
-          key={`yeni-${formSayaci}`}
-          baslangicBaslik={hizliBaslik.trim()}
-          baslangicIsAdi={formBaslangicIsAdi}
-          baslangicPlani={hizliPlaniCoz()}
-          mevcutIsAdlari={mevcutIsAdlari}
+      {taslak && (
+        <GorevPenceresi
+          taslak={taslak}
+          isAdlari={mevcutIsAdlari}
           bugun={bugun}
           saatDilimi={ayarlar.saatDilimi}
-          yukleniyor={olustur.isPending}
-          hata={olustur.error}
-          kaydet={formdanOlustur}
-          iptal={() => setYeniFormAcik(false)}
+          kapat={() => setTaslak(null)}
+          sil={islem.gorevSil}
         />
-      </Modal>
-
-      <Modal acik={duzenlenen !== null} baslik="Görevi düzenle" kapat={() => setDuzenlenen(null)}>
-        {duzenlenen && (
-          <GorevFormu
-            key={duzenlenen.id}
-            mevcutGorev={duzenlenen}
-            mevcutIsAdlari={mevcutIsAdlari}
-            bugun={bugun}
-            saatDilimi={ayarlar.saatDilimi}
-            yukleniyor={guncelle.isPending}
-            hata={guncelle.error}
-            kaydet={formdanGuncelle}
-            iptal={() => setDuzenlenen(null)}
-            silIstegi={() => {
-              const hedef = duzenlenen
-              setDuzenlenen(null)
-              setSilinecek(hedef)
-            }}
-          />
-        )}
-      </Modal>
-
-      <Modal acik={silinecek !== null} baslik="Görevi sil" kapat={() => setSilinecek(null)}>
-        {silinecek && (
-          <div className="flex flex-col gap-4 text-sm text-gece-300">
-            <p className="break-words">
-              <strong>{silinecek.baslik}</strong> görevini silmek istiyor musun?
-            </p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setSilinecek(null)}
-                className="min-h-10 rounded-lg border border-gece-700 px-4 py-2 text-sm text-gece-300 hover:bg-gece-800"
-              >
-                Vazgeç
-              </button>
-              <button
-                type="button"
-                onClick={silmeyiOnayla}
-                className="min-h-10 rounded-lg bg-mercan-500 px-4 py-2 text-sm font-medium text-murekkep hover:bg-mercan-400"
-              >
-                Sil
-              </button>
-            </div>
-          </div>
-        )}
-      </Modal>
+      )}
     </section>
   )
 }

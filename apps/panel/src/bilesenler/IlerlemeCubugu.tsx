@@ -29,7 +29,12 @@ export function IlerlemeCubugu({
   const v = deger ?? 0
   const yuzde = olcek > 0 ? Math.min(100, (v / olcek) * 100) : v > 0 ? 100 : 0
   const asim = yon === 'en_cok' && sonuc === 'yok' && deger !== undefined
-  const renk = asim ? 'bg-mercan-500' : RENKLER[sonuc]
+  // Limitin altında kalmak "bitti" değildir: sarı yerine yolunda yeşili.
+  const renk = asim
+    ? 'bg-mercan-500'
+    : yon === 'en_cok' && sonuc === 'tam'
+      ? 'bg-yesil-500'
+      : RENKLER[sonuc]
   const isaretGoster = beklenenOran !== null && beklenenOran > 0.02 && beklenenOran < 1
 
   return (

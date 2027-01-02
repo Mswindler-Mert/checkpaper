@@ -9,6 +9,7 @@ import {
 } from '@checkpaper/core'
 
 import { GorevAciklamasi } from './GorevAciklamasi.tsx'
+import { Pencere } from './IsSatiri.tsx'
 import {
   gecikmeMetni,
   haftaPlanMetni,
@@ -19,28 +20,6 @@ import {
   tarihMetni,
   zorlukMetni,
 } from './gorevMetni.ts'
-
-function GorevOnayKutusu({
-  baslik,
-  bitti,
-  degistir,
-}: {
-  baslik: string
-  bitti: boolean
-  degistir: (yapildi: boolean) => void
-}) {
-  return (
-    <label className="flex min-h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-gece-800/60">
-      <input
-        type="checkbox"
-        aria-label={baslik}
-        checked={bitti}
-        onChange={(o) => degistir(o.target.checked)}
-        className="size-4 accent-isik-500"
-      />
-    </label>
-  )
-}
 
 function DuzenleDugmesi({ onClick, yanda = false }: { onClick: () => void; yanda?: boolean }) {
   return (
@@ -109,10 +88,10 @@ export function GorevSatiri({
     <li className="flex flex-col gap-2 rounded-xl border border-gece-800 bg-gece-900 p-2.5 sm:p-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-1 items-start gap-2">
-          <GorevOnayKutusu
-            baslik={gorev.baslik}
-            bitti={bitti}
-            degistir={(yapildi) => isaretiDegistir(gorev.id, yapildi)}
+          <Pencere
+            yanik={bitti}
+            etiket={gorev.baslik}
+            onClick={() => isaretiDegistir(gorev.id, !bitti)}
           />
 
           <div className="flex min-w-0 flex-1 flex-col gap-1 pt-2 sm:pt-0">
@@ -181,10 +160,10 @@ export function KompaktHaftaSatiri({
   return (
     <li className="flex items-start justify-between gap-1.5 rounded-xl border border-gece-800 bg-gece-900 p-2 sm:items-center sm:px-3">
       <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center">
-        <GorevOnayKutusu
-          baslik={gorev.baslik}
-          bitti={bitti}
-          degistir={(yapildi) => isaretiDegistir(gorev.id, yapildi)}
+        <Pencere
+          yanik={bitti}
+          etiket={gorev.baslik}
+          onClick={() => isaretiDegistir(gorev.id, !bitti)}
         />
 
         <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 gap-y-1 pt-2 sm:pt-0">
@@ -238,10 +217,10 @@ export function IsKisimSatiri({
     <li className="flex flex-col gap-2 rounded-xl border border-gece-800/90 bg-gece-950/50 p-2.5 sm:p-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-1 items-start gap-2">
-          <GorevOnayKutusu
-            baslik={gorev.baslik}
-            bitti={bitti}
-            degistir={(yapildi) => isaretiDegistir(gorev.id, yapildi)}
+          <Pencere
+            yanik={bitti}
+            etiket={gorev.baslik}
+            onClick={() => isaretiDegistir(gorev.id, !bitti)}
           />
 
           <div className="flex min-w-0 flex-1 flex-col gap-1 pt-2 sm:pt-0">

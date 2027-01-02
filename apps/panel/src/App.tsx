@@ -1,3 +1,4 @@
+import { GeriAlCubugu } from './bilesenler/GeriAlCubugu.tsx'
 import { HataKutusu } from './bilesenler/HataKutusu.tsx'
 import { Kabuk, SayfaBasligi } from './bilesenler/Kabuk.tsx'
 import { useBugun } from './kancalar/useBugun.ts'
@@ -97,6 +98,7 @@ function PanelIcerigi() {
           )}
         </div>
       )}
+      <GeriAlCubugu />
     </Kabuk>
   )
 }

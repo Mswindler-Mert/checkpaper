@@ -10,7 +10,7 @@ interface IyimserBaglam {
 
 /**
  * Görev oluşturma, güncelleme, yapıldı işaretleme ve silme mutasyonları.
- * `yapildiIsaretle` ve `sil` iyimser güncellenir; hata olursa geri alınır.
+ * `guncelle`, `yapildiIsaretle` ve `sil` iyimser güncellenir; hata olursa geri alınır.
  * Tümü sonunda listeyi yeniden çeker (tekrarlayan görev bitince yeni kopya görünür).
  */
 export function useGorevMutasyonlari() {
@@ -33,8 +33,16 @@ export function useGorevMutasyonlari() {
     onSettled: yenile,
   })
 
-  const guncelle = useMutation<void, unknown, { id: string; girdi: GorevGirdisi }>({
+  const guncelle = useMutation<void, unknown, { id: string; girdi: GorevGirdisi }, IyimserBaglam>({
     mutationFn: ({ id, girdi }) => gorevGuncelle(id, girdi),
+    onMutate: async ({ id, girdi }) => {
+      const baglam = await onceki()
+      queryClient.setQueryData<Gorev[]>(anahtar, (liste = []) =>
+        liste.map((g) => (g.id === id ? { ...g, ...girdi } : g)),
+      )
+      return baglam
+    },
+    onError: (_hata, _girdi, baglam) => geriAl(baglam),
     onSettled: yenile,
   })
 
