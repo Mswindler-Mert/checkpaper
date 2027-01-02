@@ -249,6 +249,23 @@ class IsaretKuyruguTest {
         assertTrue(ag is IsaretGonderimSonucu.GeciciHata)
     }
 
+    private fun hedef(id: String, yon: String = "en_az", tam: Double = 2.0, deger: Double? = null) = IsaretHedefi(
+        hedefId = id, baslik = id, metrik = "manuel", periyot = "gunluk", yon = yon,
+        birim = "tik", tamEsik = tam, bugunkuDeger = deger, not = "eski",
+    )
+
+    private fun kart(id: String, yon: String = "en_az", tam: Double = 2.0) = WidgetKarti(
+        hedefId = id, baslik = id, degerMetni = "—", limitMetni = "", birim = "tik", yon = yon,
+        sonuc = "yok", deger = null, oran = 0, tamEsik = tam, metrik = "manuel",
+    )
+
+    private fun ozet() = WidgetOzeti(
+        bugun = bugun, zincir = 3, hak = 1, unvan = "Başlangıç", kalkanKullanildi = false,
+        kartlar = listOf(kart("g1"), kart("g2", yon = "en_cok", tam = 1.0)),
+        hesapMs = 0L,
+        isaretHedefleri = listOf(hedef("g1"), hedef("g2", "en_cok", 1.0, deger = 5.0)),
+    )
+
     private fun gonder(depo: SahteDepo, istemci: EsitlemeIstemcisi, k: BekleyenIsaret) =
         IsaretKuyrugu.gonderKarar(istemci, adres, anahtar, depo, k)
 
