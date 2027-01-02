@@ -15,6 +15,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DersPanosu } from './bilesenler/DersPanosu.tsx'
 import { DurumSatiri } from './bilesenler/DurumSatiri.tsx'
 import { baglantiHatasiBasligi, sonrakiDenemeMetni } from './bilesenler/durumMetni.ts'
+import { GorevKutusu } from './bilesenler/GorevKutusu.tsx'
 import { HaftaSeridi } from './bilesenler/HaftaSeridi.tsx'
 import { HedefKarti } from './bilesenler/HedefKarti.tsx'
 import { IsaretMenusu, type MenuKonumu } from './bilesenler/IsaretMenusu.tsx'
@@ -35,7 +36,7 @@ import { useKutlama } from './kutlama/useKutlama.ts'
 import { livelyAyarlariniAl, livelyAyarlariniDinle } from './lively.ts'
 import type { IsaretSonucu } from './veri/istemci.ts'
 import { isaretHataMesaji, tekrarDenenebilirMi } from './veri/iyimserIsaret.ts'
-import { ozetAl } from './veri/ozetOnbellek.ts'
+import { ozetAl, gorevOzetiAl } from './veri/ozetOnbellek.ts'
 import { useArkaplanVerisi, type IsaretIstegi } from './veri/useArkaplanVerisi.ts'
 import { useDakikaDamgasi } from './veri/zamanlayici.ts'
 
@@ -54,15 +55,32 @@ const HEDEF_RENKLERI = [
   '#a3e635',
 ]
 
+/** 1366×768 gibi kısa ekranlarda görev kutusu saat bloğunu sıkıştırmasın diye daha az satır gösterir. */
+function gorevSatirLimitiSec(): number {
+  if (typeof window === 'undefined') return 5
+  return window.innerHeight < 840 ? 3 : 5
+}
+
+/** Ders panosu açıkken görev kutusu ancak bu kadar ders varken sığar, o zaman da kısa çizilir. */
+const GOREVLI_DERS_EN_COK = 4
+const DERS_PANOSUNDA_GOREV = 2
+
 export function App() {
   const [ayarlar, setAyarlar] = useState(livelyAyarlariniAl)
+  const [gorevSatirLimiti, setGorevSatirLimiti] = useState(gorevSatirLimitiSec)
   const simdi = useDakikaDamgasi()
 
   useEffect(() => livelyAyarlariniDinle(setAyarlar), [])
+  useEffect(() => {
+    const guncelle = () => setGorevSatirLimiti(gorevSatirLimitiSec())
+    window.addEventListener('resize', guncelle)
+    return () => window.removeEventListener('resize', guncelle)
+  }, [])
 
   const {
     durum,
     girdi,
+    gorevler,
     alindi,
     saatSapmasi,
     baglantiHatasi,
@@ -80,6 +98,11 @@ export function App() {
   }, [simdiYenile])
 
   const ozet = useMemo(() => (girdi ? ozetAl(girdi, simdi) : null), [girdi, simdi])
+
+  const gorevlerOzeti = useMemo(
+    () => (girdi && ozet ? gorevOzetiAl(gorevler, ozet.bugun, simdi, girdi.ayarlar) : null),
+    [gorevler, girdi, ozet, simdi],
+  )
 
   const kartlar = useMemo<KartTempo[] | null>(() => {
     if (!ozet || !girdi) return null
@@ -101,6 +124,9 @@ export function App() {
     return o.ilkGun ? o : null
   }, [girdi, simdi])
 
+  // Ders panosu uzunken görev kutusu üstten taşar; o zaman yalnız ders panosu kalır.
+  const gorevYeriVar = !dersler || dersler.aktif.length <= GOREVLI_DERS_EN_COK
+
   const cevrimdisiSayac =
     !girdi && durum === 'cevrimdisi' && !yenileniyor
       ? sonrakiDenemeMetni(sonrakiDeneme, simdi)
@@ -112,6 +138,14 @@ export function App() {
     <main className="sahne" data-tema={ayarlar.tema}>
       <SahneArkaplani />
       <div className="sol-alan">
+        {ayarlar.gorevleriGoster && gorevlerOzeti && ozet && girdi && gorevYeriVar && (
+          <GorevKutusu
+            ozet={gorevlerOzeti}
+            bugun={ozet.bugun}
+            saatDilimi={girdi.ayarlar.saatDilimi}
+            enCokSatir={dersler ? DERS_PANOSUNDA_GOREV : gorevSatirLimiti}
+          />
+        )}
         {dersler && girdi ? (
           <DersPanosu ozet={dersler} saatDilimi={girdi.ayarlar.saatDilimi} />
         ) : (

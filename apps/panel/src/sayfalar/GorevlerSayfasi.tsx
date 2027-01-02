@@ -146,6 +146,7 @@ export function GorevlerSayfasi({
         sonTarihMs: null,
         tahminiDk: null,
         zorluk: null,
+        tekrar: null,
       },
       () => {
         setHizliBaslik('')

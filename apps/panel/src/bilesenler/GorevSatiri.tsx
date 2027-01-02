@@ -3,6 +3,7 @@ import {
   isAnahtari,
   type Gorev,
   type GorevBolumu,
+  type GorevTekrari,
   type GunAnahtari,
   type IsIlerlemesi,
 } from '@checkpaper/core'
@@ -52,6 +53,14 @@ function DuzenleDugmesi({ onClick, yanda = false }: { onClick: () => void; yanda
         Düzenle
       </button>
     </div>
+  )
+}
+
+function TekrarRozeti({ tekrar }: { tekrar: GorevTekrari }) {
+  return (
+    <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-xs font-medium text-sky-300">
+      {tekrar === 'gunluk' ? 'Her gün' : 'Her hafta'}
+    </span>
   )
 }
 
@@ -121,6 +130,7 @@ export function GorevSatiri({
                   {gecikmeMetni(neden)}
                 </span>
               )}
+              {gorev.tekrar !== null && <TekrarRozeti tekrar={gorev.tekrar} />}
               {isKey !== '' && (
                 <span className="text-emerald-300/90">
                   {gorev.isAdi.trim()}
@@ -196,6 +206,7 @@ export function KompaktHaftaSatiri({
               {gecikmeMetni(neden)}
             </span>
           )}
+          {gorev.tekrar !== null && <TekrarRozeti tekrar={gorev.tekrar} />}
         </div>
       </div>
 
@@ -248,6 +259,7 @@ export function IsKisimSatiri({
                   {gecikmeMetni(neden)}
                 </span>
               )}
+              {gorev.tekrar !== null && <TekrarRozeti tekrar={gorev.tekrar} />}
               {gorev.gun !== null && <span>{kisaGunMetni(gorev.gun, bugun)}</span>}
               {gorev.gun === null && gorev.hafta !== null && (
                 <span>{haftaPlanMetni(gorev.hafta, bugun)}</span>

@@ -1,8 +1,8 @@
-import type { Girdi } from '@checkpaper/core'
+import type { Girdi, Gorev } from '@checkpaper/core'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { LivelyAyarlari } from '../lively.ts'
-import { apiVerisiniGirdiyeCevir } from './donustur.ts'
+import { apiVerisiniGirdiyeCevir, gorevleriCevir } from './donustur.ts'
 import { sonrakiBeklemeMs, YOKLAMA_ARALIGI_MS } from './geriCekilme.ts'
 import {
   ANAHTAR_DESENI,
@@ -27,6 +27,7 @@ const GERI_ALMA_OTO_KAPAT_MS = 10_000
 
 const BOS_ISLEMLER: readonly IyimserIslem[] = []
 const BOS_HEDEF_KUMESI: ReadonlySet<string> = new Set<string>()
+const BOS_GOREVLER: Gorev[] = []
 
 export type GorunumDurumu =
   | 'anahtar_yok'
@@ -56,6 +57,7 @@ interface AgSonucu {
 export interface ArkaplanVerisi {
   durum: GorunumDurumu
   girdi: Girdi | null
+  gorevler: Gorev[]
   /** Verinin sunucudan alındığı an (ms); yoksa `null`. */
   alindi: number | null
   /** Cihaz saati sunucu saatinden 5 dakikadan fazla farklıysa `true`. */
@@ -447,6 +449,11 @@ export function useArkaplanVerisi(ayarlar: LivelyAyarlari): ArkaplanVerisi {
     [hamGirdi, iyimserIslemler],
   )
 
+  const gorevler = useMemo<Gorev[]>(
+    () => (ham === undefined ? BOS_GOREVLER : gorevleriCevir(ham)),
+    [ham],
+  )
+
   let durum: GorunumDurumu
   if (anahtar === '') durum = 'anahtar_yok'
   else if (!anahtarGecerli) durum = 'anahtar_gecersiz'
@@ -601,6 +608,7 @@ export function useArkaplanVerisi(ayarlar: LivelyAyarlari): ArkaplanVerisi {
   return {
     durum,
     girdi: durum === 'yetkisiz' ? null : girdi,
+    gorevler: durum === 'yetkisiz' ? BOS_GOREVLER : gorevler,
     alindi,
     saatSapmasi,
     baglantiHatasi,

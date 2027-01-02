@@ -42,6 +42,8 @@ data class WidgetOzeti(
     val uyanikBitMs: Long = 0L,
     /** Telefondan manuel tik atılabilecek hedefler (günlük + haftalık). */
     val isaretHedefleri: List<IsaretHedefi> = emptyList(),
+    /** Widget ve hatırlatmalar için görev özeti (zinciri, halkayı ve kalkanı etkilemez). */
+    val gorevOzeti: GorevOzeti = GorevOzeti.BOS,
 ) {
     fun jsonMetni(): String {
         val dizi = JSONArray()
@@ -60,6 +62,7 @@ data class WidgetOzeti(
             .put("kalkanKullanildi", kalkanKullanildi).put("hesapMs", hesapMs).put("kartlar", dizi)
             .put("uyanikBasMs", uyanikBasMs).put("uyanikBitMs", uyanikBitMs)
             .put("isaretHedefleri", JSONArray().also { d -> isaretHedefleri.forEach { d.put(it.json()) } })
+            .put("gorevOzeti", gorevOzeti.json())
             .toString()
     }
 
@@ -98,6 +101,7 @@ data class WidgetOzeti(
                     isaretHedefleri = o.optJSONArray("isaretHedefleri")?.let { d ->
                         (0 until d.length()).map { IsaretHedefi.jsondan(d.getJSONObject(it)) }
                     } ?: emptyList(),
+                    gorevOzeti = GorevOzeti.jsondan(o.optJSONObject("gorevOzeti")),
                 )
             } catch (e: org.json.JSONException) {
                 null
@@ -316,6 +320,7 @@ object OzetHesabi {
             uyanikBasMs = pencere.first,
             uyanikBitMs = pencere.second,
             isaretHedefleri = Isaretler.hedefleriOku(veri, bugunMetni),
+            gorevOzeti = Gorevler.ozetle(Gorevler.ayristir(veri), simdiMs, ayar.gunBaslangici, ayar.zone),
         )
     }
 

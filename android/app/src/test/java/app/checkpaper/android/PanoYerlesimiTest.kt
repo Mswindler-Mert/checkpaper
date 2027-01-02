@@ -46,4 +46,26 @@ class PanoYerlesimiTest {
         assertEquals(listOf(1 to 2, 3 to null), s)
         assertNull(s[1].second)
     }
+
+    @Test
+    fun widgetGorevPlaniBoyutVeGorevSayisinaGoreKararVerir() {
+        // Küçük genişlikte yüksek olsa bile görev bölümü açılmaz.
+        assertFalse(PanoYerlesimi.widgetGorevPlani(150, 260, acikGorevSayisi = 3, toplamGorevSayisi = 5).goster)
+        // 4×2 yükseklikte (< 200dp) ya da yükseklik bilinmiyorken (0) açılmaz.
+        assertFalse(PanoYerlesimi.widgetGorevPlani(300, 140, acikGorevSayisi = 3, toplamGorevSayisi = 5).goster)
+        assertFalse(PanoYerlesimi.widgetGorevPlani(300, 199, acikGorevSayisi = 3, toplamGorevSayisi = 5).goster)
+        assertFalse(PanoYerlesimi.widgetGorevPlani(300, 0, acikGorevSayisi = 3, toplamGorevSayisi = 5).goster)
+        // Görev yoksa yeterince yüksek olsa da açılmaz.
+        assertFalse(PanoYerlesimi.widgetGorevPlani(300, 240, acikGorevSayisi = 0, toplamGorevSayisi = 0).goster)
+
+        // Yeterince yüksekte: en çok 3 satır, fazlası "+N daha".
+        val ucGorev = PanoYerlesimi.widgetGorevPlani(300, 200, acikGorevSayisi = 3, toplamGorevSayisi = 5)
+        assertEquals(WidgetGorevPlani(goster = true, gosterilenSatir = 3, fazlaSatir = 0), ucGorev)
+
+        val besAcik = PanoYerlesimi.widgetGorevPlani(300, 240, acikGorevSayisi = 5, toplamGorevSayisi = 7)
+        assertEquals(WidgetGorevPlani(goster = true, gosterilenSatir = 3, fazlaSatir = 2), besAcik)
+
+        val hepsiBiten = PanoYerlesimi.widgetGorevPlani(300, 240, acikGorevSayisi = 0, toplamGorevSayisi = 2)
+        assertEquals(WidgetGorevPlani(goster = true, gosterilenSatir = 0, fazlaSatir = 0), hepsiBiten)
+    }
 }

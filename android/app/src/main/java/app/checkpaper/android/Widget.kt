@@ -31,6 +31,9 @@ import kotlin.math.sqrt
 import org.json.JSONException
 import org.json.JSONObject
 
+/** Widget'ın dik ve yatay ekrandaki (genişlik, yükseklik) ölçüsü, dp. */
+data class WidgetOlculeri(val dik: Pair<Int, Int>, val yatay: Pair<Int, Int>)
+
 /** Widget metinleri, boyut seçimi ve renk kuralları (Android bağımsız, birim testli). */
 object WidgetMetni {
     /** Büyük 4×2 widget'ta sağ sütuna kırpılmadan sığan en çok hedef satırı sayısı. */
@@ -44,6 +47,21 @@ object WidgetMetni {
 
     /** `minWidthDp <= 0` ise boyut henüz bildirilmemiştir: varsayılan büyük yerleşim. */
     fun kucukMu(minWidthDp: Int): Boolean = minWidthDp in 1 until KUCUK_ESIK_DP
+
+    /**
+     * Android'in bildirdiği alt/üst sınırları gerçek ölçülere çevirir: dik ekranda widget
+     * `en az genişlik × en çok yükseklik`, yatay ekranda `en çok genişlik × en az yükseklik` kaplar.
+     * Üst sınır bildirilmemişse (0) alt sınır kullanılır.
+     */
+    fun ekranOlculeri(
+        enAzGenislik: Int,
+        enCokGenislik: Int,
+        enAzYukseklik: Int,
+        enCokYukseklik: Int,
+    ): WidgetOlculeri = WidgetOlculeri(
+        dik = enAzGenislik to maxOf(enAzYukseklik, enCokYukseklik),
+        yatay = maxOf(enAzGenislik, enCokGenislik) to enAzYukseklik,
+    )
 
     /**
      * Arka plan bitmap boyutu (px): widget en-boy oranını korur; RemoteViews bellek sınırını
@@ -75,6 +93,15 @@ object WidgetMetni {
         if (toplam <= EN_COK_SATIR) toplam to 0 else (EN_COK_SATIR - 1) to (toplam - (EN_COK_SATIR - 1))
 
     fun fazlaMetni(gizlenen: Int): String = "+$gizlenen hedef daha"
+
+    fun gorevBaslikMetni(gorevOzeti: GorevOzeti): String =
+        "Görevler ${gorevOzeti.biten}/${gorevOzeti.toplam}"
+
+    fun gorevSatirMetni(satir: GorevSatiri): String = "• ${satir.baslik}"
+
+    fun gorevSatirRengi(satir: GorevSatiri): Int = if (satir.geciken) Tema.TURUNCU else Tema.YAZI
+
+    fun gorevFazlaMetni(gizlenen: Int): String = "+$gizlenen daha"
 
     /** `tam`, `bronz`, `devam`, `asim`: hedef yönü ve sonucuna göre çubuk durumu. */
     fun cubukTuru(kart: WidgetKarti): String {
@@ -254,6 +281,9 @@ object WidgetGoruntusu {
     private val CUBUKLAR = intArrayOf(
         R.id.w_bar0, R.id.w_bar1, R.id.w_bar2, R.id.w_bar3,
     )
+    private val GOREV_SATIRLARI = intArrayOf(
+        R.id.w_gorev0, R.id.w_gorev1, R.id.w_gorev2,
+    )
 
     private const val EN_COK_HALKA = 6
     private const val KOSE_YARICAPI_DP = 22f
@@ -287,16 +317,33 @@ object WidgetGoruntusu {
     }
 
     private fun olustur(context: Context, depo: Depo, secenek: Bundle?): RemoteViews {
-        val genislikDp = secenek?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0
-        val yukseklikDp = secenek?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
-        val kucuk = WidgetMetni.kucukMu(genislikDp)
+        val olculer = WidgetMetni.ekranOlculeri(
+            enAzGenislik = secenek?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) ?: 0,
+            enCokGenislik = secenek?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0) ?: 0,
+            enAzYukseklik = secenek?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0,
+            enCokYukseklik = secenek?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) ?: 0,
+        )
+        // Küçük/büyük seçimi iki yönde de aynı kalır; ekran dönünce yerleşim değişmez.
+        val kucuk = WidgetMetni.kucukMu(olculer.dik.first)
+        val dik = tekYonOlustur(context, depo, olculer.dik, kucuk)
+        if (olculer.dik == olculer.yatay) return dik
+        return RemoteViews(tekYonOlustur(context, depo, olculer.yatay, kucuk), dik)
+    }
+
+    private fun tekYonOlustur(
+        context: Context,
+        depo: Depo,
+        olcu: Pair<Int, Int>,
+        kucuk: Boolean,
+    ): RemoteViews {
+        val (genislikDp, yukseklikDp) = olcu
         val tema = depo.tema
         val yogunluk = context.resources.displayMetrics.density
         val arkaplan = arkaplanCiz(genislikDp, yukseklikDp, kucuk, yogunluk, tema)
         return if (kucuk) {
             kucukOlustur(context, depo, tema, arkaplan)
         } else {
-            buyukOlustur(context, depo, tema, arkaplan)
+            buyukOlustur(context, depo, tema, arkaplan, genislikDp, yukseklikDp)
         }
     }
 
@@ -349,6 +396,8 @@ object WidgetGoruntusu {
         depo: Depo,
         tema: Tema,
         arkaplan: Bitmap,
+        genislikDp: Int,
+        yukseklikDp: Int,
     ): RemoteViews {
         val v = RemoteViews(context.packageName, R.layout.widget_ozet)
         v.setOnClickPendingIntent(R.id.w_kok, uygulamayiAcIntent(context))
@@ -356,6 +405,9 @@ object WidgetGoruntusu {
         v.setImageViewBitmap(R.id.w_arkaplan, arkaplan)
 
         for (i in SATIRLAR.indices) v.setViewVisibility(SATIRLAR[i], View.GONE)
+        for (id in GOREV_SATIRLARI) v.setViewVisibility(id, View.GONE)
+        v.setViewVisibility(R.id.w_gorevler, View.GONE)
+        v.setViewVisibility(R.id.w_gorev_fazla, View.GONE)
         v.setViewVisibility(R.id.w_mesaj, View.GONE)
         v.setViewVisibility(R.id.w_bos, View.GONE)
         v.setViewVisibility(R.id.w_fazla, View.GONE)
@@ -415,6 +467,28 @@ object WidgetGoruntusu {
         if (kartlar.isEmpty()) {
             v.setTextViewText(R.id.w_bos, depo.widgetDurumu ?: "Bugün için görünen günlük hedef yok.")
             v.setViewVisibility(R.id.w_bos, View.VISIBLE)
+        }
+
+        val gorevOzeti = ozet.gorevOzeti
+        val gorevPlani = PanoYerlesimi.widgetGorevPlani(
+            genislikDp = genislikDp,
+            yukseklikDp = yukseklikDp,
+            acikGorevSayisi = gorevOzeti.aciklar.size,
+            toplamGorevSayisi = gorevOzeti.toplam,
+        )
+        if (gorevPlani.goster) {
+            v.setViewVisibility(R.id.w_gorevler, View.VISIBLE)
+            v.setTextViewText(R.id.w_gorev_baslik, WidgetMetni.gorevBaslikMetni(gorevOzeti))
+            v.setTextColor(R.id.w_gorev_baslik, Tema.SOLUK)
+            for ((i, gorev) in gorevOzeti.aciklar.take(gorevPlani.gosterilenSatir).withIndex()) {
+                v.setViewVisibility(GOREV_SATIRLARI[i], View.VISIBLE)
+                v.setTextViewText(GOREV_SATIRLARI[i], WidgetMetni.gorevSatirMetni(gorev))
+                v.setTextColor(GOREV_SATIRLARI[i], WidgetMetni.gorevSatirRengi(gorev))
+            }
+            if (gorevPlani.fazlaSatir > 0) {
+                v.setTextViewText(R.id.w_gorev_fazla, WidgetMetni.gorevFazlaMetni(gorevPlani.fazlaSatir))
+                v.setViewVisibility(R.id.w_gorev_fazla, View.VISIBLE)
+            }
         }
         return v
     }

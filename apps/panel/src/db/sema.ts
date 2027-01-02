@@ -296,6 +296,7 @@ export type Database = {
           olusturuldu: string
           son_tarih: string | null
           tahmini_dk: number | null
+          tekrar: string | null
           user_id: string
           yapildi: string | null
           zorluk: string | null
@@ -311,6 +312,7 @@ export type Database = {
           olusturuldu?: string
           son_tarih?: string | null
           tahmini_dk?: number | null
+          tekrar?: string | null
           user_id?: string
           yapildi?: string | null
           zorluk?: string | null
@@ -326,6 +328,7 @@ export type Database = {
           olusturuldu?: string
           son_tarih?: string | null
           tahmini_dk?: number | null
+          tekrar?: string | null
           user_id?: string
           yapildi?: string | null
           zorluk?: string | null

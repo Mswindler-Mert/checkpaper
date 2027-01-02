@@ -61,6 +61,7 @@ const GOREV_ALANLARI = [
   'son_tarih',
   'tahmini_dk',
   'zorluk',
+  'tekrar',
   'yapildi',
   'olusturuldu',
 ] as const satisfies readonly (keyof GorevSatiri)[]
@@ -139,7 +140,10 @@ export function yedekOlustur(veri: YedekVerisi, simdi: Date) {
     ayarlar: veri.ayarlar && sec(veri.ayarlar, AYAR_ALANLARI),
     hedefler: veri.hedefler.map((satir) => sec(satir, HEDEF_ALANLARI)),
     hedef_surumleri: veri.hedefSurumleri.map((satir) => sec(satir, SURUM_ALANLARI)),
-    gorevler: veri.gorevler.map((satir) => sec(satir, GOREV_ALANLARI)),
+    gorevler: veri.gorevler.map((satir) => ({
+      ...sec(satir, GOREV_ALANLARI),
+      tekrar: satir.tekrar ?? null,
+    })),
     isaretler: veri.isaretler.map((satir) => sec(satir, ISARET_ALANLARI)),
     gunluk_metrikler: veri.gunlukMetrikler.map((satir) => sec(satir, METRIK_ALANLARI)),
     oturumlar: veri.oturumlar.map((satir) => sec(satir, OTURUM_ALANLARI)),

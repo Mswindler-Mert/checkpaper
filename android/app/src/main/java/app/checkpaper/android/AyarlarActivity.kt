@@ -60,6 +60,7 @@ class AyarlarActivity : Activity() {
     private lateinit var bildirimNotu: TextView
     private lateinit var bildirimDugmesi: Button
     private lateinit var akilliBildirimAnahtari: Switch
+    private lateinit var gorevHatirlatmaAnahtari: Switch
 
     /** Tema kartları: seçili temaya göre kenarlık ve onay işareti güncellenir. */
     private val temaKartlari = LinkedHashMap<Tema, Pair<LinearLayout, TextView>>()
@@ -140,6 +141,7 @@ class AyarlarActivity : Activity() {
         temayiUygula()
         anahtarRenkleri(saglikAnahtari)
         anahtarRenkleri(akilliBildirimAnahtari)
+        anahtarRenkleri(gorevHatirlatmaAnahtari)
         guncelle()
     }
 
@@ -402,6 +404,7 @@ class AyarlarActivity : Activity() {
         anahtarGuncelleniyor = true
         saglikAnahtari.isChecked = depo.saglikGonder
         akilliBildirimAnahtari.isChecked = depo.akilliBildirim
+        gorevHatirlatmaAnahtari.isChecked = depo.gorevHatirlatma
         anahtarGuncelleniyor = false
         when {
             !saglikKullanilabilir ->
@@ -640,6 +643,26 @@ class AyarlarActivity : Activity() {
         }
         anahtarRenkleri(akilliBildirimAnahtari)
         kok.addView(akilliBildirimAnahtari)
+
+        // ---- Görev hatırlatmaları (sabah özeti + son tarih yaklaşınca)
+        kok.addView(bolum("Görev hatırlatmaları"))
+        kok.addView(
+            aciklama(
+                "Sabah 09:00-12:00 arasında açık görev özeti ve son tarihe 24 saat ile 3 saat kala hatırlatma.",
+            ),
+        )
+        gorevHatirlatmaAnahtari = Switch(this).apply {
+            text = "Görev hatırlatmaları"
+            setTextColor(Tema.YAZI)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setPadding(0, dp(8), 0, dp(8))
+            isChecked = depo.gorevHatirlatma
+            setOnCheckedChangeListener { _, acik ->
+                if (!anahtarGuncelleniyor) depo.gorevHatirlatma = acik
+            }
+        }
+        anahtarRenkleri(gorevHatirlatmaAnahtari)
+        kok.addView(gorevHatirlatmaAnahtari)
 
         kok.addView(bolum("Eşitleme"))
         esitleDugmesi = dugme("Şimdi eşitle") { esitle(elle = true) }
