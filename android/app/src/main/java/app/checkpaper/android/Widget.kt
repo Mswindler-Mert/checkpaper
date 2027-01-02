@@ -692,6 +692,8 @@ object WidgetGoruntusu {
             val dolguW = (w * yuzde / 100f).coerceAtLeast(h.toFloat())
             val sonRenk = if (soluk) saydam(renk, 0xA8) else renk
             val basRenk = karart(sonRenk, 0.70f)
+            // Gölgelendirici fırçanın saydamlığıyla çarpılır; izin saydamlığı kalırsa dolgu görünmez.
+            firca.color = 0xFFFFFFFF.toInt()
             firca.shader = LinearGradient(0f, 0f, dolguW, 0f, basRenk, sonRenk, Shader.TileMode.CLAMP)
             c.drawRoundRect(RectF(0f, 0f, dolguW, h.toFloat()), r, r, firca)
         }
