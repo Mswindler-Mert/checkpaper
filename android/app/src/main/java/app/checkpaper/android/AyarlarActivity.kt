@@ -448,6 +448,11 @@ class AyarlarActivity : Activity() {
         } else {
             "Arka planda okuma iznini ver (isteğe bağlı)"
         }
+        // Kapalı özelliğin izni sorun değildir; açınca izin zaten sorulur.
+        val saglikGorunur = if (depo.saglikGonder) View.VISIBLE else View.GONE
+        saglikIzinDurumu.visibility = saglikGorunur
+        saglikIzinDugmesi.visibility = saglikGorunur
+        arkaPlanIzinDugmesi.visibility = saglikGorunur
         val saglikMetni = StringBuilder()
         if (!depo.saglikGonder) saglikMetni.append("Kapalı: adım ve uyku gönderilmiyor.")
         depo.saglikDurumu?.let { if (saglikMetni.isNotEmpty()) saglikMetni.append('\n'); saglikMetni.append(it) }
@@ -684,6 +689,8 @@ class AyarlarActivity : Activity() {
         buyukBaslik.text = AyarSorunlari.baslik(sorunlar.size)
         sorunKarti.visibility = if (sorunlar.isEmpty()) View.GONE else View.VISIBLE
         sorunKarti.removeAllViews()
+        // Gönderim sorununun kendi "Yeniden dene" düğmesi var.
+        esitleDugmesi.visibility = if (AyarSorunu.GONDERIM in sorunlar) View.GONE else View.VISIBLE
         for (sorun in sorunlar) {
             val ayrinti = when (sorun) {
                 AyarSorunu.GONDERIM -> depo.sonHata
