@@ -122,10 +122,10 @@ object WidgetMetni {
     }
 
     /** İlerleme çubuğu rengi: aşım kırmızı, bronz/uyarı bronz, diğerleri hedefin kendi rengi. */
-    fun cubukRengi(kart: WidgetKarti, sira: Int): Int = when (cubukTuru(kart)) {
+    fun cubukRengi(kart: WidgetKarti, sira: Int, tema: Tema): Int = when (cubukTuru(kart)) {
         "asim" -> Tema.KIRMIZI
         "bronz" -> Tema.BRONZ
-        else -> Tema.hedefRengi(sira)
+        else -> tema.hedefRengi(sira)
     }
 
     /**
@@ -434,8 +434,8 @@ object WidgetGoruntusu {
         val (gosterilen, gizlenen) = WidgetMetni.satirPlani(ozet.kartlar.size)
         val kartlar = ozet.kartlar.take(gosterilen)
         for ((i, kart) in kartlar.withIndex()) {
-            val hedefRengi = Tema.hedefRengi(i)
-            val cubukRengi = WidgetMetni.cubukRengi(kart, i)
+            val hedefRengi = tema.hedefRengi(i)
+            val cubukRengi = WidgetMetni.cubukRengi(kart, i, tema)
             val tamam = Tempo.tamamMi(kart)
             val asim = WidgetMetni.cubukTuru(kart) == "asim"
 
@@ -628,7 +628,7 @@ object WidgetGoruntusu {
         } else {
             for ((i, kart) in halkalar.withIndex()) {
                 val r = disR - i * adim
-                val renk = Tema.hedefRengi(i)
+                val renk = tema.hedefRengi(i)
                 val oran = WidgetMetni.halkaOrani(kart)
 
                 rayFirca.color = saydam(renk, 0x26)

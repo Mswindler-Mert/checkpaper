@@ -59,6 +59,11 @@ enum class Tema(
     /** İkincil yazı rengi. */
     val soluk: Int get() = if (this == SEHIR) SehirRenk.SOLUK else SOLUK
 
+    /** Hedefin sıradaki rengi; şehirde neon yerine ışık, yolunda ve gökyüzü tonları. */
+    fun hedefRengi(sira: Int): Int = hedefRenkleri[Math.floorMod(sira, hedefRenkleri.size)]
+
+    private val hedefRenkleri: List<Int> get() = if (this == SEHIR) SehirRenk.HEDEFLER else HEDEF_RENKLERI
+
     companion object {
         val VARSAYILAN = SEHIR
 
@@ -69,8 +74,6 @@ enum class Tema(
             0xFFFBBF24.toInt(), 0xFF818CF8.toInt(), 0xFFF472B6.toInt(), 0xFF34D399.toInt(),
             0xFF22D3EE.toInt(), 0xFFA78BFA.toInt(), 0xFFFB7185.toInt(), 0xFFA3E635.toInt(),
         )
-
-        fun hedefRengi(sira: Int): Int = HEDEF_RENKLERI[Math.floorMod(sira, HEDEF_RENKLERI.size)]
 
         // Ortak koyu arayüz renkleri
         const val YAZI = 0xFFEEF0F6.toInt()

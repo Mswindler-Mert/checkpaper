@@ -493,7 +493,7 @@ class MainActivity : Activity() {
         val gecen = Tempo.gunIlerlemesi(ozet, simdiMs)
         val plan = yerlesimPlani()
         val odak = Tempo.odak(ozet, simdiMs)
-        val renkliKartlar = ozet.kartlar.mapIndexed { i, kart -> kart to Tema.hedefRengi(i) }
+        val renkliKartlar = ozet.kartlar.mapIndexed { i, kart -> kart to tema.hedefRengi(i) }
         val aciklar = renkliKartlar.filter { !Tempo.tamamMi(it.first) }
         val bitenler = renkliKartlar.filter { Tempo.tamamMi(it.first) }
         val kartIdleri = ozet.kartlar.map { it.hedefId }.toSet()
@@ -673,12 +673,20 @@ class MainActivity : Activity() {
         return kart
     }
 
+    /** Büyük rakamların yazısı: şehirde başlıklarla aynı, eski temalarda ince sistem yazısı. */
+    private fun rakamYazisi(eski: String): Typeface =
+        if (tema == Tema.SEHIR) resources.getFont(R.font.baloo2) else Typeface.create(eski, Typeface.NORMAL)
+
     /** Sol renkli dikey çizgili "ŞİMDİ / DİKKAT / BUGÜN" kartı. */
     private fun odakKarti(odak: Odak): View {
         val (cizgiUst, cizgiAlt, vurguRenk) = when (odak.ton) {
             "yetismez" -> Triple(Tema.KIRMIZI, 0xFFE11D48.toInt(), 0xFFFCA5A5.toInt())
             "geride" -> Triple(Tema.TURUNCU, 0xFFF43F5E.toInt(), 0xFFFDBA74.toInt())
-            else -> Triple(Tema.YESIL, 0xFF22D3EE.toInt(), 0xFF6EE7B7.toInt())
+            else -> if (tema == Tema.SEHIR) {
+                Triple(0xFF6CC3B5.toInt(), 0xFF2F7F78.toInt(), 0xFF7FD6C8.toInt())
+            } else {
+                Triple(Tema.YESIL, 0xFF22D3EE.toInt(), 0xFF6EE7B7.toInt())
+            }
         }
 
         val kart = LinearLayout(this).apply {
@@ -772,7 +780,7 @@ class MainActivity : Activity() {
         val halkalarGorunumu = ZincirHalkalariGorunumu(this).apply {
             halkalariAyarla(
                 ozet.kartlar.mapIndexed { i, k ->
-                    HalkaVerisi(Tema.hedefRengi(i), PanoMetni.halkaOrani(k).toFloat())
+                    HalkaVerisi(tema.hedefRengi(i), PanoMetni.halkaOrani(k).toFloat())
                 },
             )
         }
@@ -790,7 +798,7 @@ class MainActivity : Activity() {
             TextView(this).apply {
                 text = ozet.zincir.toString()
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 44f)
-                typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
+                typeface = rakamYazisi("sans-serif-thin")
                 letterSpacing = -0.03f
                 includeFontPadding = false
                 setTextColor(Tema.YAZI)
@@ -924,7 +932,7 @@ class MainActivity : Activity() {
             TextView(this).apply {
                 text = rakamMetni
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f)
-                typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+                typeface = rakamYazisi("sans-serif-light")
                 letterSpacing = -0.02f
                 setTextColor(Tema.YAZI)
                 maxLines = 1

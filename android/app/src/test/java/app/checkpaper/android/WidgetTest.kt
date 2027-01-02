@@ -48,19 +48,19 @@ class WidgetTest {
 
     @Test
     fun cubukRengiHedefRengiBronzVeAsimiAyirir() {
-        assertEquals(Tema.hedefRengi(0), WidgetMetni.cubukRengi(kart("en_az", "tam", 100), 0))
-        assertEquals(Tema.hedefRengi(2), WidgetMetni.cubukRengi(kart("en_az", "yok", 40), 2))
-        assertEquals(Tema.hedefRengi(1), WidgetMetni.cubukRengi(kart("en_cok", "tam", 50), 1))
-        assertEquals(Tema.BRONZ, WidgetMetni.cubukRengi(kart("en_az", "bronz", 40), 0))
-        assertEquals(Tema.BRONZ, WidgetMetni.cubukRengi(kart("en_cok", "tam", 85), 1))
-        assertEquals(Tema.KIRMIZI, WidgetMetni.cubukRengi(kart("en_cok", "yok", 100), 3))
+        assertEquals(Tema.SEHIR.hedefRengi(0), WidgetMetni.cubukRengi(kart("en_az", "tam", 100), 0, Tema.SEHIR))
+        assertEquals(Tema.SEHIR.hedefRengi(2), WidgetMetni.cubukRengi(kart("en_az", "yok", 40), 2, Tema.SEHIR))
+        assertEquals(Tema.SEHIR.hedefRengi(1), WidgetMetni.cubukRengi(kart("en_cok", "tam", 50), 1, Tema.SEHIR))
+        assertEquals(Tema.BRONZ, WidgetMetni.cubukRengi(kart("en_az", "bronz", 40), 0, Tema.SEHIR))
+        assertEquals(Tema.BRONZ, WidgetMetni.cubukRengi(kart("en_cok", "tam", 85), 1, Tema.SEHIR))
+        assertEquals(Tema.KIRMIZI, WidgetMetni.cubukRengi(kart("en_cok", "yok", 100), 3, Tema.SEHIR))
     }
 
     @Test
     fun verisizEnCokHedefiAsimSayilmaz() {
         val verisiz = kart("en_cok", "yok", 0, deger = null)
         assertEquals("devam", WidgetMetni.cubukTuru(verisiz))
-        assertEquals(Tema.hedefRengi(3), WidgetMetni.cubukRengi(verisiz, 3))
+        assertEquals(Tema.SEHIR.hedefRengi(3), WidgetMetni.cubukRengi(verisiz, 3, Tema.SEHIR))
     }
 
     @Test

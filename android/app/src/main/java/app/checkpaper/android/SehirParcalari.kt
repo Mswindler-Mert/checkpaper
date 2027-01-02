@@ -5,7 +5,9 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.text.SpannableString
 import android.text.TextUtils
+import android.text.style.ForegroundColorSpan
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -221,7 +223,10 @@ class SehirParcalari(private val etkinlik: Activity, private val tema: Tema) {
             }
             for ((ad, halka) in listOf("Tam" to "tam", "Bronz" to "bronz", "Kalkan" to "kalkan", "Boş" to "yok")) {
                 anlam.addView(
-                    metin("■ $ad", 13f, SehirRenk.halkaRengi(halka)).apply {
+                    metin("", 13f, tema.soluk).apply {
+                        text = SpannableString("■ $ad").apply {
+                            setSpan(ForegroundColorSpan(SehirRenk.halkaRengi(halka)), 0, 1, 0)
+                        }
                         contentDescription = ad
                     },
                 )

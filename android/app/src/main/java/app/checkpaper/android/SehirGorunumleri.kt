@@ -26,6 +26,12 @@ object SehirRenk {
     const val MUREKKEP = 0xFF1B1400.toInt()
     const val SOLUK = 0xFFA9C4E6.toInt()
 
+    /** Hedef renkleri; mercan yok, o yalnız uyarıdır. */
+    val HEDEFLER: List<Int> = listOf(
+        ISIK, 0xFF6CC3B5.toInt(), 0xFF7FB0EA.toInt(), 0xFFF5BD58.toInt(),
+        0xFF7FD6C8.toInt(), 0xFFA9CDFB.toInt(), 0xFFFFE08A.toInt(), 0xFFD3E6FF.toInt(),
+    )
+
     fun halkaRengi(halka: String): Int = when (halka) {
         "tam" -> ISIK
         "bronz" -> BRONZ
