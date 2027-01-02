@@ -10,7 +10,7 @@ import {
   type Girdi,
   type Kart,
 } from '@checkpaper/core'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
 import { DersPanosu } from './bilesenler/DersPanosu.tsx'
 import { DurumSatiri } from './bilesenler/DurumSatiri.tsx'
@@ -34,6 +34,7 @@ import {
 } from './gorunum.ts'
 import { useKutlama } from './kutlama/useKutlama.ts'
 import { livelyAyarlariniAl, livelyAyarlariniDinle } from './lively.ts'
+import { temaPaleti } from './tema.ts'
 import type { IsaretSonucu } from './veri/istemci.ts'
 import { isaretHataMesaji, tekrarDenenebilirMi } from './veri/iyimserIsaret.ts'
 import { ozetAl, gorevOzetiAl } from './veri/ozetOnbellek.ts'
@@ -43,22 +44,13 @@ import { useDakikaDamgasi } from './veri/zamanlayici.ts'
 /** Antrenman hedefi (haftalık ya da günlük) sıradaki Push/Pull/Bacak bilgisini taşır. */
 const ANTRENMAN_METRIGI = 'antrenman_sayisi'
 
-/** Hedeflere sırayla verilen renkler (halka, ray ve kutu parıltısı aynı rengi kullanır). */
-const HEDEF_RENKLERI = [
-  '#fbbf24',
-  '#818cf8',
-  '#f472b6',
-  '#34d399',
-  '#22d3ee',
-  '#a78bfa',
-  '#fb7185',
-  '#a3e635',
-]
-
-/** 1366×768 gibi kısa ekranlarda görev kutusu saat bloğunu sıkıştırmasın diye daha az satır gösterir. */
-function gorevSatirLimitiSec(): number {
-  if (typeof window === 'undefined') return 5
-  return window.innerHeight < 840 ? 3 : 5
+/**
+ * 1366×768 gibi kısa ekranlarda görev kutusu saat bloğunu sıkıştırmasın diye daha az satır gösterir.
+ * Gece Şehri'nde sol alan şehrin üstünde durduğundan daha da kısadır.
+ */
+function gorevSatirLimitiSec(yukseklik: number, tema: string): number {
+  if (yukseklik >= 840) return 5
+  return tema === 'sehir' && yukseklik < 800 ? 2 : 3
 }
 
 /** Ders panosu açıkken görev kutusu ancak bu kadar ders varken sığar, o zaman da kısa çizilir. */
@@ -66,13 +58,15 @@ const GOREVLI_DERS_EN_COK = 4
 const DERS_PANOSUNDA_GOREV = 2
 
 export function App() {
-  const [ayarlar, setAyarlar] = useState(livelyAyarlariniAl)
-  const [gorevSatirLimiti, setGorevSatirLimiti] = useState(gorevSatirLimitiSec)
+  // Lively kayıtlı ayarları sayfa açılırken bir kez yollar; abonelikten önce gelen de okunur.
+  const ayarlar = useSyncExternalStore(livelyAyarlariniDinle, livelyAyarlariniAl)
+  const [yukseklik, setYukseklik] = useState(() => window.innerHeight)
+  const gorevSatirLimiti = gorevSatirLimitiSec(yukseklik, ayarlar.tema)
   const simdi = useDakikaDamgasi()
+  const palet = temaPaleti(ayarlar.tema)
 
-  useEffect(() => livelyAyarlariniDinle(setAyarlar), [])
   useEffect(() => {
-    const guncelle = () => setGorevSatirLimiti(gorevSatirLimitiSec())
+    const guncelle = () => setYukseklik(window.innerHeight)
     window.addEventListener('resize', guncelle)
     return () => window.removeEventListener('resize', guncelle)
   }, [])
@@ -135,19 +129,25 @@ export function App() {
   // Sahne: solda saat + "şimdi" satırı, sağda cam kutular. Ölçüler rem tabanlı; kök boyut
   // `index.css`te ekrana göre ölçeklenir. Alt pay Windows görev çubuğunu korur.
   return (
-    <main className="sahne" data-tema={ayarlar.tema}>
-      <SahneArkaplani />
+    <main
+      className="sahne"
+      data-tema={ayarlar.tema}
+      data-dersli={dersler !== null}
+      data-panolu={kartlar !== null}
+    >
+      <SahneArkaplani tema={ayarlar.tema} />
       <div className="sol-alan">
         {ayarlar.gorevleriGoster && gorevlerOzeti && ozet && girdi && gorevYeriVar && (
           <GorevKutusu
             ozet={gorevlerOzeti}
             bugun={ozet.bugun}
             saatDilimi={girdi.ayarlar.saatDilimi}
+            gunBaslangici={girdi.ayarlar.gunBaslangici}
             enCokSatir={dersler ? DERS_PANOSUNDA_GOREV : gorevSatirLimiti}
           />
         )}
         {dersler && girdi ? (
-          <DersPanosu ozet={dersler} saatDilimi={girdi.ayarlar.saatDilimi} />
+          <DersPanosu ozet={dersler} saatDilimi={girdi.ayarlar.saatDilimi} palet={palet} />
         ) : (
           <SaatBlogu simdi={simdi} odak={odak} />
         )}
@@ -168,6 +168,7 @@ export function App() {
           girdi={girdi}
           ozet={ozet}
           kartlar={kartlar}
+          palet={palet}
           bekleyenHedefler={bekleyenHedefler}
           iptalHedefId={geriAlmaHatasi?.hedefId ?? null}
           geriAlmaId={geriAlmaHatasi?.id ?? null}
@@ -240,6 +241,7 @@ function Pano({
   girdi,
   ozet,
   kartlar,
+  palet,
   bekleyenHedefler,
   iptalHedefId,
   geriAlmaId,
@@ -248,6 +250,7 @@ function Pano({
   girdi: Girdi
   ozet: DurumOzeti
   kartlar: KartTempo[]
+  palet: readonly string[]
   bekleyenHedefler: ReadonlySet<string>
   iptalHedefId: string | null
   geriAlmaId: number | null
@@ -279,11 +282,8 @@ function Pano({
   )
 
   const renkler = useMemo(
-    () =>
-      new Map(
-        gorunenKartlar.map((k, i) => [k.hedefId, HEDEF_RENKLERI[i % HEDEF_RENKLERI.length]!]),
-      ),
-    [gorunenKartlar],
+    () => new Map(gorunenKartlar.map((k, i) => [k.hedefId, palet[i % palet.length]!])),
+    [gorunenKartlar, palet],
   )
 
   const halkalar = useMemo(

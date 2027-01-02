@@ -127,7 +127,8 @@
   left: max(2.5rem, 5.5vw);
   top: 5vh;
   bottom: calc(var(--alt-pay) + 0.5rem);
-  width: min(40vw, 38rem);
+  /* İki sütun arasında dar ekranda da boşluk kalır. */
+  width: min(40vw - 0.6rem, 38rem);
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
@@ -488,7 +489,7 @@
   right: max(2.5rem, 4.5vw);
   top: 5vh;
   bottom: var(--alt-pay);
-  width: min(50vw, 49rem);
+  width: min(50vw - 0.6rem, 49rem);
   display: flex;
   flex-direction: column;
   gap: 1rem;

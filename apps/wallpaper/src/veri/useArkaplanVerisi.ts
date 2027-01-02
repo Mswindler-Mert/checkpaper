@@ -418,9 +418,11 @@ export function useArkaplanVerisi(ayarlar: LivelyAyarlari): ArkaplanVerisi {
   }, [anahtar, anahtarGecerli, uc, onek, kimlik, onbellek])
 
   const aktif = ag?.kimlik === kimlik ? ag : null
-  const ham = aktif?.durum === 'yetkisiz' ? undefined : (aktif?.veri ?? onbellek?.veri)
-  const alindi = aktif?.alindi ?? onbellek?.alindi ?? null
-  const sunucuZamani = aktif?.sunucuZamani ?? onbellek?.sunucuZamani ?? null
+  // İptal edilen anahtarın eski verisi de güncelleme zamanı da gösterilmez.
+  const yedek = aktif?.durum === 'yetkisiz' ? null : onbellek
+  const ham = aktif?.durum === 'yetkisiz' ? undefined : (aktif?.veri ?? yedek?.veri)
+  const alindi = aktif?.alindi ?? yedek?.alindi ?? null
+  const sunucuZamani = aktif?.sunucuZamani ?? yedek?.sunucuZamani ?? null
 
   const iyimserIslemler = iyimserDurum.kimlik === kimlik ? iyimserDurum.islemler : BOS_ISLEMLER
 

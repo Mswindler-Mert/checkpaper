@@ -44,6 +44,7 @@ export const HaftaSeridi = memo(function HaftaSeridi({
                   r={R}
                   fill="none"
                   stroke={renk}
+                  data-halka={g.halka}
                   strokeWidth="4"
                   strokeDasharray={g.halka === 'kalkan' ? '4 3' : undefined}
                   strokeOpacity={g.halka === 'yok' ? 0.55 : 1}

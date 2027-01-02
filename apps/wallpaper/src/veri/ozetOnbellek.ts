@@ -22,6 +22,8 @@ interface GorevOnbellekGirdisi {
   bugun: GunAnahtari
   ayarlarAnahtari: string
   sonrakiSonTarihMs: number
+  /** Saat geri alınırsa (ör. eşitleme) "Gecikti" takılı kalmasın. */
+  hesapMs: number
   ozet: GorevOzetiSonucu
 }
 
@@ -60,6 +62,7 @@ export function gorevOzetiAl(
     kayit &&
     kayit.bugun === bugun &&
     kayit.ayarlarAnahtari === ayarlarAnahtari &&
+    simdiMs >= kayit.hesapMs &&
     simdiMs < kayit.sonrakiSonTarihMs
   ) {
     return kayit.ozet
@@ -73,6 +76,12 @@ export function gorevOzetiAl(
   }
 
   const ozet = gorevOzeti(gorevler, bugun, new Date(simdiMs), ayarlar)
-  GOREV_OZET_ONBELLEGI.set(gorevler, { bugun, ayarlarAnahtari, sonrakiSonTarihMs, ozet })
+  GOREV_OZET_ONBELLEGI.set(gorevler, {
+    bugun,
+    ayarlarAnahtari,
+    sonrakiSonTarihMs,
+    hesapMs: simdiMs,
+    ozet,
+  })
   return ozet
 }

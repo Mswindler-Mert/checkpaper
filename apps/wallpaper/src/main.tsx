@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 
 import { App } from './App.tsx'
 import './index.css'
+import './sehir.css'
 import './lively.ts'
 
 const kok = document.getElementById('root')

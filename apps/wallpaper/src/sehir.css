@@ -1,0 +1,385 @@
+/*
+ * Gece Şehri teması: renkler ve yazı tipi panel, telefon ve Heatmap ile ortak. Yalnız `index.css`teki
+ * kutuların görünüşünü değiştirir; düzen aynıdır. Animasyon, filtre ve saydam katman eklenmez.
+ *
+ * Yazı tipi paketle gelir (OFL) ve tek dosyalık sayfaya gömülür; dışarıdan istek yok.
+ */
+@font-face {
+  font-family: 'Baloo 2';
+  font-display: swap;
+  font-weight: 400 800;
+  src: url('@fontsource-variable/baloo-2/files/baloo-2-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range: U+100-130, U+132-151, U+154-17E, U+18F, U+218-21B, U+1E9E, U+20BA;
+}
+@font-face {
+  font-family: 'Baloo 2';
+  font-display: swap;
+  font-weight: 400 800;
+  src: url('@fontsource-variable/baloo-2/files/baloo-2-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0-FF, U+131, U+152-153, U+2BB-2BC, U+2C6, U+2DA, U+2DC, U+2000-206F, U+20AC, U+2122, U+2191,
+    U+2193, U+2212, U+2215;
+}
+
+.sahne[data-tema='sehir'] {
+  --saat-alt: #ffffff;
+  --vurgu: #ffcf3f;
+  --yildiz: 1;
+  /* Yer şeridi görev çubuğunun arkasında kalır; şehir ve sağdaki kutular onun üstüne oturur. */
+  --yer: max(3.5rem, 5.8vh);
+  --alt-pay: var(--yer);
+  --sehir-boyu: 21.3vh;
+
+  font-family: 'Baloo 2', 'Segoe UI', system-ui, sans-serif;
+  color: #ffffff;
+  background: #12305a;
+}
+
+[data-tema='sehir'] .sehir {
+  position: absolute;
+  left: 0;
+  bottom: var(--yer);
+  width: 100%;
+  height: var(--sehir-boyu);
+}
+[data-tema='sehir'][data-panolu='true'] .sehir {
+  /* Sağdaki kutuların arkası boş kalır: aralarından bina parçası görünmesin. */
+  --sag-pay: max(2.5rem, 4.5vw);
+  --sag-en: min(50vw - 0.6rem, 49rem);
+  --sol-kesim: calc(100% - var(--sag-pay) - var(--sag-en) + 0.5rem);
+  --sag-kesim: calc(100% - var(--sag-pay) - 0.5rem);
+  clip-path: polygon(
+    0 0%,
+    var(--sol-kesim) 0%,
+    var(--sol-kesim) 100%,
+    var(--sag-kesim) 100%,
+    var(--sag-kesim) 0%,
+    100% 0%,
+    100% 100%,
+    0 100%
+  );
+}
+/* Ders panosu açıkken onun arkası da boştur. */
+[data-tema='sehir'][data-dersli='true'] .sehir {
+  --sol-bas: calc(max(2.5rem, 5.5vw) + 0.5rem);
+  --sol-son: calc(max(2.5rem, 5.5vw) + min(40vw - 0.6rem, 38rem) - 0.5rem);
+  clip-path: polygon(
+    0 0%,
+    var(--sol-bas) 0%,
+    var(--sol-bas) 100%,
+    var(--sol-son) 100%,
+    var(--sol-son) 0%,
+    var(--sol-kesim) 0%,
+    var(--sol-kesim) 100%,
+    var(--sag-kesim) 100%,
+    var(--sag-kesim) 0%,
+    100% 0%,
+    100% 100%,
+    0 100%
+  );
+}
+
+[data-tema='sehir'] .yildizlar {
+  background-image:
+    radial-gradient(0.13rem 0.13rem at 3% 9%, #a9c4e6, transparent),
+    radial-gradient(0.1rem 0.1rem at 2% 47%, #a9c4e6, transparent),
+    radial-gradient(0.11rem 0.11rem at 43% 6%, #a9c4e6, transparent),
+    radial-gradient(0.14rem 0.14rem at 46% 24%, #a9c4e6, transparent),
+    radial-gradient(0.1rem 0.1rem at 41% 41%, #a9c4e6, transparent),
+    radial-gradient(0.12rem 0.12rem at 45% 63%, #a9c4e6, transparent),
+    radial-gradient(0.14rem 0.14rem at 56% 11%, #a9c4e6, transparent),
+    radial-gradient(0.1rem 0.1rem at 67% 5%, #a9c4e6, transparent),
+    radial-gradient(0.12rem 0.12rem at 78% 14%, #a9c4e6, transparent),
+    radial-gradient(0.1rem 0.1rem at 88% 7%, #a9c4e6, transparent),
+    radial-gradient(0.14rem 0.14rem at 97% 21%, #a9c4e6, transparent),
+    radial-gradient(0.11rem 0.11rem at 98% 55%, #a9c4e6, transparent);
+}
+
+[data-tema='sehir'] .sehir-yer {
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--yer);
+  background: #04101f;
+  border-top: 0.2rem solid #24508c;
+}
+
+/* ---------- Sol: saat şehrin üstünde durur; ders panosu uzundur, kendisi yere oturur ---------- */
+[data-tema='sehir'] .sol-alan {
+  bottom: calc(var(--yer) + var(--sehir-boyu) * 0.84);
+}
+[data-tema='sehir'][data-dersli='true'] .sol-alan {
+  bottom: var(--yer);
+}
+[data-tema='sehir'][data-dersli='true'] .gorev-kutusu {
+  order: -2;
+}
+[data-tema='sehir'][data-dersli='true'] .durum-kapsayici {
+  order: -1;
+}
+[data-tema='sehir'] .ders-pano > :last-child.cam,
+[data-tema='sehir'] .ders-pano > :last-child > .cam {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+[data-tema='sehir'] .selam {
+  font-weight: 700;
+}
+[data-tema='sehir'] .saat {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: none;
+  color: #ffffff;
+}
+[data-tema='sehir'] .tarih {
+  font-weight: 600;
+  color: #d5e4f8;
+}
+[data-tema='sehir'] :is(.selam, .tarih, .odak-etiket, .odak-metin) {
+  text-shadow: none;
+}
+[data-tema='sehir'] .odak {
+  --odak-1: #f5bd58;
+  --odak-2: #f5bd58;
+  --odak-yazi: #ffcf3f;
+}
+[data-tema='sehir'] .odak:is([data-ton='yolunda'], [data-ton='tamam']) {
+  --odak-1: #6cc3b5;
+  --odak-2: #6cc3b5;
+  --odak-yazi: #7fd6c8;
+}
+[data-tema='sehir'] .odak[data-ton='yetismez'] {
+  --odak-1: #ff7a6b;
+  --odak-2: #ff7a6b;
+  --odak-yazi: #ff9d91;
+}
+[data-tema='sehir'] .odak-metin {
+  font-weight: 600;
+}
+[data-tema='sehir'] .odak-metin b {
+  font-weight: 800;
+}
+
+/* ---------- Kutular ---------- */
+[data-tema='sehir'] :is(.cam, .isaret-menu) {
+  border: 0;
+  background: #0c2546;
+  box-shadow: none;
+}
+[data-tema='sehir'] .isaret-menu {
+  background: #071a33;
+  outline: 0.12rem solid #24508c;
+}
+/* Hata bildirimi görev kutusunun üstünde açılır; ondan ayrılsın. */
+[data-tema='sehir'] .geri-alma-bildirim {
+  background: #4a2024;
+  outline: 0.12rem solid #ff7a6b;
+}
+/* Kısa ekran (1080p'de %150 ölçek): görev kutusu ezilmesin. */
+@media (max-height: 800px) {
+  [data-tema='sehir'] .sol-alan {
+    gap: 0.9rem;
+  }
+}
+/* En alttaki kutu yere oturur, bina gibi. */
+[data-tema='sehir'] .alt-serit {
+  border-radius: 1.5rem 1.5rem 0 0;
+}
+[data-tema='sehir'] .ders-simdi {
+  border-left: 0;
+}
+[data-tema='sehir'] :is(.durum-satir, .durum-kart) {
+  border: 0;
+  background: #0c2546;
+  color: #d5e4f8;
+}
+[data-tema='sehir'] .durum-nokta[data-ton='tamam'] {
+  background: #6cc3b5;
+  box-shadow: none;
+}
+[data-tema='sehir'] .durum-nokta[data-ton='rose'] {
+  background: #ff7a6b;
+  box-shadow: none;
+}
+[data-tema='sehir'] .durum-nokta[data-ton='amber'] {
+  background: #ffcf3f;
+  box-shadow: none;
+}
+[data-tema='sehir'] :is(.durum-dugme, .durum-dugme-ince, .geri-alma-dugme, .isaret-menu-dugme) {
+  border-color: transparent;
+  background: #1f4577;
+  color: #ffffff;
+}
+[data-tema='sehir'] :is(.saat-uyari, .haftalik-ipucu, .ders-bos, .ders-belirsiz-hap) {
+  border-color: transparent;
+  background: #33331f;
+  color: #ffe08a;
+}
+
+/* ---------- Yazılar: büyük sayılar kalın, yardımcı yazılar mavi ---------- */
+[data-tema='sehir']
+  :is(.hedef-buyuk, .halka-merkez b, .ders-toplam, .ders-saat, .ders-konu, .ders-l-saat, .ders-ad) {
+  font-weight: 800;
+  color: #ffffff;
+}
+[data-tema='sehir'] :is(.hedef-buyuk, .halka-merkez b, .ders-toplam, .ders-saat) {
+  letter-spacing: -0.01em;
+}
+[data-tema='sehir'] :is(.hedef-buyuk span, .ders-toplam span, .ders-saat span) {
+  font-weight: 600;
+}
+[data-tema='sehir']
+  :is(
+    .hedef-etiket,
+    .hedef-ek,
+    .hedef-not,
+    .hedef-buyuk span,
+    .zincir-alt,
+    .gorev-is,
+    .gorev-saat,
+    .gorev-fazla,
+    .gorev-baslik-ust,
+    .hafta-seridi li,
+    .ders-etiket,
+    .ders-toplam span,
+    .ders-saat span,
+    .ders-tempo-alt,
+    .ders-tarih,
+    .ders-k-meta,
+    .ders-k-sa,
+    .ders-akis-ust,
+    .ders-akis-ust em,
+    .ders-gun,
+    .ders-l-et,
+    .ders-l-meta,
+    .ders-chip em,
+    .ders-fazla
+  ) {
+  color: #a9c4e6;
+}
+[data-tema='sehir'] .hafta-seridi li.bugun {
+  color: #ffcf3f;
+}
+[data-tema='sehir'] .gorev-satir-baslik {
+  font-weight: 600;
+  color: #ffffff;
+}
+[data-tema='sehir'] .hedef-etiket i,
+[data-tema='sehir'] .ders-nokta {
+  box-shadow: none;
+}
+
+/* ---------- Rozetler: yolunda yeşil, geride sarı, yalnız yetişmeyen ve geciken mercan ---------- */
+[data-tema='sehir'] :is(.tempo-hap, .elo-rozeti, .kalkan-notu, .gorev-sayac, .bekliyor-etiket) {
+  border-color: transparent;
+  background: #1f4577;
+  color: #d5e4f8;
+}
+[data-tema='sehir'] .tempo-hap {
+  background: #1b4a4c;
+  color: #a5e5da;
+}
+[data-tema='sehir'] .tempo-hap[data-durum='geride'] {
+  background: #4a3a14;
+  color: #ffe08a;
+}
+[data-tema='sehir']
+  :is(.tempo-hap[data-durum='yetismez'], .gorev-gecikti, .ders-gun[data-acil='true']) {
+  border-color: transparent;
+  background: #4a2024;
+  color: #ffb3a9;
+}
+[data-tema='sehir'] .unvan {
+  letter-spacing: 0.08em;
+  background: #d5e4f8;
+  color: #0c2546;
+}
+[data-tema='sehir'] .unvan[data-unvan='Başlangıç'] {
+  background: #1f4577;
+  color: #ffffff;
+}
+[data-tema='sehir'] .unvan[data-unvan='Haftalık Zincir'] {
+  background: #e0a96d;
+}
+[data-tema='sehir'] .unvan:is([data-unvan='Altın Zincir'], [data-unvan='Efsane Zincir']) {
+  background: #ffcf3f;
+  color: #1b1400;
+}
+
+/* ---------- Çubuklar ve günler ---------- */
+[data-tema='sehir']
+  :is(.ray-ic, .ders-kap-ray, .ders-seg i, .ders-seg[data-tek='true'], .ders-bar) {
+  background: #1f4577;
+}
+[data-tema='sehir'] .ders-seg i.ders-s2 {
+  background: var(--renk);
+}
+[data-tema='sehir'] .ders-seg i.ders-s1 {
+  background: linear-gradient(90deg, var(--renk) 52%, #1f4577 52%);
+}
+[data-tema='sehir'] .ray-dolgu {
+  background: var(--renk);
+}
+[data-tema='sehir'] :is(.ray-dolgu.asim, .ders-kap-dolgu[data-durum='yetismez']) {
+  background: #ff7a6b;
+}
+[data-tema='sehir'] .ders-kap-dolgu {
+  background: #6cc3b5;
+}
+[data-tema='sehir'] .ders-kap-dolgu[data-durum='geride'] {
+  background: #f5bd58;
+}
+[data-tema='sehir'] .ders-pay {
+  color: #7fd6c8;
+}
+[data-tema='sehir'] .ders-pay[data-acik='true'] {
+  color: #ffb3a9;
+}
+[data-tema='sehir'] .tamam-hap {
+  border-color: transparent;
+  background: #1b4a4c;
+  color: #ffffff;
+}
+[data-tema='sehir'] .tamam-hap[data-bronz='true'] {
+  background: #4a3a14;
+}
+[data-tema='sehir'] [data-halka='tam'] {
+  stroke: #ffcf3f;
+}
+[data-tema='sehir'] [data-halka='bronz'] {
+  stroke: #8c6a35;
+}
+[data-tema='sehir'] [data-halka='kalkan'] {
+  stroke: #7fb0ea;
+}
+[data-tema='sehir'] [data-halka='yok'] {
+  stroke: #ff7a6b;
+}
+[data-tema='sehir'] [data-izgara='tam'] {
+  background: #ffcf3f;
+}
+[data-tema='sehir'] [data-izgara='bronz'] {
+  background: #8c6a35;
+}
+[data-tema='sehir'] [data-izgara='kalkan'] {
+  background: #7fb0ea;
+}
+[data-tema='sehir'] [data-izgara='eksik'] {
+  background: #a85560;
+}
+[data-tema='sehir'] [data-izgara='notr'] {
+  background: #2b5c9b;
+}
+[data-tema='sehir'] [data-izgara='once'] {
+  background: #16365f;
+}
+
+/* ---------- Kutlama ---------- */
+[data-tema='sehir'] .kutlama-parlama {
+  background: rgb(255 207 63 / 0.22);
+}
+[data-tema='sehir'] .kutlama-parca {
+  background: #ffcf3f;
+}
+[data-tema='sehir'] .kutlama-parca:nth-child(3n + 2) {
+  background: #7fb0ea;
+}
