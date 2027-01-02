@@ -180,8 +180,8 @@ export function BugunSayfasi({
               <span className="text-sm font-semibold text-mercan-200">Ne yapayım?</span>
             </summary>
             <p className="pb-3 text-sm text-mercan-100">
-              Telefonda CheckPaper&apos;ı açıp sağ üstteki yenile düğmesine dokun. Düzelmezse
-              uygulamanın ayarlarında hata yazar.{' '}
+              Telefonda CheckPaper&apos;ı açıp sağ üstteki yenile düğmesine dokun. Düzelmezse sebebi
+              o ekranın en altında yazar.{' '}
               <a href={hashDegeri('ayarlar', 'cihazlar')} className="font-semibold underline">
                 Cihazlara bak
               </a>
