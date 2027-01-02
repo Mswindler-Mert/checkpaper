@@ -34,6 +34,7 @@ import {
 } from './gorunum.ts'
 import { useKutlama } from './kutlama/useKutlama.ts'
 import { livelyAyarlariniAl, livelyAyarlariniDinle } from './lively.ts'
+import { temaPaleti } from './tema.ts'
 import type { IsaretSonucu } from './veri/istemci.ts'
 import { isaretHataMesaji, tekrarDenenebilirMi } from './veri/iyimserIsaret.ts'
 import { ozetAl, gorevOzetiAl } from './veri/ozetOnbellek.ts'
@@ -42,18 +43,6 @@ import { useDakikaDamgasi } from './veri/zamanlayici.ts'
 
 /** Antrenman hedefi (haftalık ya da günlük) sıradaki Push/Pull/Bacak bilgisini taşır. */
 const ANTRENMAN_METRIGI = 'antrenman_sayisi'
-
-/** Hedeflere sırayla verilen renkler (halka, ray ve kutu parıltısı aynı rengi kullanır). */
-const HEDEF_RENKLERI = [
-  '#fbbf24',
-  '#818cf8',
-  '#f472b6',
-  '#34d399',
-  '#22d3ee',
-  '#a78bfa',
-  '#fb7185',
-  '#a3e635',
-]
 
 /** 1366×768 gibi kısa ekranlarda görev kutusu saat bloğunu sıkıştırmasın diye daha az satır gösterir. */
 function gorevSatirLimitiSec(): number {
@@ -69,6 +58,7 @@ export function App() {
   const [ayarlar, setAyarlar] = useState(livelyAyarlariniAl)
   const [gorevSatirLimiti, setGorevSatirLimiti] = useState(gorevSatirLimitiSec)
   const simdi = useDakikaDamgasi()
+  const palet = temaPaleti(ayarlar.tema)
 
   useEffect(() => livelyAyarlariniDinle(setAyarlar), [])
   useEffect(() => {
@@ -135,8 +125,13 @@ export function App() {
   // Sahne: solda saat + "şimdi" satırı, sağda cam kutular. Ölçüler rem tabanlı; kök boyut
   // `index.css`te ekrana göre ölçeklenir. Alt pay Windows görev çubuğunu korur.
   return (
-    <main className="sahne" data-tema={ayarlar.tema}>
-      <SahneArkaplani />
+    <main
+      className="sahne"
+      data-tema={ayarlar.tema}
+      data-dersli={dersler !== null}
+      data-panolu={kartlar !== null}
+    >
+      <SahneArkaplani tema={ayarlar.tema} />
       <div className="sol-alan">
         {ayarlar.gorevleriGoster && gorevlerOzeti && ozet && girdi && gorevYeriVar && (
           <GorevKutusu
@@ -147,7 +142,7 @@ export function App() {
           />
         )}
         {dersler && girdi ? (
-          <DersPanosu ozet={dersler} saatDilimi={girdi.ayarlar.saatDilimi} />
+          <DersPanosu ozet={dersler} saatDilimi={girdi.ayarlar.saatDilimi} palet={palet} />
         ) : (
           <SaatBlogu simdi={simdi} odak={odak} />
         )}
@@ -168,6 +163,7 @@ export function App() {
           girdi={girdi}
           ozet={ozet}
           kartlar={kartlar}
+          palet={palet}
           bekleyenHedefler={bekleyenHedefler}
           iptalHedefId={geriAlmaHatasi?.hedefId ?? null}
           geriAlmaId={geriAlmaHatasi?.id ?? null}
@@ -240,6 +236,7 @@ function Pano({
   girdi,
   ozet,
   kartlar,
+  palet,
   bekleyenHedefler,
   iptalHedefId,
   geriAlmaId,
@@ -248,6 +245,7 @@ function Pano({
   girdi: Girdi
   ozet: DurumOzeti
   kartlar: KartTempo[]
+  palet: readonly string[]
   bekleyenHedefler: ReadonlySet<string>
   iptalHedefId: string | null
   geriAlmaId: number | null
@@ -279,11 +277,8 @@ function Pano({
   )
 
   const renkler = useMemo(
-    () =>
-      new Map(
-        gorunenKartlar.map((k, i) => [k.hedefId, HEDEF_RENKLERI[i % HEDEF_RENKLERI.length]!]),
-      ),
-    [gorunenKartlar],
+    () => new Map(gorunenKartlar.map((k, i) => [k.hedefId, palet[i % palet.length]!])),
+    [gorunenKartlar, palet],
   )
 
   const halkalar = useMemo(

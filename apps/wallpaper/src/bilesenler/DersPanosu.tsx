@@ -8,18 +8,6 @@ import {
 } from '@checkpaper/core'
 import { memo, type CSSProperties } from 'react'
 
-const DERS_RENKLERI = [
-  '#fbbf24',
-  '#818cf8',
-  '#f472b6',
-  '#34d399',
-  '#22d3ee',
-  '#a78bfa',
-  '#fb7185',
-  '#a3e635',
-  '#fdba74',
-]
-
 /** Büyük kartla gösterilen en yakın sınav sayısı. */
 const KART_SAYISI = 2
 /** Listede ekrana sığan en çok satır; fazlası "+N ders" olur. */
@@ -38,8 +26,8 @@ const TEMPO: Record<DersTemposu, { etiket: string; durum: string }> = {
   yetismiyor: { etiket: 'Yetişmiyor', durum: 'yetismez' },
 }
 
-function renkStili(sira: number): RenkStili {
-  const renk = DERS_RENKLERI[sira % DERS_RENKLERI.length]!
+function renkStili(palet: readonly string[], sira: number): RenkStili {
+  const renk = palet[sira % palet.length]!
   return { '--renk': renk, '--parilti': renk }
 }
 
@@ -73,9 +61,11 @@ const konuSimgesi = ({ konu }: KonuKalani) => (konu.durum === 'anlatildi' ? '◐
 export const DersPanosu = memo(function DersPanosu({
   ozet,
   saatDilimi,
+  palet,
 }: {
   ozet: DerslerOzeti
   saatDilimi: string
+  palet: readonly string[]
 }) {
   const kartlar = ozet.aktif.slice(0, KART_SAYISI)
   const satirlar = ozet.aktif.slice(KART_SAYISI, KART_SAYISI + SATIR_EN_COK)
@@ -84,12 +74,17 @@ export const DersPanosu = memo(function DersPanosu({
   return (
     <div className="ders-pano">
       <div className="ders-ust">
-        <SimdiCalis ozet={ozet} />
+        <SimdiCalis ozet={ozet} stil={renkStili(palet, ozet.simdiCalis?.renkSirasi ?? 3)} />
         <ToplamKutusu ozet={ozet} saatDilimi={saatDilimi} />
       </div>
       <div className="ders-ikili" data-tek={kartlar.length === 1}>
         {kartlar.map((o) => (
-          <DersKarti key={o.ders.id} ozet={o} saatDilimi={saatDilimi} />
+          <DersKarti
+            key={o.ders.id}
+            ozet={o}
+            saatDilimi={saatDilimi}
+            stil={renkStili(palet, o.renkSirasi)}
+          />
         ))}
       </div>
       {satirlar.length > 0 && (
@@ -100,7 +95,12 @@ export const DersPanosu = memo(function DersPanosu({
           </div>
           <ul className="ders-liste">
             {satirlar.map((o) => (
-              <DersSatiri key={o.ders.id} ozet={o} saatDilimi={saatDilimi} />
+              <DersSatiri
+                key={o.ders.id}
+                ozet={o}
+                saatDilimi={saatDilimi}
+                stil={renkStili(palet, o.renkSirasi)}
+              />
             ))}
           </ul>
           {fazla > 0 && <p className="ders-fazla">+{fazla} ders daha</p>}
@@ -110,9 +110,15 @@ export const DersPanosu = memo(function DersPanosu({
   )
 })
 
-function SimdiCalis({ ozet: { simdiCalis, belirsizSayisi } }: { ozet: DerslerOzeti }) {
+function SimdiCalis({
+  ozet: { simdiCalis, belirsizSayisi },
+  stil,
+}: {
+  ozet: DerslerOzeti
+  stil: RenkStili
+}) {
   return (
-    <section className="cam ders-simdi" style={renkStili(simdiCalis?.renkSirasi ?? 3)}>
+    <section className="cam ders-simdi" style={stil}>
       <p className="ders-etiket">ŞİMDİ ÇALIŞ</p>
       {simdiCalis ? (
         <>
@@ -177,11 +183,19 @@ function ToplamKutusu({ ozet, saatDilimi }: { ozet: DerslerOzeti; saatDilimi: st
   )
 }
 
-function DersKarti({ ozet, saatDilimi }: { ozet: DersOzeti; saatDilimi: string }) {
+function DersKarti({
+  ozet,
+  saatDilimi,
+  stil,
+}: {
+  ozet: DersOzeti
+  saatDilimi: string
+  stil: RenkStili
+}) {
   const { ders, kalanDk, ortalamaDk, siradakiler } = ozet
   const meta = [gunEtiketi(ozet.kalanGun), tarihEtiketi(ozet, saatDilimi)].filter(Boolean)
   return (
-    <article className="cam ders-kart" style={renkStili(ozet.renkSirasi)}>
+    <article className="cam ders-kart" style={stil}>
       <div className="ders-k-ust">
         <div className="ders-k-sol">
           <p className="ders-ad">
@@ -274,12 +288,20 @@ function sigacakKonular(konular: readonly KonuKalani[]): KonuKalani[] {
   return secilen
 }
 
-function DersSatiri({ ozet, saatDilimi }: { ozet: DersOzeti; saatDilimi: string }) {
+function DersSatiri({
+  ozet,
+  saatDilimi,
+  stil,
+}: {
+  ozet: DersOzeti
+  saatDilimi: string
+  stil: RenkStili
+}) {
   const { ders, kalanDk, ortalamaDk } = ozet
   const tarih = tarihEtiketi(ozet, saatDilimi)
   const yakin = ozet.kalanGun !== null && ozet.kalanGun <= YAKIN_GUN
   return (
-    <li className="ders-satir" style={renkStili(ozet.renkSirasi)}>
+    <li className="ders-satir" style={stil}>
       <span className="ders-gun" data-acil={yakin}>
         {ozet.kalanGun === null ? '—' : ozet.kalanGun === 0 ? 'bugün' : `${ozet.kalanGun}g`}
       </span>

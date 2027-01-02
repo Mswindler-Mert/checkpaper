@@ -1,10 +1,21 @@
 import { memo } from 'react'
 
+import type { TemaKimligi } from '../tema.ts'
+import { Sehir } from './Sehir.tsx'
+
 /**
  * Temanın dekor katmanı: yıldızlar ve iki sıra dağ silüeti. Renkler `index.css`teki tema
- * değişkenlerinden gelir; tamamen statiktir (animasyon, filtre yok).
+ * değişkenlerinden gelir; tamamen statiktir (animasyon, filtre yok). Gece Şehri'nde dağların yerine şehir durur.
  */
-export const SahneArkaplani = memo(function SahneArkaplani() {
+export const SahneArkaplani = memo(function SahneArkaplani({ tema }: { tema: TemaKimligi }) {
+  if (tema === 'sehir') {
+    return (
+      <div aria-hidden className="sahne-dekor">
+        <div className="yildizlar" />
+        <Sehir />
+      </div>
+    )
+  }
   return (
     <div aria-hidden className="sahne-dekor">
       <div className="yildizlar" />
