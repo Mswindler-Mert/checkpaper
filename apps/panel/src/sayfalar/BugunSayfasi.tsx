@@ -157,7 +157,7 @@ export function BugunSayfasi({
   if (gorevSorgu.isPending) return <p className="text-sm text-gece-400">Görevler yükleniyor…</p>
 
   return (
-    <section className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-10">
+    <section className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-10">
       <header className="flex items-center justify-between gap-4 lg:col-span-2">
         <div>
           <h1 className="text-4xl leading-none font-extrabold tracking-tight sm:text-6xl">
