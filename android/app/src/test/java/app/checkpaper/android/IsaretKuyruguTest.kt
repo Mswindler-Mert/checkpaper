@@ -1,5 +1,9 @@
 package app.checkpaper.android
 
+import kotlin.concurrent.thread
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.CountDownLatch
+import java.util.Collections
 import java.io.IOException
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -184,34 +188,6 @@ class IsaretKuyruguTest {
     }
 
     @Test
-    fun kaldirYalnizcaEslesenKaydiSiler() {
-        val depo = SahteDepo()
-        IsaretKuyrugu.ekle(depo, kayit("g1"), bugun)
-        IsaretKuyrugu.ekle(depo, kayit("g2"), bugun)
-        IsaretKuyrugu.kaldir(depo, "g1", bugun)
-        assertEquals(listOf("g2"), IsaretKuyrugu.oku(depo.bekleyenIsaretlerJson).map { it.hedefId })
-        IsaretKuyrugu.kaldir(depo, "g2", bugun)
-        assertNull(depo.bekleyenIsaretlerJson)
-    }
-
-    private fun hedef(id: String, yon: String = "en_az", tam: Double = 2.0, deger: Double? = null) = IsaretHedefi(
-        hedefId = id, baslik = id, metrik = "manuel", periyot = "gunluk", yon = yon,
-        birim = "tik", tamEsik = tam, bugunkuDeger = deger, not = "eski",
-    )
-
-    private fun kart(id: String, yon: String = "en_az", tam: Double = 2.0) = WidgetKarti(
-        hedefId = id, baslik = id, degerMetni = "—", limitMetni = "", birim = "tik", yon = yon,
-        sonuc = "yok", deger = null, oran = 0, tamEsik = tam, metrik = "manuel",
-    )
-
-    private fun ozet() = WidgetOzeti(
-        bugun = bugun, zincir = 3, hak = 1, unvan = "Başlangıç", kalkanKullanildi = false,
-        kartlar = listOf(kart("g1"), kart("g2", yon = "en_cok", tam = 1.0)),
-        hesapMs = 0L,
-        isaretHedefleri = listOf(hedef("g1"), hedef("g2", "en_cok", 1.0, deger = 5.0)),
-    )
-
-    @Test
     fun ozeteUygulaKartVeHedefiOptimistikGunceller() {
         val sonuc = IsaretKuyrugu.ozeteUygula(
             ozet(),
@@ -271,5 +247,97 @@ class IsaretKuyruguTest {
         assertTrue(s(403) is IsaretGonderimSonucu.KaliciHata)
         val ag = Isaretler.gonderSonuc(SahteIstemci { throw IOException("x") }, adres, anahtar, "g", bugun, 1.0, "")
         assertTrue(ag is IsaretGonderimSonucu.GeciciHata)
+    }
+
+    private fun hedef(id: String, yon: String = "en_az", tam: Double = 2.0, deger: Double? = null) = IsaretHedefi(
+        hedefId = id, baslik = id, metrik = "manuel", periyot = "gunluk", yon = yon,
+        birim = "tik", tamEsik = tam, bugunkuDeger = deger, not = "eski",
+    )
+
+    private fun kart(id: String, yon: String = "en_az", tam: Double = 2.0) = WidgetKarti(
+        hedefId = id, baslik = id, degerMetni = "—", limitMetni = "", birim = "tik", yon = yon,
+        sonuc = "yok", deger = null, oran = 0, tamEsik = tam, metrik = "manuel",
+    )
+
+    private fun ozet() = WidgetOzeti(
+        bugun = bugun, zincir = 3, hak = 1, unvan = "Başlangıç", kalkanKullanildi = false,
+        kartlar = listOf(kart("g1"), kart("g2", yon = "en_cok", tam = 1.0)),
+        hesapMs = 0L,
+        isaretHedefleri = listOf(hedef("g1"), hedef("g2", "en_cok", 1.0, deger = 5.0)),
+    )
+
+    private fun gonder(depo: SahteDepo, istemci: EsitlemeIstemcisi, k: BekleyenIsaret) =
+        IsaretKuyrugu.gonderKarar(istemci, adres, anahtar, depo, k)
+
+    @Test
+    fun gonderimSurerkenVerilenYeniKararKuyruktaKalir() {
+        val depo = SahteDepo()
+        val geriAl = IsaretKuyrugu.karar(depo, kayit(deger = null), bugun)
+        // "Geri al" yoldayken hedefe tekrar dokunuluyor.
+        val istemci = SahteIstemci {
+            IsaretKuyrugu.ekle(depo, kayit(deger = 1.0), bugun)
+            SunucuYaniti(200, "{}")
+        }
+        gonder(depo, istemci, geriAl)
+        assertEquals(listOf(1.0), IsaretKuyrugu.oku(depo.bekleyenIsaretlerJson).map { it.deger })
+    }
+
+    @Test
+    fun ayniDegerliYeniKararEskiGonderimleSilinmez() {
+        val depo = SahteDepo()
+        val ilk = IsaretKuyrugu.karar(depo, kayit(), bugun)
+        val ikinci = IsaretKuyrugu.karar(depo, kayit(), bugun)
+        gonder(depo, SahteIstemci { SunucuYaniti(200, "{}") }, ilk)
+        assertEquals(listOf(ikinci), IsaretKuyrugu.oku(depo.bekleyenIsaretlerJson))
+    }
+
+    @Test
+    fun geciciHataEskiKarariGeriGetirmez() {
+        val depo = SahteDepo()
+        val eski = IsaretKuyrugu.karar(depo, kayit(deger = 1.0), bugun)
+        val istemci = SahteIstemci {
+            IsaretKuyrugu.ekle(depo, kayit(deger = 3.0), bugun)
+            throw IOException("yok")
+        }
+        gonder(depo, istemci, eski)
+        assertEquals(listOf(3.0), IsaretKuyrugu.oku(depo.bekleyenIsaretlerJson).map { it.deger })
+    }
+
+    @Test
+    fun yeniKararBasariylaGidinceEskiBekleyenDirilmez() {
+        val depo = SahteDepo()
+        IsaretKuyrugu.ekle(depo, kayit(deger = 1.0), bugun)
+        val yeni = IsaretKuyrugu.karar(depo, kayit(deger = 5.0), bugun)
+        gonder(depo, SahteIstemci { SunucuYaniti(200, "{}") }, yeni)
+        assertTrue(IsaretKuyrugu.oku(depo.bekleyenIsaretlerJson).isEmpty())
+    }
+
+    @Test
+    fun arkaPlanBosaltmasiSurerkenGeriAlOndanSonraGider() {
+        val depo = SahteDepo()
+        IsaretKuyrugu.ekle(depo, kayit(deger = 1.0), bugun)
+        val varan = Collections.synchronizedList(ArrayList<String>())
+        val yolda = CountDownLatch(1)
+        val birak = CountDownLatch(1)
+        val istemci = SahteIstemci { govde ->
+            if (!JSONObject(govde).getJSONArray("isaretler").getJSONObject(0).isNull("deger")) {
+                yolda.countDown()
+                birak.await(5, TimeUnit.SECONDS)
+                varan.add("bitti")
+            } else {
+                varan.add("geri al")
+            }
+            SunucuYaniti(200, "{}")
+        }
+        val arkaPlan = thread { IsaretKuyrugu.bosalt(istemci, adres, anahtar, depo, bugun) }
+        assertTrue(yolda.await(5, TimeUnit.SECONDS))
+        val geriAl = IsaretKuyrugu.karar(depo, kayit(deger = null), bugun)
+        val arayuz = thread { gonder(depo, istemci, geriAl) }
+        arayuz.join(300)
+        birak.countDown()
+        arkaPlan.join(5_000)
+        arayuz.join(5_000)
+        assertEquals(listOf("bitti", "geri al"), varan.toList())
+        assertTrue(IsaretKuyrugu.oku(depo.bekleyenIsaretlerJson).isEmpty())
     }
 }

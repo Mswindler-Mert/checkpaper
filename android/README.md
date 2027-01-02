@@ -7,9 +7,9 @@ sayısı da aynı oturumlardan `core`'da hesaplanır, Android'in ayrıca bir şe
 
 - `minSdk 28`, `targetSdk 35`, Kotlin, ek arayüz/HTTP kütüphanesi yok (`androidx.work` ve Health Connect istemcisi).
 - Eşitleme: WorkManager ile 15 dakikada bir (ağ varken), açılışta (`BOOT_COMPLETED`), uygulama açılınca ve
-  ana ekrandaki **Şimdi eşitle** düğmesiyle. Kalıcı bildirimli servis kullanılmaz.
-- Ana ekran: eşleştirme durumu, kullanım erişimi izni + kısayol, isteğe bağlı pil kısıtlaması kısayolu, son başarılı
-  eşitleme zamanı ve son hata özeti (HTTP kodu / kısa mesaj). Pil kısıtlaması zorunlu değildir: yalnızca duvar kağıdı ve
+  Ayarlar'daki **Şimdi gönder** düğmesiyle. Kalıcı bildirimli servis kullanılmaz.
+- Ayarlar: tepede sorunlar ve çözüm düğmeleri (bağlantı, izinler, son gönderim hatası), altında Veriler, Bildirimler,
+  Görünüm ve Bağlantı başlıkları. Pil kısıtlaması zorunlu değildir: yalnızca duvar kağıdı ve
   widget'ın 15 dakikada bir anında güncellenmesini isteyenler içindir; kısıtlama açıkken veri kaybolmaz, uygulama
   açılınca eksik oturumlar gönderilir.
 - Cihaz anahtarı (`ck_…`) Android Keystore (AES-256-GCM) ile şifrelenerek saklanır; ekranda yalnızca ön eki görünür.

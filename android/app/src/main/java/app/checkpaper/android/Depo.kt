@@ -99,7 +99,12 @@ class Depo(context: Context) :
     /** Ana ekran ve widget teması (`Tema.kimlik`). */
     var tema: Tema
         get() = Tema.coz(tercihler.getString(TEMA, null))
-        set(deger) = tercihler.edit().putString(TEMA, deger.kimlik).apply()
+        set(deger) = tercihler.edit().putString(TEMA, deger.kimlik).putBoolean(SEHIR_TANITILDI, true).apply()
+
+    /** Gece Şehri'ni güncellemeden sonra bir kez açar; eski temalar ayarlardan yine seçilebilir. */
+    fun sehirTemasiniTanit() {
+        if (!tercihler.getBoolean(SEHIR_TANITILDI, false)) tema = Tema.SEHIR
+    }
 
     /** Akşam "geridesin" hatırlatması ve gün sonu özeti; varsayılan açık (bildirim izni yine gerekir). */
     var akilliBildirim: Boolean
@@ -184,6 +189,7 @@ class Depo(context: Context) :
         tercihler.edit()
             .clear()
             .putString(TEMA, tema)
+            .putBoolean(SEHIR_TANITILDI, true)
             .putBoolean(AKILLI_BILDIRIM, akilli)
             .putBoolean(GOREV_HATIRLATMA, gorevHatirlatma)
             .putString(PANEL_ADRESI, panel)
@@ -210,6 +216,7 @@ class Depo(context: Context) :
         const val WIDGET_DURUMU = "widget_durumu"
         const val BEKLEYEN_ISARETLER = "bekleyen_isaretler"
         const val TEMA = "tema"
+        const val SEHIR_TANITILDI = "sehir_temasi_tanitildi"
         const val AKILLI_BILDIRIM = "akilli_bildirim"
         const val AKILLI_SON = "akilli_son_"
         const val GOREV_HATIRLATMA = "gorev_hatirlatma"

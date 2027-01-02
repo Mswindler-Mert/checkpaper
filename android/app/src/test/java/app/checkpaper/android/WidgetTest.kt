@@ -48,19 +48,19 @@ class WidgetTest {
 
     @Test
     fun cubukRengiHedefRengiBronzVeAsimiAyirir() {
-        assertEquals(Tema.hedefRengi(0), WidgetMetni.cubukRengi(kart("en_az", "tam", 100), 0))
-        assertEquals(Tema.hedefRengi(2), WidgetMetni.cubukRengi(kart("en_az", "yok", 40), 2))
-        assertEquals(Tema.hedefRengi(1), WidgetMetni.cubukRengi(kart("en_cok", "tam", 50), 1))
-        assertEquals(Tema.BRONZ, WidgetMetni.cubukRengi(kart("en_az", "bronz", 40), 0))
-        assertEquals(Tema.BRONZ, WidgetMetni.cubukRengi(kart("en_cok", "tam", 85), 1))
-        assertEquals(Tema.KIRMIZI, WidgetMetni.cubukRengi(kart("en_cok", "yok", 100), 3))
+        assertEquals(Tema.SEHIR.hedefRengi(0), WidgetMetni.cubukRengi(kart("en_az", "tam", 100), 0, Tema.SEHIR))
+        assertEquals(Tema.SEHIR.hedefRengi(2), WidgetMetni.cubukRengi(kart("en_az", "yok", 40), 2, Tema.SEHIR))
+        assertEquals(Tema.SEHIR.hedefRengi(1), WidgetMetni.cubukRengi(kart("en_cok", "tam", 50), 1, Tema.SEHIR))
+        assertEquals(Tema.BRONZ, WidgetMetni.cubukRengi(kart("en_az", "bronz", 40), 0, Tema.SEHIR))
+        assertEquals(Tema.BRONZ, WidgetMetni.cubukRengi(kart("en_cok", "tam", 85), 1, Tema.SEHIR))
+        assertEquals(Tema.KIRMIZI, WidgetMetni.cubukRengi(kart("en_cok", "yok", 100), 3, Tema.SEHIR))
     }
 
     @Test
     fun verisizEnCokHedefiAsimSayilmaz() {
         val verisiz = kart("en_cok", "yok", 0, deger = null)
         assertEquals("devam", WidgetMetni.cubukTuru(verisiz))
-        assertEquals(Tema.hedefRengi(3), WidgetMetni.cubukRengi(verisiz, 3))
+        assertEquals(Tema.SEHIR.hedefRengi(3), WidgetMetni.cubukRengi(verisiz, 3, Tema.SEHIR))
     }
 
     @Test
@@ -104,7 +104,7 @@ class WidgetTest {
         assertEquals("✓ Adım", WidgetMetni.satirBasligi(kart("en_az", "tam", 100, "Adım")))
         assertEquals("Sosyal", WidgetMetni.satirBasligi(kart("en_cok", "tam", 20, "Sosyal")))
         assertEquals("10 / 60 dk", WidgetMetni.satirDegeri(kart("en_az", "yok", 16)))
-        assertEquals("10 / ≤ 60 dk", WidgetMetni.satirDegeri(kart("en_cok", "tam", 16)))
+        assertEquals("10 / en çok 60 dk", WidgetMetni.satirDegeri(kart("en_cok", "tam", 16)))
         val tik = kart("en_az", "yok", 0).copy(birim = "tik", degerMetni = "—", limitMetni = "1")
         assertEquals("— / 1", WidgetMetni.satirDegeri(tik))
     }
@@ -121,8 +121,8 @@ class WidgetTest {
         val ozet = WidgetOzeti("2026-12-14", 12, 1, "Haftalık Zincir", true, kartlar, 0L)
         assertEquals("🔥 12 gün", WidgetMetni.zincirMetni(ozet))
         assertEquals("🔥 12 gün · 🛡 1/2", WidgetMetni.baslikMetni(ozet))
-        assertEquals("Bugün 3/5", WidgetMetni.bugunMetni(ozet))
-        assertEquals("Hedef yok", WidgetMetni.bugunMetni(ozet.copy(kartlar = emptyList())))
+        assertEquals("Sırada" to "Uyku", SehirHesabi.siradakiIs(ozet))
+        assertEquals("Bugün" to "Boş", SehirHesabi.siradakiIs(ozet.copy(kartlar = emptyList())))
         assertEquals("Haftalık Zincir · 🛡 1 · kalkan kullanıldı", WidgetMetni.altMetni(ozet))
         assertEquals("Başlangıç", WidgetMetni.altMetni(ozet.copy(hak = 0, kalkanKullanildi = false, unvan = "Başlangıç")))
         val saat = Instant.parse("2026-12-14T11:32:00Z").toEpochMilli()
