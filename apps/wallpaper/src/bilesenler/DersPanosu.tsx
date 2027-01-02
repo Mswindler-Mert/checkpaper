@@ -11,7 +11,10 @@ import { memo, type CSSProperties } from 'react'
 /** Büyük kartla gösterilen en yakın sınav sayısı. */
 const KART_SAYISI = 2
 /** Listede ekrana sığan en çok satır; fazlası "+N ders" olur. */
-const SATIR_EN_COK = 7
+const SATIR_EN_COK = 8
+/** Liste bundan uzunsa yalnız ilk `GENIS_SATIR` ders sıradaki konusunu gösterir; yoksa üstten taşar. */
+const GENIS_LISTE_EN_COK = 7
+const GENIS_SATIR = 4
 const KONU_EN_COK = 3
 /** Bu sayıdan çok konuda parçalı çubuk okunmaz; tek çubuk çizilir. */
 const PARCA_EN_COK = 24
@@ -94,12 +97,13 @@ export const DersPanosu = memo(function DersPanosu({
             <em>çubuk: biten kısım</em>
           </div>
           <ul className="ders-liste">
-            {satirlar.map((o) => (
+            {satirlar.map((o, i) => (
               <DersSatiri
                 key={o.ders.id}
                 ozet={o}
                 saatDilimi={saatDilimi}
                 stil={renkStili(palet, o.renkSirasi)}
+                konuGoster={satirlar.length <= GENIS_LISTE_EN_COK || i < GENIS_SATIR}
               />
             ))}
           </ul>
@@ -292,10 +296,12 @@ function DersSatiri({
   ozet,
   saatDilimi,
   stil,
+  konuGoster,
 }: {
   ozet: DersOzeti
   saatDilimi: string
   stil: RenkStili
+  konuGoster: boolean
 }) {
   const { ders, kalanDk, ortalamaDk } = ozet
   const tarih = tarihEtiketi(ozet, saatDilimi)
@@ -326,7 +332,7 @@ function DersSatiri({
             </span>
           )}
         </div>
-        {kalanDk !== null && (
+        {konuGoster && kalanDk !== null && (
           <div className="ders-satir-alt">
             {ozet.siradakiler.length === 0 ? (
               <span className="ders-chip">Tüm konular tamam</span>
