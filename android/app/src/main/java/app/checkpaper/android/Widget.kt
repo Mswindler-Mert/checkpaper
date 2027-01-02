@@ -11,6 +11,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
@@ -148,13 +149,6 @@ object WidgetMetni {
     /** Büyük widget üst başlığı: zincir gün sayısı ve kalkan hakkı. */
     fun baslikMetni(ozet: WidgetOzeti): String = "🔥 ${ozet.zincir} gün · 🛡 ${ozet.hak}/2"
 
-    /** Küçük widget alt satırı: günün tamamlanan hedef oranı (`Bugün 3/5`). */
-    fun bugunMetni(ozet: WidgetOzeti): String {
-        if (ozet.kartlar.isEmpty()) return "Hedef yok"
-        val tamam = ozet.kartlar.count { it.sonuc == "tam" }
-        return "Bugün $tamam/${ozet.kartlar.size}"
-    }
-
     fun altMetni(ozet: WidgetOzeti): String {
         val parcalar = ArrayList<String>()
         parcalar.add(ozet.unvan)
@@ -287,7 +281,6 @@ object WidgetGoruntusu {
 
     private const val EN_COK_HALKA = 6
     private const val KOSE_YARICAPI_DP = 22f
-    private const val HALKA_KUCUK_PX = 220
     private const val HALKA_BUYUK_PX = 196
     private const val CUBUK_GENISLIK_PX = 180
     private const val CUBUK_YUKSEKLIK_PX = 10
@@ -382,12 +375,13 @@ object WidgetGoruntusu {
 
         v.setViewVisibility(R.id.w_mesaj, View.GONE)
         v.setViewVisibility(R.id.w_icerik, View.VISIBLE)
-        v.setImageViewBitmap(R.id.w_halka, halkaCiz(HALKA_KUCUK_PX, ozet, tema))
-        v.setContentDescription(R.id.w_halka, WidgetMetni.zincirMetni(ozet))
-        v.setTextViewText(R.id.w_bugun, WidgetMetni.bugunMetni(ozet))
-        v.setTextColor(R.id.w_bugun, Tema.YAZI)
-        v.setTextViewText(R.id.w_unvan, ozet.unvan)
-        v.setTextColor(R.id.w_unvan, tema.vurgu)
+        // Küçük widget yalnızca iki şey söyler: seri ve sıradaki iş.
+        val (etiket, siradaki) = SehirHesabi.siradakiIs(ozet)
+        v.setTextViewText(R.id.w_seri, WidgetMetni.zincirMetni(ozet))
+        v.setTextColor(R.id.w_seri, tema.vurgu)
+        v.setTextViewText(R.id.w_siradaki_etiket, etiket)
+        v.setTextColor(R.id.w_siradaki_etiket, if (etiket == "Gecikti") SehirRenk.MERCAN else tema.soluk)
+        v.setTextViewText(R.id.w_siradaki, siradaki)
         return v
     }
 
@@ -434,7 +428,7 @@ object WidgetGoruntusu {
 
         val ustNot = WidgetMetni.ustNot(depo.widgetDurumu, ozet.hesapMs, ZoneId.systemDefault())
         v.setTextViewText(R.id.w_guncelleme, ustNot)
-        v.setTextColor(R.id.w_guncelleme, if (ustNot.startsWith("⚠")) Tema.TURUNCU else Tema.SOLUK)
+        v.setTextColor(R.id.w_guncelleme, if (ustNot.startsWith("⚠")) Tema.TURUNCU else tema.soluk)
         v.setViewVisibility(R.id.w_guncelleme, View.VISIBLE)
 
         val (gosterilen, gizlenen) = WidgetMetni.satirPlani(ozet.kartlar.size)
@@ -448,14 +442,14 @@ object WidgetGoruntusu {
             v.setViewVisibility(SATIRLAR[i], View.VISIBLE)
             v.setImageViewBitmap(NOKTALAR[i], noktaCiz(hedefRengi, tamam))
             v.setTextViewText(BASLIKLAR[i], WidgetMetni.satirBasligi(kart))
-            v.setTextColor(BASLIKLAR[i], if (tamam) Tema.SOLUK else Tema.YAZI)
+            v.setTextColor(BASLIKLAR[i], if (tamam) tema.soluk else Tema.YAZI)
             v.setTextViewText(DEGERLER[i], WidgetMetni.satirDegeri(kart))
             v.setTextColor(
                 DEGERLER[i],
                 when {
                     asim -> Tema.KIRMIZI
-                    tamam -> saydam(Tema.SOLUK, 0xB8)
-                    else -> Tema.SOLUK
+                    tamam -> saydam(tema.soluk, 0xB8)
+                    else -> tema.soluk
                 },
             )
             v.setImageViewBitmap(CUBUKLAR[i], cubukCiz(kart.oran, cubukRengi, tamam))
@@ -479,7 +473,7 @@ object WidgetGoruntusu {
         if (gorevPlani.goster) {
             v.setViewVisibility(R.id.w_gorevler, View.VISIBLE)
             v.setTextViewText(R.id.w_gorev_baslik, WidgetMetni.gorevBaslikMetni(gorevOzeti))
-            v.setTextColor(R.id.w_gorev_baslik, Tema.SOLUK)
+            v.setTextColor(R.id.w_gorev_baslik, tema.soluk)
             for ((i, gorev) in gorevOzeti.aciklar.take(gorevPlani.gosterilenSatir).withIndex()) {
                 v.setViewVisibility(GOREV_SATIRLARI[i], View.VISIBLE)
                 v.setTextViewText(GOREV_SATIRLARI[i], WidgetMetni.gorevSatirMetni(gorev))
@@ -516,6 +510,14 @@ object WidgetGoruntusu {
         val c = Canvas(bmp)
         val kutu = RectF(0f, 0f, w.toFloat(), h.toFloat())
         val firca = Paint(Paint.ANTI_ALIAS_FLAG)
+
+        if (tema == Tema.SEHIR) {
+            c.clipPath(Path().apply { addRoundRect(kutu, r, r, Path.Direction.CW) })
+            SehirZemini().apply { hazirla(w.toFloat(), h.toFloat(), pxPerDp) }.ciz(c)
+            // Yazılar rahat okunsun diye arka plan biraz koyulur.
+            c.drawColor(0x59071A33)
+            return bmp
+        }
 
         // Zemin doğrusal geçişi (üst-sol -> alt-sağ)
         firca.shader = LinearGradient(

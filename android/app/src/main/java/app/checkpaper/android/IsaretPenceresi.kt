@@ -20,7 +20,7 @@ object IsaretPenceresi {
         if (antrenman) {
             // Haftalık antrenman: o güne 1 antrenman ve türü (sıradaki antrenman döngüsü nottan okur).
             for (tur in Isaretler.ANTRENMAN_TURLERI) {
-                secenekler.add("$tur yapıldı" to { gonder(etkinlik, hedef, tarih, 1.0, tur, bitti) })
+                secenekler.add("$tur yapıldı" to { gonder(etkinlik, hedef, tarih, 1.0, tur, bitti = bitti) })
             }
         } else {
             val tam = if (hedef.tamEsik > 0) hedef.tamEsik else 1.0
@@ -30,11 +30,11 @@ object IsaretPenceresi {
                 "Limit içinde kaldım (0 ${hedef.birim})"
             }
             val deger = if (hedef.yon == "en_az") tam else 0.0
-            secenekler.add(etiket to { gonder(etkinlik, hedef, tarih, deger, "", bitti) })
+            secenekler.add(etiket to { gonder(etkinlik, hedef, tarih, deger, "", bitti = bitti) })
         }
         secenekler.add("Değer gir…" to { degerSor(etkinlik, hedef, tarih, bitti) })
         if (hedef.bugunkuDeger != null) {
-            secenekler.add("Bugünkü işareti kaldır" to { gonder(etkinlik, hedef, tarih, null, "", bitti) })
+            secenekler.add("Bugünkü işareti kaldır" to { gonder(etkinlik, hedef, tarih, null, "", bitti = bitti) })
         }
 
         val mevcut = hedef.bugunkuDeger?.let {
@@ -64,19 +64,21 @@ object IsaretPenceresi {
                 if (deger == null || deger < 0) {
                     Toast.makeText(etkinlik, "Geçerli bir sayı gir", Toast.LENGTH_SHORT).show()
                 } else {
-                    gonder(etkinlik, hedef, tarih, deger, hedef.not, bitti)
+                    gonder(etkinlik, hedef, tarih, deger, hedef.not, bitti = bitti)
                 }
             }
             .setNegativeButton("Vazgeç", null)
             .show()
     }
 
-    private fun gonder(
+    /** `sessiz`: başarı ve çevrimdışı kayıt için ayrıca bildirim balonu gösterilmez (hata her zaman yazılır). */
+    fun gonder(
         etkinlik: Activity,
         hedef: IsaretHedefi,
         tarih: String,
         deger: Double?,
         not: String,
+        sessiz: Boolean = false,
         bitti: () -> Unit,
     ) {
         val depo = Depo(etkinlik)
@@ -123,11 +125,17 @@ object IsaretPenceresi {
                     }
                     "Çevrimdışı kaydedildi, ağ gelince gönderilecek"
                 }
-                is IsaretGonderimSonucu.KaliciHata -> sonuc.mesaj
+                is IsaretGonderimSonucu.KaliciHata -> {
+                    // Sunucunun kabul etmeyeceği işaret kuyrukta kalıp bitmiş gibi görünmesin.
+                    IsaretKuyrugu.kaldir(depo, hedef.hedefId, tarih)
+                    sonuc.mesaj
+                }
             }
             etkinlik.runOnUiThread {
                 if (etkinlik.isFinishing || etkinlik.isDestroyed) return@runOnUiThread
-                Toast.makeText(etkinlik, metin, Toast.LENGTH_SHORT).show()
+                if (!sessiz || sonuc is IsaretGonderimSonucu.KaliciHata) {
+                    Toast.makeText(etkinlik, metin, Toast.LENGTH_SHORT).show()
+                }
                 bitti()
             }
         }

@@ -14,7 +14,6 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.view.View
 import android.view.ViewGroup
-import android.widget.TextView
 import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.max
@@ -194,6 +193,7 @@ internal fun camArkaPlan(density: Float, koseDp: Float = 20f): Drawable {
 class SahneArkaplanGorunumu(context: Context) : View(context) {
     private var tema: Tema = Tema.VARSAYILAN
     private val yogunluk = resources.displayMetrics.density
+    private val sehir = SehirZemini()
 
     private val zeminBoya = Paint(Paint.ANTI_ALIAS_FLAG)
     private val isik1Boya = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -230,6 +230,7 @@ class SahneArkaplanGorunumu(context: Context) : View(context) {
     private fun katmanlariHazirla(w: Int, h: Int) {
         val wf = w.toFloat()
         val hf = h.toFloat()
+        if (tema == Tema.SEHIR) sehir.hazirla(wf, hf, yogunluk)
 
         // 160° civarı koyu zemin geçişi (zemin1 → zemin2 → zemin3)
         zeminBoya.shader = LinearGradient(
@@ -264,7 +265,7 @@ class SahneArkaplanGorunumu(context: Context) : View(context) {
 
         // Yıldız koordinatları ve temaya göre saydamlıkları
         val yildizSaydamlik = when (tema) {
-            Tema.GECE -> 0.58f
+            Tema.SEHIR, Tema.GECE -> 0.58f
             Tema.GUN_BATIMI -> 0.20f
             Tema.KUZEY -> 0.72f
             Tema.OKYANUS -> 0.34f
@@ -307,6 +308,10 @@ class SahneArkaplanGorunumu(context: Context) : View(context) {
         val wf = width.toFloat()
         val hf = height.toFloat()
         if (wf <= 0f || hf <= 0f) return
+        if (tema == Tema.SEHIR) {
+            sehir.ciz(canvas)
+            return
+        }
 
         canvas.drawRect(0f, 0f, wf, hf, zeminBoya)
         canvas.drawRect(0f, 0f, wf, hf, isik1Boya)
@@ -548,42 +553,6 @@ class IlerlemeRayiGorunumu(context: Context) : View(context) {
         if (isaretKutu.width() > 0f) {
             canvas.drawRoundRect(isaretKutu, isaretYaricap, isaretYaricap, isaretBoya)
         }
-    }
-}
-
-/**
- * Üstü beyaz, altı temanın `saatAlt` rengine geçen büyük saat yazısı.
- * Gradyan yalnızca boyut ya da tema değişince hazırlanır.
- */
-class SaatMetniGorunumu(context: Context) : TextView(context) {
-    private var altRenk = Tema.VARSAYILAN.saatAlt
-
-    init {
-        setTextColor(Color.WHITE)
-    }
-
-    fun altRenkAyarla(renk: Int) {
-        if (altRenk == renk && paint.shader != null) return
-        altRenk = renk
-        if (height > 0) {
-            gradyanHazirla(height)
-        }
-        invalidate()
-    }
-
-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-        super.onSizeChanged(w, h, oldw, oldh)
-        if (h > 0) {
-            gradyanHazirla(h)
-        }
-    }
-
-    private fun gradyanHazirla(h: Int) {
-        paint.shader = LinearGradient(
-            0f, h * 0.25f, 0f, h.toFloat(),
-            Color.WHITE, altRenk,
-            Shader.TileMode.CLAMP,
-        )
     }
 }
 
