@@ -162,7 +162,7 @@ object WidgetMetni {
 
     fun satirDegeri(kart: WidgetKarti): String {
         val birim = if (kart.birim == "birim" || kart.birim == "tik") "" else " ${kart.birim}"
-        val ek = if (kart.yon == "en_cok") "≤ " else ""
+        val ek = if (kart.yon == "en_cok") "en çok " else ""
         return "${kart.degerMetni} / $ek${kart.limitMetni}$birim"
     }
 

@@ -104,7 +104,7 @@ class WidgetTest {
         assertEquals("✓ Adım", WidgetMetni.satirBasligi(kart("en_az", "tam", 100, "Adım")))
         assertEquals("Sosyal", WidgetMetni.satirBasligi(kart("en_cok", "tam", 20, "Sosyal")))
         assertEquals("10 / 60 dk", WidgetMetni.satirDegeri(kart("en_az", "yok", 16)))
-        assertEquals("10 / ≤ 60 dk", WidgetMetni.satirDegeri(kart("en_cok", "tam", 16)))
+        assertEquals("10 / en çok 60 dk", WidgetMetni.satirDegeri(kart("en_cok", "tam", 16)))
         val tik = kart("en_az", "yok", 0).copy(birim = "tik", degerMetni = "—", limitMetni = "1")
         assertEquals("— / 1", WidgetMetni.satirDegeri(tik))
     }
