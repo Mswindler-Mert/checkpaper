@@ -39,6 +39,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 class MainActivity : Activity() {
     private lateinit var depo: Depo
     private lateinit var arkaplan: SahneArkaplanGorunumu
+    private lateinit var sehirTabani: SehirTabaniGorunumu
     private lateinit var tarihMetni: TextView
     private lateinit var yenileDugmesi: ImageView
     private lateinit var icerikKabi: LinearLayout
@@ -85,6 +86,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         arkaplan.temaAyarla(tema)
+        sehirTabani.visibility = if (tema == Tema.SEHIR) View.VISIBLE else View.GONE
         saatiBaslat()
         panoyuCiz()
         if (depo.eslesmisMi()) {
@@ -227,21 +229,33 @@ class MainActivity : Activity() {
         icerikKabi = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         sutun.addView(icerikKabi, kartYerlesim(ustBoslukDp = 4))
 
+        sehirTabani = SehirTabaniGorunumu(this)
+        val sayfa = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val sutunGenisligi = if (plan.ikiSutunluMu) {
+                minOf(resources.displayMetrics.widthPixels, dp(plan.maxGenislikDp))
+            } else {
+                LinearLayout.LayoutParams.MATCH_PARENT
+            }
+            addView(
+                sutun,
+                LinearLayout.LayoutParams(sutunGenisligi, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                },
+            )
+            // Kısa sayfada kalan boşluğu da alır; şehir hep dibe çizilir.
+            addView(
+                sehirTabani,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    dp(SehirTabaniGorunumu.YUKSEKLIK_DP),
+                    1f,
+                ),
+            )
+        }
         kaydirici = ScrollView(this).apply {
             isFillViewport = true
-            if (plan.ikiSutunluMu) {
-                val hedefGenislik = minOf(resources.displayMetrics.widthPixels, dp(plan.maxGenislikDp))
-                addView(
-                    sutun,
-                    FrameLayout.LayoutParams(
-                        hedefGenislik,
-                        FrameLayout.LayoutParams.WRAP_CONTENT,
-                        Gravity.CENTER_HORIZONTAL,
-                    ),
-                )
-            } else {
-                addView(sutun)
-            }
+            addView(sayfa)
         }
         geriAlKabi = FrameLayout(this).apply {
             visibility = View.GONE
@@ -285,7 +299,8 @@ class MainActivity : Activity() {
     private fun menuyuCiz() {
         menuKabi.removeAllViews()
         if (!depo.eslesmisMi()) {
-            menuKabi.background = null
+            // Menü yokken de şehir sistem çubuğunun üstünde havada kalmasın.
+            menuKabi.background = if (depo.tema == Tema.SEHIR) parcalar.menuZemini() else null
             return
         }
         menuKabi.background = parcalar.menuZemini()

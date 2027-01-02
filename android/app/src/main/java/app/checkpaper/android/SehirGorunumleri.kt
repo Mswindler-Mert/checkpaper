@@ -40,6 +40,110 @@ object SehirRenk {
     }
 }
 
+private const val UZAK_TABAN = 742f
+private val UZAK_ARKA = floatArrayOf(
+    417f, 43f, 476f, 115f, 375f, 176f, 432f, 252f, 418f, 330f, 415f, 372f, 376f, 410f, 459f, 478f,
+    463f, 551f, 401f, 601f, 423f, 669f, 432f, 742f, 411f, 805f, 463f, 852f, 473f, 930f, 443f, 1001f,
+)
+private val UZAK_ON = floatArrayOf(
+    477f, 65f, 537f, 128f, 571f, 185f, 444f, 252f, 552f, 327f, 562f, 394f, 475f, 486f, 457f, 542f,
+    464f, 634f, 529f, 690f, 559f, 751f, 539f, 804f, 556f, 882f, 474f, 977f,
+)
+
+/**
+ * Uzak binaların çizgisi. Noktalar `y, x, y, x, …`: bir yükseklikte ilerle, sonra sıradaki yüksekliğe geç.
+ * Geniş ekranda çizim bitince baştan tekrar eder.
+ */
+private fun uzakBinalar(yol: Path, noktalar: FloatArray, w: Float, h: Float, olcekX: Float, olcekY: Float) {
+    yol.reset()
+    yol.moveTo(0f, h)
+    var x = 0f
+    var i = 0
+    while (x < w) {
+        val y = h - (UZAK_TABAN - noktalar[i]) * olcekY
+        yol.lineTo(x, y)
+        val onceki = if (i == 0) 0f else noktalar[i - 1]
+        x += max(noktalar[i + 1] - onceki, 8f) * olcekX
+        yol.lineTo(min(x, w), y)
+        i = (i + 2) % noktalar.size
+    }
+    yol.lineTo(w, h)
+    yol.close()
+}
+
+/**
+ * Sayfanın dibine oturan şehir; paneldeki `Sehir.tsx` ile aynı çizim. Kaydırılan içeriğin son parçasıdır:
+ * kısa sayfada menünün üstünde durur, uzun sayfada kartların arasından parça parça görünmez.
+ */
+class SehirTabaniGorunumu(context: Context) : View(context) {
+    private val boya = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val arka = Path()
+    private val on = Path()
+    private val yogunluk = resources.displayMetrics.density
+    private var olcek = 1f
+
+    init {
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, eskiW: Int, eskiH: Int) {
+        olcek = max(0.73f * yogunluk, w / CIZIM_ENI)
+        uzakBinalar(arka, UZAK_ARKA, w.toFloat(), h.toFloat(), olcek, olcek * UZAK_BASIKLIK)
+        uzakBinalar(on, UZAK_ON, w.toFloat(), h.toFloat(), olcek, olcek * UZAK_BASIKLIK)
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        boya.color = Tema.SEHIR.dagArka
+        canvas.drawPath(arka, boya)
+        boya.color = Tema.SEHIR.dagOn
+        canvas.drawPath(on, boya)
+
+        val h = height.toFloat()
+        val sol = (width - CIZIM_ENI * olcek) / 2
+        for (b in 0 until BINALAR.size / 3) {
+            val x = BINALAR[b * 3]
+            val en = BINALAR[b * 3 + 1]
+            val boy = BINALAR[b * 3 + 2]
+            boya.color = GOVDE
+            canvas.drawRect(sol + x * olcek, h - boy * olcek, sol + (x + en) * olcek, h, boya)
+            val sutun = ((en - 14) / ADIM_X).toInt()
+            val kenar = (en - (sutun * ADIM_X - (ADIM_X - PENCERE_EN))) / 2
+            for (s in 0 until sutun) {
+                var k = 0
+                while (14 + k * ADIM_Y + PENCERE_BOY < boy - 8) {
+                    boya.color = if ((b * 5 + s * 3 + k * 7) % 8 == 0) SehirRenk.ISIK else SehirRenk.SONUK
+                    val px = sol + (x + kenar + s * ADIM_X) * olcek
+                    val py = h - (boy - 14 - k * ADIM_Y) * olcek
+                    canvas.drawRect(px, py, px + PENCERE_EN * olcek, py + PENCERE_BOY * olcek, boya)
+                    k++
+                }
+            }
+        }
+        boya.color = ZEMIN_CIZGISI
+        canvas.drawRect(0f, h - 3 * yogunluk, width.toFloat(), h, boya)
+    }
+
+    companion object {
+        const val YUKSEKLIK_DP = 172
+
+        private const val CIZIM_ENI = 1360f
+        private const val UZAK_BASIKLIK = 0.62f
+        private const val PENCERE_EN = 10f
+        private const val PENCERE_BOY = 13f
+        private const val ADIM_X = 18f
+        private const val ADIM_Y = 23f
+        private const val GOVDE = 0xFF0A203D.toInt()
+        private const val ZEMIN_CIZGISI = 0xFF24508C.toInt()
+
+        /** Soldan uzaklık, genişlik, yükseklik. */
+        private val BINALAR = floatArrayOf(
+            -14f, 84f, 112f, 84f, 66f, 150f, 164f, 102f, 96f, 282f, 66f, 134f, 362f, 84f, 88f,
+            462f, 66f, 158f, 544f, 102f, 104f, 660f, 84f, 138f, 760f, 66f, 92f, 842f, 102f, 124f,
+            960f, 66f, 162f, 1042f, 84f, 100f, 1142f, 102f, 140f, 1260f, 66f, 106f, 1340f, 84f, 130f,
+        )
+    }
+}
+
 /** Arkadaki sabit gece: gökyüzü, yıldızlar ve iki sıra uzak bina. Ekran ve widget aynı çizimi kullanır. */
 class SehirZemini {
     private val boya = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -54,36 +158,19 @@ class SehirZemini {
         h = yukseklik
         yogunluk = pxPerDp
         val olcek = h * 0.42f / BOY
-        yolKur(arka, ARKA, olcek)
-        yolKur(on, ON, olcek)
+        uzakBinalar(arka, UZAK_ARKA, w, h, olcek, olcek)
+        uzakBinalar(on, UZAK_ON, w, h, olcek, olcek)
     }
 
-    /** Noktalar `y, x, y, x, …`: bir yükseklikte ilerle, sonra sıradaki yüksekliğe geç. */
-    private fun yolKur(yol: Path, noktalar: FloatArray, olcek: Float) {
-        yol.reset()
-        yol.moveTo(0f, h)
-        var x = 0f
-        var i = 0
-        // Geniş ekranda çizim bitince baştan tekrar eder.
-        while (x < w) {
-            val y = h - (TABAN - noktalar[i]) * olcek
-            yol.lineTo(x, y)
-            val onceki = if (i == 0) 0f else noktalar[i - 1]
-            x += max(noktalar[i + 1] - onceki, 8f) * olcek
-            yol.lineTo(min(x, w), y)
-            i = (i + 2) % noktalar.size
-        }
-        yol.lineTo(w, h)
-        yol.close()
-    }
-
-    fun ciz(canvas: Canvas) {
+    /** Uygulamada binalar arkada değil sayfanın dibindedir (`SehirTabaniGorunumu`); widget hepsini buradan çizer. */
+    fun ciz(canvas: Canvas, binalar: Boolean = true) {
         boya.color = SehirRenk.GOK
         canvas.drawRect(0f, 0f, w, h, boya)
         boya.color = SehirRenk.YILDIZ
         for (i in YILDIZ_X.indices) {
             canvas.drawCircle(w * YILDIZ_X[i], h * YILDIZ_Y[i], YILDIZ_R[i] * yogunluk, boya)
         }
+        if (!binalar) return
         boya.color = Tema.SEHIR.dagArka
         canvas.drawPath(arka, boya)
         boya.color = Tema.SEHIR.dagOn
@@ -91,16 +178,7 @@ class SehirZemini {
     }
 
     private companion object {
-        const val TABAN = 742f
         const val BOY = 362f
-        val ARKA = floatArrayOf(
-            417f, 43f, 476f, 115f, 375f, 176f, 432f, 252f, 418f, 330f, 415f, 372f, 376f, 410f, 459f, 478f,
-            463f, 551f, 401f, 601f, 423f, 669f, 432f, 742f, 411f, 805f, 463f, 852f, 473f, 930f, 443f, 1001f,
-        )
-        val ON = floatArrayOf(
-            477f, 65f, 537f, 128f, 571f, 185f, 444f, 252f, 552f, 327f, 562f, 394f, 475f, 486f, 457f, 542f,
-            464f, 634f, 529f, 690f, 559f, 751f, 539f, 804f, 556f, 882f, 474f, 977f,
-        )
         val YILDIZ_X = floatArrayOf(.05f, .17f, .30f, .41f, .55f, .66f, .78f, .93f, .11f, .48f, .86f, .24f, .60f, .97f)
         val YILDIZ_Y = floatArrayOf(.10f, .05f, .14f, .07f, .12f, .05f, .16f, .09f, .27f, .24f, .30f, .36f, .38f, .42f)
         val YILDIZ_R = floatArrayOf(1.6f, 1f, 1.3f, 1f, 1.6f, 1.2f, 1f, 1.5f, 1f, 1.3f, 1f, 1.5f, 1f, 1.2f)
