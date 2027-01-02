@@ -128,7 +128,7 @@ class SehirParcalari(private val etkinlik: Activity, private val tema: Tema) {
             if (an.hour == 23 && an.minute == 59) null else SAAT.format(an)
         }
         return satirKur(
-            simge = pencere(yanik = false),
+            simge = onay(yanik = false),
             baslik = satir.baslik,
             sag = if (satir.geciken) "gecikti" else saat.orEmpty(),
             sagRenk = if (satir.geciken) SehirRenk.MERCAN else tema.soluk,
@@ -142,7 +142,7 @@ class SehirParcalari(private val etkinlik: Activity, private val tema: Tema) {
         val asim = PanoMetni.asimMi(kart)
         val elle = kart.birim == "tik"
         return satirKur(
-            simge = pencere(yanik = bitti, kenar = if (asim) SehirRenk.MERCAN else null),
+            simge = onay(yanik = bitti, kenar = if (asim) SehirRenk.MERCAN else null),
             baslik = kart.baslik,
             sag = if (elle) "" else WidgetMetni.satirDegeri(kart),
             sagRenk = if (asim) SehirRenk.MERCAN else tema.soluk,
@@ -158,7 +158,7 @@ class SehirParcalari(private val etkinlik: Activity, private val tema: Tema) {
         if (satir.dk > 0) sag.add(Tempo.miktar(satir.dk.toDouble(), "dk"))
         val sinav = satir.tur != "gorev"
         return satirKur(
-            simge = pencere(yanik = satir.bitti, kenar = if (sinav) tema.vurgu else null),
+            simge = onay(yanik = satir.bitti, kenar = if (sinav) tema.vurgu else null),
             baslik = if (sinav) "${satir.baslik} ${SehirHesabi.turAdi(satir.tur).lowercase()}" else satir.baslik,
             sag = sag.joinToString(" · "),
             sagRenk = tema.soluk,
@@ -178,7 +178,7 @@ class SehirParcalari(private val etkinlik: Activity, private val tema: Tema) {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = dp(48)
-        addView(simge, LinearLayout.LayoutParams(dp(24), dp(28)).apply { marginEnd = dp(14) })
+        addView(simge, LinearLayout.LayoutParams(dp(30), dp(30)).apply { marginEnd = dp(12) })
         addView(
             metin(baslik, 16f, if (soluk) tema.soluk else Tema.YAZI).apply {
                 tekSatir()
@@ -190,15 +190,15 @@ class SehirParcalari(private val etkinlik: Activity, private val tema: Tema) {
         if (tiklama != null) setOnClickListener { tiklama() }
     }
 
-    /** İş kutusu yerine pencere: yanan pencere bitmiş iştir. */
-    private fun pencere(yanik: Boolean, kenar: Int? = null): View = TextView(etkinlik).apply {
+    /** Yuvarlak onay: boşken karanlık, iş bitince ay gibi yanar (paneldekiyle aynı). */
+    private fun onay(yanik: Boolean, kenar: Int? = null): View = TextView(etkinlik).apply {
         text = if (yanik) "✓" else ""
         gravity = Gravity.CENTER
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
         setTypeface(null, Typeface.BOLD)
         setTextColor(SehirRenk.MUREKKEP)
         background = GradientDrawable().apply {
-            cornerRadius = dp(6).toFloat()
+            shape = GradientDrawable.OVAL
             setColor(if (yanik) SehirRenk.ISIK else SehirRenk.SONUK)
             if (kenar != null) setStroke(dp(2), kenar)
         }
