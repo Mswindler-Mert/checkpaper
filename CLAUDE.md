@@ -181,7 +181,7 @@ Tamamlandı; özgün liste `docs/KARARLAR.md`'de.
 
 ## 8. Aşamalar
 
-M0–M7 yapıldı (Android 0.5.0). Aşama ayrıntıları ve karar geçmişi `docs/KARARLAR.md`'de. O dosya her oturumda okunmaz;
+M0–M7 yapıldı (Android 0.6.0). Aşama ayrıntıları ve karar geçmişi `docs/KARARLAR.md`'de. O dosya her oturumda okunmaz;
 bir modülü değiştirmeden önce modül, dosya ya da özellik adıyla içinde ara ve yalnız ilgili maddeyi oku.
 Orada bu dosyayla çelişen eski bir madde varsa bu dosya geçerlidir.
 
