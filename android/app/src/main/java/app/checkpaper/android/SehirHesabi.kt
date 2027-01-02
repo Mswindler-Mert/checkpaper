@@ -246,6 +246,10 @@ object SehirHesabi {
     }
 
     /** Gün sonu (23:59) ve gün başı "saat verilmedi" demektir, yazılmaz. */
+    /** Görev satırındaki saat, ayardaki saat dilimiyle; "saatsiz" son tarih boş metin. */
+    fun gorevSaati(sonTarihMs: Long, saatDilimi: String?): String =
+        saatMetni(Instant.ofEpochMilli(sonTarihMs).atZone(Gorevler.saatDilimiCoz(saatDilimi)).toLocalTime())
+
     private fun saatMetni(saat: LocalTime): String =
         if (saat == LocalTime.MIDNIGHT || (saat.hour == 23 && saat.minute == 59)) "" else SAAT.format(saat)
 

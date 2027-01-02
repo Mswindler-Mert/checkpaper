@@ -25,13 +25,13 @@ class IzinGerekceActivity : Activity() {
             TextView(this).apply {
                 text = "Sağlık verisi nasıl kullanılır?"
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
-                setTextColor(Color.parseColor("#0F172A"))
+                setTextColor(Tema.YAZI)
             },
         )
         kok.addView(
             TextView(this).apply {
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-                setTextColor(Color.parseColor("#334155"))
+                setTextColor(Color.parseColor("#C7D3EA"))
                 setPadding(0, 24, 0, 24)
                 text = "Checkpaper yalnızca günlük toplam adım sayısını ve günlük toplam uyku süresini " +
                     "okur. Başka hiçbir sağlık verisi, kayıt ayrıntısı ya da kaynak uygulama bilgisi okunmaz.\n\n" +

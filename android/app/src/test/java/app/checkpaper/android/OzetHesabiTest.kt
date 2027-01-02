@@ -75,4 +75,18 @@ class OzetHesabiTest {
         assertFalse(OzetHesabi.unvan(0).isEmpty())
         assertEquals("Efsane Zincir", OzetHesabi.unvan(60))
     }
+
+    @Test
+    fun geceTasmasindaGorevlerDeDunuGosterir() {
+        // 03 Ocak 04:45: 03:30'da başlayan ders bloğu sürüyor, ekranın "bugün"ü hâlâ 02 Ocak.
+        val veri = JSONObject(
+            """{"ayarlar":{"gun_baslangici":"04:00","saat_dilimi":"Europe/Istanbul",
+                "gece_tasmasi_baslangic":"2027-01-01"},
+              "sessions":[{"kategori":"ders","baslangic":"2027-01-03T00:30:00Z","bitis":"2027-01-03T01:40:00Z"}],
+              "gorevler":[{"id":"g","baslik":"Rapor","gun":"2027-01-02","olusturuldu":"2027-01-01T09:00:00Z"}]}""",
+        )
+        val ozet = OzetHesabi.hesapla(veri, Instant.parse("2027-01-03T01:45:00Z").toEpochMilli())
+        assertEquals("2027-01-02", ozet.bugun)
+        assertEquals(listOf(false), ozet.gorevOzeti.aciklar.map { it.geciken })
+    }
 }

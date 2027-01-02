@@ -2,6 +2,7 @@ package app.checkpaper.android
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.Context
 import android.text.InputType
 import android.widget.EditText
 import android.widget.Toast
@@ -71,6 +72,15 @@ object IsaretPenceresi {
             .show()
     }
 
+    /** Ağa çıkmadan, kuyruğun son hâliyle yeniden çizer. */
+    private fun widgetiCiz(uygulama: Context) {
+        try {
+            WidgetGoruntusu.hepsiniCiz(uygulama)
+        } catch (e: Exception) {
+            // Çizim bir sonraki yenilemede tamamlanır.
+        }
+    }
+
     /** `sessiz`: başarı ve çevrimdışı kayıt için ayrıca bildirim balonu gösterilmez (hata her zaman yazılır). */
     fun gonder(
         etkinlik: Activity,
@@ -89,19 +99,12 @@ object IsaretPenceresi {
             return
         }
         val uygulama = etkinlik.applicationContext
+        // Kuyruğa çağıranın iş parçacığında yazılır: kararların sırası dokunuş sırasıdır.
+        val kayit = IsaretKuyrugu.karar(depo, BekleyenIsaret(hedef.hedefId, tarih, deger, not), bugun = tarih)
         yurutucu.execute {
-            val sonuc = Isaretler.gonderSonuc(
-                HttpEsitlemeIstemcisi(),
-                adres,
-                anahtar,
-                hedef.hedefId,
-                tarih,
-                deger,
-                not,
-            )
+            val sonuc = IsaretKuyrugu.gonderKarar(HttpEsitlemeIstemcisi(), adres, anahtar, depo, kayit)
             val metin = when (sonuc) {
                 IsaretGonderimSonucu.Basarili -> {
-                    IsaretKuyrugu.kaldir(depo, hedef.hedefId, tarih)
                     // Özeti yeniden çek: pano, widget ve bildirimler yeni değeri görsün.
                     try {
                         WidgetYenileyici.yenile(uygulama)
@@ -111,23 +114,12 @@ object IsaretPenceresi {
                     if (deger == null) "İşaret kaldırıldı" else "${hedef.baslik} işaretlendi"
                 }
                 is IsaretGonderimSonucu.GeciciHata -> {
-                    IsaretKuyrugu.ekle(
-                        depo,
-                        BekleyenIsaret(hedef.hedefId, tarih, deger, not),
-                        bugun = tarih,
-                    )
                     EsitlemeYonetici.kuyrukIcinPlanla(uygulama)
-                    // Widget bekleyen işareti hemen göstersin (ağa çıkmadan yeniden çizer).
-                    try {
-                        WidgetGoruntusu.hepsiniCiz(uygulama)
-                    } catch (e: Exception) {
-                        // Çizim bir sonraki yenilemede tamamlanır.
-                    }
+                    widgetiCiz(uygulama)
                     "Çevrimdışı kaydedildi, ağ gelince gönderilecek"
                 }
                 is IsaretGonderimSonucu.KaliciHata -> {
-                    // Sunucunun kabul etmeyeceği işaret kuyrukta kalıp bitmiş gibi görünmesin.
-                    IsaretKuyrugu.kaldir(depo, hedef.hedefId, tarih)
+                    widgetiCiz(uygulama)
                     sonuc.mesaj
                 }
             }

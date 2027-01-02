@@ -181,6 +181,7 @@ class MainActivity : Activity() {
                     bugun = tarih,
                 )
                 panoyuCiz()
+                WidgetGoruntusu.hepsiniCiz(this)
                 IsaretPenceresi.gonder(this, hedef, tarih, hedef.bugunkuDeger, hedef.not, sessiz = true) { panoyuCiz() }
             },
         )
@@ -326,6 +327,8 @@ class MainActivity : Activity() {
         val hedef = ozet.isaretHedefleri.firstOrNull { it.hedefId == hedefId } ?: return
         gorunum.isClickable = true
         gorunum.setOnClickListener {
+            // Süresi dolmamış tek dokunuş, bu pencerede verilecek kararı sonradan ezmesin.
+            bekleyeniGonder()
             IsaretPenceresi.ac(this, hedef, ozet.bugun) { panoyuCiz() }
         }
     }
@@ -454,7 +457,7 @@ class MainActivity : Activity() {
                 },
             )
             for (g in gorevler.take(EN_COK_GOREV)) {
-                kart.addView(p.gorevSatiri(g) { AyarlarActivity.paneliAc(this) })
+                kart.addView(p.gorevSatiri(g, ozet.gorevOzeti.saatDilimi) { AyarlarActivity.paneliAc(this) })
             }
             sag.addView(kart, kartYerlesim(ustBoslukDp = 0))
         }

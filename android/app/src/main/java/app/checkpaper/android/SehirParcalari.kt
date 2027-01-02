@@ -17,9 +17,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import java.time.Instant
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 
 /** Alt menüdeki dört ekran; panelin menüsüyle aynı adlar ve sıra. */
 enum class Sekme(val ad: String, val simge: Int) {
@@ -122,11 +120,8 @@ class SehirParcalari(private val etkinlik: Activity, private val tema: Tema) {
         ellipsize = TextUtils.TruncateAt.END
     }
 
-    fun gorevSatiri(satir: GorevSatiri, tiklama: () -> Unit): View {
-        val saat = satir.sonTarihMs?.let {
-            val an = Instant.ofEpochMilli(it).atZone(Gorevler.VARSAYILAN_SAAT_DILIMI)
-            if (an.hour == 23 && an.minute == 59) null else SAAT.format(an)
-        }
+    fun gorevSatiri(satir: GorevSatiri, saatDilimi: String, tiklama: () -> Unit): View {
+        val saat = satir.sonTarihMs?.let { SehirHesabi.gorevSaati(it, saatDilimi) }
         return satirKur(
             simge = onay(yanik = false),
             baslik = satir.baslik,
@@ -140,7 +135,8 @@ class SehirParcalari(private val etkinlik: Activity, private val tema: Tema) {
     fun hedefSatiri(kart: WidgetKarti, tiklama: (() -> Unit)?): View {
         val bitti = Tempo.tamamMi(kart)
         val asim = PanoMetni.asimMi(kart)
-        val elle = kart.birim == "tik"
+        // Yalnız tek dokunuşluk hedefte sayı gizlenir; sınır ve sayaç hedefleri değerini gösterir.
+        val elle = kart.birim == "tik" && kart.yon == "en_az" && kart.tamEsik <= 1.0
         return satirKur(
             simge = onay(yanik = bitti, kenar = if (asim) SehirRenk.MERCAN else null),
             baslik = kart.baslik,
@@ -295,7 +291,6 @@ class SehirParcalari(private val etkinlik: Activity, private val tema: Tema) {
     }
 
     private companion object {
-        val SAAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
     }
 }
 

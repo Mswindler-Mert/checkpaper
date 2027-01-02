@@ -336,7 +336,7 @@ object OzetHesabi {
             uyanikBasMs = pencere.first,
             uyanikBitMs = pencere.second,
             isaretHedefleri = Isaretler.hedefleriOku(veri, bugunMetni),
-            gorevOzeti = Gorevler.ozetle(gorevler, simdiMs, ayar.gunBaslangici, ayar.zone),
+            gorevOzeti = Gorevler.ozetle(gorevler, simdiMs, ayar.gunBaslangici, ayar.zone, bugun),
             gecmis = gecmis,
             plan = SehirHesabi.planla(
                 gorevler, veri.optJSONArray("dersler"), bugun, simdiMs, ayar.gunBaslangici, ayar.zone,

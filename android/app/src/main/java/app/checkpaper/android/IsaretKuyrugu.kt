@@ -3,6 +3,7 @@ package app.checkpaper.android
 import java.io.IOException
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
+import java.util.concurrent.atomic.AtomicLong
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -16,6 +17,8 @@ data class BekleyenIsaret(
     val tarih: String,
     val deger: Double?,
     val not: String,
+    /** Aynı değerli iki kararı birbirinden ayırır; sunucuya gitmez. */
+    val damga: Long = 0L,
 ) {
     fun temiz(): BekleyenIsaret = copy(
         hedefId = hedefId.trim(),
@@ -28,6 +31,7 @@ data class BekleyenIsaret(
         .put("tarih", tarih)
         .put("deger", deger ?: JSONObject.NULL)
         .put("not", not.trim().take(Isaretler.EN_UZUN_NOT))
+        .apply { if (damga != 0L) put("damga", damga) }
 
     fun sunucuSatiri(): JSONObject = JSONObject()
         .put("goal_id", hedefId)
@@ -46,7 +50,7 @@ data class BekleyenIsaret(
                 o.optDouble("deger", Double.NaN).takeUnless { it.isNaN() } ?: return null
             }
             val not = o.optString("not", "").trim().take(Isaretler.EN_UZUN_NOT)
-            return BekleyenIsaret(hedefId, tarih, deger, not)
+            return BekleyenIsaret(hedefId, tarih, deger, not, o.optLong("damga", 0L))
         }
     }
 }
@@ -79,7 +83,13 @@ object IsaretKuyrugu {
     const val GECMIS_GUN = 7L
     const val GELECEK_GUN = 1L
 
+    /** Depo okuma-yazması için; kısa tutulur, arayüz iş parçacığı da alır. */
     private val KILIT = Any()
+
+    /** Ağ gönderimleri için: iki istek aynı anda yolda olup sunucuya ters sırayla varamaz. */
+    private val GONDERIM_KILIDI = Any()
+
+    private val sonDamga = AtomicLong(System.currentTimeMillis())
 
     fun oku(json: String?): List<BekleyenIsaret> {
         if (json.isNullOrBlank()) return emptyList()
@@ -146,15 +156,34 @@ object IsaretKuyrugu {
             guncel
         }
 
-    /** Belirli `(hedefId, tarih)` kaydını depodan çıkarır (anlık gönderim başarılı olunca). */
-    fun kaldir(depo: IsaretKuyrukDeposu, hedefId: String, tarih: String): List<BekleyenIsaret> =
-        synchronized(KILIT) {
-            val mevcut = oku(depo.bekleyenIsaretlerJson)
-            if (mevcut.isEmpty()) return@synchronized emptyList()
-            val kalan = mevcut.filterNot { it.hedefId == hedefId && it.tarih == tarih }
-            if (kalan.size != mevcut.size) kaydet(depo, kalan)
-            kalan
-        }
+    /**
+     * Kullanıcının kararını dokunduğu anda kuyruğa yazar (aynı hedef ve günün eski kararı düşer)
+     * ve [gonderKarar]'a verilecek kaydı döner.
+     */
+    fun karar(depo: IsaretKuyrukDeposu, yeni: BekleyenIsaret, bugun: String): BekleyenIsaret {
+        val kayit = yeni.temiz().copy(damga = sonDamga.incrementAndGet())
+        ekle(depo, kayit, bugun)
+        return kayit
+    }
+
+    /**
+     * [karar] ile yazılan kaydı gönderir. Gönderim sürerken verilen yeni karar kuyrukta kalır:
+     * yalnız gönderilen kaydın kendisi çıkarılır. Geçici hatada kayıt zaten kuyruktadır.
+     */
+    fun gonderKarar(
+        istemci: EsitlemeIstemcisi,
+        adres: String,
+        anahtar: String,
+        depo: IsaretKuyrukDeposu,
+        kayit: BekleyenIsaret,
+    ): IsaretGonderimSonucu = synchronized(GONDERIM_KILIDI) {
+        val sonuc = Isaretler.gonderSonuc(
+            istemci, adres, anahtar, kayit.hedefId, kayit.tarih, kayit.deger, kayit.not,
+        )
+        // Kalıcı redde de çıkar: sunucunun kabul etmeyeceği işaret bitmiş gibi görünmesin.
+        if (sonuc !is IsaretGonderimSonucu.GeciciHata) cikar(depo, listOf(kayit))
+        sonuc
+    }
 
     /**
      * Gönderilmiş (ya da kalıcı reddedilmiş) kayıtları, gönderim sürerken eklenen yeni kararları
@@ -275,6 +304,16 @@ object IsaretKuyrugu {
      * - `400` gelirse kayıtları tek tek dener: geçerliler gönderilir, bozuk olan düşürülür.
      */
     fun bosalt(
+        istemci: EsitlemeIstemcisi,
+        adres: String,
+        anahtar: String,
+        depo: IsaretKuyrukDeposu,
+        bugun: String,
+    ): KuyrukBosaltmaSonucu = synchronized(GONDERIM_KILIDI) {
+        bosaltKilitli(istemci, adres, anahtar, depo, bugun)
+    }
+
+    private fun bosaltKilitli(
         istemci: EsitlemeIstemcisi,
         adres: String,
         anahtar: String,

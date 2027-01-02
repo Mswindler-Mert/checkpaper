@@ -40,6 +40,20 @@ object AkilliKarar {
     private val OZET_BAS: LocalTime = LocalTime.of(22, 30)
     private const val KILOMETRE_YAKIN_GUN = 3
 
+    /**
+     * Depodaki özetten karar: bekleyen (gönderilmemiş) işaretler uygulanır ve saatler
+     * kullanıcının ayarındaki saat dilimine göre okunur.
+     */
+    fun depodan(
+        ozetJson: String?,
+        kuyrukJson: String?,
+        simdiMs: Long,
+        sonGun: (String) -> String?,
+    ): Pair<WidgetOzeti, List<AkilliBildirim>>? {
+        val ozet = IsaretKuyrugu.optimistikOzet(ozetJson, kuyrukJson) ?: return null
+        return ozet to karar(ozet, simdiMs, Gorevler.saatDilimiCoz(ozet.gorevOzeti.saatDilimi), sonGun)
+    }
+
     fun karar(
         ozet: WidgetOzeti,
         simdiMs: Long,
@@ -196,10 +210,9 @@ object AkilliBildirimler {
         if (!depo.eslesmisMi()) return null
         if (!Bildirimci.izinVarMi(context)) return "Akıllı bildirim: izin kapalı"
 
-        val ozet = WidgetOzeti.jsondan(depo.widgetOzeti) ?: return null
-        val bildirimler = AkilliKarar.karar(ozet, simdiMs, AkilliKarar.VARSAYILAN_SAAT_DILIMI) { tur ->
+        val (ozet, bildirimler) = AkilliKarar.depodan(depo.widgetOzeti, depo.bekleyenIsaretlerJson, simdiMs) { tur ->
             depo.akilliSonGun(tur)
-        }
+        } ?: return null
         if (bildirimler.isEmpty()) return null
 
         var gosterilen = 0

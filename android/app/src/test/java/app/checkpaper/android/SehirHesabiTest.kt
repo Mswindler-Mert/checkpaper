@@ -129,4 +129,13 @@ class SehirHesabiTest {
         assertEquals(6 to 3, sehir[5].pencere to sehir[5].yanan)
         assertEquals(0, sehir[0].pencere)
     }
+
+    @Test
+    fun `gorev saati ayardaki saat dilimiyle yazilir ve saatsiz bos kalir`() {
+        fun saat(an: String, dilim: String) =
+            SehirHesabi.gorevSaati(java.time.Instant.parse(an).toEpochMilli(), dilim)
+        assertEquals("14:00", saat("2027-01-02T13:00:00Z", "Europe/Berlin"))
+        assertEquals("", saat("2027-01-02T22:59:00Z", "Europe/Berlin"))
+        assertEquals("", saat("2027-01-01T23:00:00Z", "Europe/Berlin"))
+    }
 }

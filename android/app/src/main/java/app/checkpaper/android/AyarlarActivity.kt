@@ -206,6 +206,8 @@ class AyarlarActivity : Activity() {
     private fun eslesmeyiKaldir() {
         EsitlemeYonetici.planiKaldir(this)
         depo.eslesmeyiKaldir()
+        // Ana ekrandaki widget eski hesabın verisini göstermesin.
+        WidgetGoruntusu.hepsiniCiz(this)
         eslesmeFormuAcik = false
         guncelle()
     }
@@ -460,7 +462,12 @@ class AyarlarActivity : Activity() {
             if (saglikMetni.isNotEmpty()) saglikMetni.append('\n')
             saglikMetni.append("Son gönderim: ${tarihMetni(depo.saglikSonBasariliMs)}")
         }
-        if (saglikIzinli) saglikIzinNotu = null
+        // Arka plan izni istendiyse, o verilene kadar not kalır.
+        if (saglikIzinli && (HealthConnectKaynagi.ARKA_PLAN_IZNI !in saglikIstenen ||
+                izinler?.containsAll(saglikIstenen) == true)
+        ) {
+            saglikIzinNotu = null
+        }
         saglikIzinNotu?.let {
             if (saglikMetni.isNotEmpty()) saglikMetni.append('\n')
             saglikMetni.append(it)
@@ -540,7 +547,9 @@ class AyarlarActivity : Activity() {
                 // targetSdk 35 (Android 15): pencere kenardan kenara çizilir, boşluklar elle eklenir.
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     val cubuk = insets.getInsets(
-                        WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
+                        // Klavye de: açıkken bağlantı kutuları ve "Eşleştir" altında kalmasın.
+                        WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or
+                            WindowInsets.Type.ime(),
                     )
                     gorunum.setPadding(cubuk.left, cubuk.top, cubuk.right, cubuk.bottom)
                 }

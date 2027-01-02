@@ -365,13 +365,14 @@ object Gorevler {
         simdiMs: Long,
         gunBaslangici: LocalTime = VARSAYILAN_GUN_BASLANGICI,
         zone: ZoneId = VARSAYILAN_SAAT_DILIMI,
+        // Gece taşması sürerken gösterilen gün dündür; çağıran `aktifGun` verir.
+        bugun: LocalDate = UyariHesabi.mantiksalGun(simdiMs, zone, gunBaslangici),
     ): GorevOzeti {
         val saatDilimiAd = zone.id
         if (gorevler.isEmpty()) {
             return GorevOzeti(0, 0, emptyList(), emptyList(), saatDilimiAd)
         }
 
-        val bugun = UyariHesabi.mantiksalGun(simdiMs, zone, gunBaslangici)
         val gecikenler = ArrayList<Gorev>()
         val bugunAciklar = ArrayList<Gorev>()
         var bugunBiten = 0

@@ -248,6 +248,8 @@ class CheckpaperWidget : AppWidgetProvider() {
                 depo.widgetDurumu = "Güncelleniyor…"
                 WidgetGoruntusu.hepsiniCiz(context)
                 WidgetYenileyici.hemen(context)
+            } else {
+                WidgetGoruntusu.hepsiniCiz(context)
             }
             return
         }
