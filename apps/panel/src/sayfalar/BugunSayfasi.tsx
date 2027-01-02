@@ -25,6 +25,8 @@ import { Isaret, IsSatiri, Katlanan } from '../bilesenler/IsSatiri.tsx'
 import { isAdlariniTopla } from '../bilesenler/isAdlari.ts'
 import { kalanGunMetni } from '../bilesenler/dersMetni.ts'
 import { sonTarihMetni, sureMetni, tarihMetni } from '../bilesenler/gorevMetni.ts'
+import { heatmapBagliMi } from '../bilesenler/odak.ts'
+import { OdakDugmesi } from '../bilesenler/OdakDugmesi.tsx'
 import { veriNabzi } from '../bilesenler/veriNabzi.ts'
 import { cihazlariGetir, dersleriGetir, SORGU_ANAHTARLARI } from '../db/sorgular.ts'
 import { useGeriAlinir } from '../kancalar/useGeriAlinir.ts'
@@ -58,6 +60,7 @@ export function BugunSayfasi({
   const dersler = dersSorgu.data ?? DERS_YOK
   const cihazSorgu = useQuery({ queryKey: SORGU_ANAHTARLARI.cihazlar, queryFn: cihazlariGetir })
   const nabiz = veriNabzi(cihazSorgu.data ?? [], metrikler, bugun, simdi.getTime())
+  const odak = heatmapBagliMi(cihazSorgu.data ?? [])
   const islem = useGeriAlinir()
   const isaret = useIsaretMutasyonlari()
   const [taslak, setTaslak] = useState<GorevTaslagi | null>(null)
@@ -120,6 +123,7 @@ export function BugunSayfasi({
       satirGunu={bugun}
       bugun={bugun}
       saatDilimi={saatDilimi}
+      odak={odak}
       isaretle={islem.gorevBitir}
       duzenle={(gorev) => setTaslak({ gorev })}
     />
@@ -206,14 +210,18 @@ export function BugunSayfasi({
         <ul className="flex flex-col">
           {ders.simdiCalis && (
             <li>
-              <a href={hashDegeri('plan', 'dersler')} className="block rounded-xl">
-                <IsSatiri
-                  onay={<Isaret ad="bugun" />}
-                  baslik={ders.simdiCalis.konu.ad}
-                  bilgi={`Sıradaki ders: ${ders.simdiCalis.ders.ad}`}
-                  sag={sureMetni(ders.simdiCalis.kalanDk)}
-                />
-              </a>
+              <IsSatiri
+                onay={<Isaret ad="bugun" />}
+                baslik={ders.simdiCalis.konu.ad}
+                bilgi={`Sıradaki ders: ${ders.simdiCalis.ders.ad}`}
+                eylem={
+                  odak && (
+                    <OdakDugmesi ad={ders.simdiCalis.ders.ad} dakika={ders.simdiCalis.kalanDk} />
+                  )
+                }
+                sag={sureMetni(ders.simdiCalis.kalanDk)}
+                href={hashDegeri('plan', 'dersler')}
+              />
             </li>
           )}
           {yaklasanlar.slice(0, YAKLASAN_SINIRI).map((y) => (

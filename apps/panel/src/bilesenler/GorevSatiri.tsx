@@ -2,6 +2,7 @@ import { gecikmeNedeni, type Gorev, type GorevTekrari, type GunAnahtari } from '
 
 import { GorevAciklamasi } from './GorevAciklamasi.tsx'
 import { IsSatiri, Onay } from './IsSatiri.tsx'
+import { OdakDugmesi } from './OdakDugmesi.tsx'
 import {
   gecikmeMetni,
   haftaPlanMetni,
@@ -58,6 +59,7 @@ export function GorevSatiri({
   bugun,
   saatDilimi,
   ayrinti = false,
+  odak = false,
   isaretle,
   duzenle,
 }: {
@@ -68,6 +70,8 @@ export function GorevSatiri({
   saatDilimi: string
   /** Açıklama, zorluk ve tekrar da gösterilsin (Plan). */
   ayrinti?: boolean
+  /** Dersi yazılı açık görevde Heatmap düğmesi; derssiz görevin adı Heatmap'te yeni ders açardı. */
+  odak?: boolean
   isaretle: (gorev: Gorev, yapildi: boolean) => void
   duzenle: (gorev: Gorev) => void
 }) {
@@ -94,6 +98,7 @@ export function GorevSatiri({
         baslik={gorev.baslik}
         bitti={bitti}
         bilgi={bilgiler.join(' · ')}
+        eylem={odak && !bitti && <OdakDugmesi ad={gorev.isAdi} dakika={gorev.tahminiDk} />}
         sag={gorev.tahminiDk === null ? null : sureMetni(gorev.tahminiDk)}
         onClick={() => duzenle(gorev)}
       />

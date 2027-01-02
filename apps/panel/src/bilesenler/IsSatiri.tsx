@@ -48,21 +48,26 @@ export function Onay({
   )
 }
 
-/** Bugün listesinin satırı: onay, başlık, altında kısa bilgi, sağda tek değer. */
+/** Bugün listesinin satırı: onay, başlık, altında kısa bilgi, sağda varsa düğme ve tek değer. */
 export function IsSatiri({
   onay,
   baslik,
   bitti = false,
   bilgi,
+  eylem,
   sag,
   onClick,
+  href,
 }: {
   onay: ReactNode
   baslik: string
   bitti?: boolean
   bilgi?: ReactNode
+  eylem?: ReactNode
   sag?: ReactNode
   onClick?: () => void
+  /** Satır bir ekrana götürüyorsa `onClick` yerine. */
+  href?: string
 }) {
   const yazi = (
     <>
@@ -87,10 +92,19 @@ export function IsSatiri({
         >
           {yazi}
         </button>
+      ) : href ? (
+        <a href={href} className="min-w-0 flex-1 rounded-lg py-1.5">
+          {yazi}
+        </a>
       ) : (
         <div className="min-w-0 flex-1 py-1.5">{yazi}</div>
       )}
-      {sag && <div className="shrink-0 text-right text-sm font-semibold text-gece-300">{sag}</div>}
+      {eylem}
+      {sag && (
+        <div className="min-w-18 shrink-0 text-right text-sm font-semibold text-gece-300">
+          {sag}
+        </div>
+      )}
     </div>
   )
 }
