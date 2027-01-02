@@ -1,15 +1,7 @@
-import {
-  gecikmeNedeni,
-  isAnahtari,
-  type Gorev,
-  type GorevBolumu,
-  type GorevTekrari,
-  type GunAnahtari,
-  type IsIlerlemesi,
-} from '@checkpaper/core'
+import { gecikmeNedeni, type Gorev, type GorevTekrari, type GunAnahtari } from '@checkpaper/core'
 
 import { GorevAciklamasi } from './GorevAciklamasi.tsx'
-import { Pencere } from './IsSatiri.tsx'
+import { IsSatiri, Pencere } from './IsSatiri.tsx'
 import {
   gecikmeMetni,
   haftaPlanMetni,
@@ -17,7 +9,6 @@ import {
   kompaktSonTarihMetni,
   sonTarihMetni,
   sureMetni,
-  tarihMetni,
   zorlukMetni,
 } from './gorevMetni.ts'
 
@@ -60,141 +51,59 @@ function AyrintiDetayi({ aciklama }: { aciklama: string }) {
   )
 }
 
+/** Bugün ve Plan listelerinin görev satırı; satıra dokununca düzenleme açılır. */
 export function GorevSatiri({
-  bolum,
-  gorev,
-  bugun,
-  simdi,
-  saatDilimi,
-  ilerlemeler,
-  isaretiDegistir,
-  duzenle,
-}: {
-  bolum: GorevBolumu
-  gorev: Gorev
-  bugun: GunAnahtari
-  simdi: Date
-  saatDilimi: string
-  ilerlemeler: ReadonlyMap<string, IsIlerlemesi>
-  isaretiDegistir: (id: string, yapildi: boolean) => void
-  duzenle: (gorev: Gorev) => void
-}) {
-  const bitti = gorev.yapildiMs !== null
-  const isKey = isAnahtari(gorev.isAdi)
-  const isIlerleme = isKey !== '' ? ilerlemeler.get(isKey) : undefined
-  const neden = bolum === 'geciken' ? gecikmeNedeni(gorev, bugun, simdi) : null
-
-  return (
-    <li className="flex flex-col gap-2 rounded-xl border border-gece-800 bg-gece-900 p-2.5 sm:p-3">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 flex-1 items-start gap-2">
-          <Pencere
-            yanik={bitti}
-            etiket={gorev.baslik}
-            onClick={() => isaretiDegistir(gorev.id, !bitti)}
-          />
-
-          <div className="flex min-w-0 flex-1 flex-col gap-1 pt-2 sm:pt-0">
-            <span
-              className={`break-words text-sm font-medium ${
-                bitti ? 'text-gece-500 line-through' : 'text-gece-100'
-              }`}
-            >
-              {gorev.baslik}
-            </span>
-
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-gece-400">
-              {neden && (
-                <span className="rounded bg-mercan-500/15 px-1.5 py-0.5 font-medium text-mercan-300">
-                  {gecikmeMetni(neden)}
-                </span>
-              )}
-              {gorev.tekrar !== null && <TekrarRozeti tekrar={gorev.tekrar} />}
-              {isKey !== '' && (
-                <span className="text-isik-300/90">
-                  {gorev.isAdi.trim()}
-                  {isIlerleme ? ` ${isIlerleme.biten}/${isIlerleme.toplam}` : ''}
-                </span>
-              )}
-              {gorev.gun !== null && <span>{tarihMetni(gorev.gun)}</span>}
-              {gorev.hafta !== null && <span>{haftaPlanMetni(gorev.hafta, bugun)}</span>}
-              {gorev.sonTarihMs !== null && (
-                <span>{sonTarihMetni(gorev.sonTarihMs, bugun, saatDilimi)}</span>
-              )}
-              {gorev.tahminiDk !== null && <span>{sureMetni(gorev.tahminiDk)}</span>}
-              {gorev.zorluk !== null && <span>{zorlukMetni(gorev.zorluk)}</span>}
-            </div>
-          </div>
-        </div>
-
-        <DuzenleDugmesi onClick={() => duzenle(gorev)} />
-      </div>
-
-      <AyrintiDetayi aciklama={gorev.aciklama} />
-    </li>
-  )
-}
-
-/** "Bu hafta" günlerinin altındaki kompakt görev satırı (açıklama gösterilmez). */
-export function KompaktHaftaSatiri({
   gorev,
   satirGunu,
   bugun,
-  simdi,
   saatDilimi,
-  isaretiDegistir,
+  ayrinti = false,
+  isaretle,
   duzenle,
 }: {
   gorev: Gorev
-  satirGunu: GunAnahtari
+  /** Satırın altında durduğu gün; günsüz listede `null` ve görevin kendi günü yazılır. */
+  satirGunu: GunAnahtari | null
   bugun: GunAnahtari
-  simdi: Date
   saatDilimi: string
-  isaretiDegistir: (id: string, yapildi: boolean) => void
+  /** Açıklama, zorluk ve tekrar da gösterilsin (Plan). */
+  ayrinti?: boolean
+  isaretle: (gorev: Gorev, yapildi: boolean) => void
   duzenle: (gorev: Gorev) => void
 }) {
   const bitti = gorev.yapildiMs !== null
-  const temizIsAdi = gorev.isAdi.trim()
-  const neden = gecikmeNedeni(gorev, bugun, simdi)
+  const sonTarih =
+    gorev.sonTarihMs === null
+      ? null
+      : satirGunu === null
+        ? sonTarihMetni(gorev.sonTarihMs, bugun, saatDilimi)
+        : kompaktSonTarihMetni(gorev.sonTarihMs, satirGunu, bugun, saatDilimi)
+  const bilgiler = [
+    gorev.isAdi.trim(),
+    satirGunu === null && gorev.gun !== null ? kisaGunMetni(gorev.gun, bugun) : null,
+    satirGunu === null && gorev.hafta !== null ? haftaPlanMetni(gorev.hafta, bugun) : null,
+    sonTarih,
+    ayrinti && gorev.tekrar ? (gorev.tekrar === 'gunluk' ? 'her gün' : 'her hafta') : null,
+    ayrinti && gorev.zorluk ? zorlukMetni(gorev.zorluk).toLowerCase() : null,
+  ].filter((b) => b !== null && b !== '')
 
   return (
-    <li className="flex items-start justify-between gap-1.5 rounded-xl border border-gece-800 bg-gece-900 p-2 sm:items-center sm:px-3">
-      <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center">
-        <Pencere
-          yanik={bitti}
-          etiket={gorev.baslik}
-          onClick={() => isaretiDegistir(gorev.id, !bitti)}
-        />
-
-        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 gap-y-1 pt-2 sm:pt-0">
-          <span
-            className={`break-words text-sm font-medium ${
-              bitti ? 'text-gece-500 line-through' : 'text-gece-100'
-            }`}
-          >
-            {gorev.baslik}
-          </span>
-          {temizIsAdi !== '' && <span className="text-xs text-isik-300/90">{temizIsAdi}</span>}
-          {gorev.sonTarihMs !== null && (
-            <span className="text-xs text-gece-400">
-              {kompaktSonTarihMetni(gorev.sonTarihMs, satirGunu, bugun, saatDilimi)}
-            </span>
-          )}
-          {neden && (
-            <span className="rounded bg-mercan-500/15 px-1.5 py-0.5 text-xs font-medium text-mercan-300">
-              {gecikmeMetni(neden)}
-            </span>
-          )}
-          {gorev.tekrar !== null && <TekrarRozeti tekrar={gorev.tekrar} />}
-        </div>
-      </div>
-
-      <DuzenleDugmesi yanda onClick={() => duzenle(gorev)} />
+    <li>
+      <IsSatiri
+        pencere={
+          <Pencere yanik={bitti} etiket={gorev.baslik} onClick={() => isaretle(gorev, !bitti)} />
+        }
+        baslik={gorev.baslik}
+        bitti={bitti}
+        bilgi={bilgiler.join(' · ')}
+        sag={gorev.tahminiDk === null ? null : sureMetni(gorev.tahminiDk)}
+        onClick={() => duzenle(gorev)}
+      />
+      {ayrinti && <AyrintiDetayi aciklama={gorev.aciklama} />}
     </li>
   )
 }
 
-/** "İşler" kutusundaki her bir kısım satırı. */
 export function IsKisimSatiri({
   gorev,
   bugun,

@@ -1,10 +1,7 @@
 import {
   derslerOzeti,
-  gecikmeNedeni,
   gorevleriGrupla,
   gorevOzeti,
-  gunEkle,
-  isAnahtari,
   siradakiAntrenmanMetni,
   sonTarihCoz,
   tempoHesapla,
@@ -12,27 +9,24 @@ import {
   type Ders,
   type DurumOzeti,
   type Gorev,
-  type GunAnahtari,
+  type GunlukMetrik,
   type Kart,
 } from '@checkpaper/core'
 import { useQuery } from '@tanstack/react-query'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 
+import { Gecikenler } from '../bilesenler/Gecikenler.tsx'
 import { GorevPenceresi, type GorevTaslagi } from '../bilesenler/GorevPenceresi.tsx'
+import { GorevSatiri } from '../bilesenler/GorevSatiri.tsx'
 import { HataKutusu } from '../bilesenler/HataKutusu.tsx'
 import { HedefSatiri } from '../bilesenler/HedefSatiri.tsx'
 import { HizliEkle } from '../bilesenler/HizliEkle.tsx'
-import { IsSatiri, Pencere } from '../bilesenler/IsSatiri.tsx'
-import { Simge } from '../bilesenler/Simge.tsx'
+import { Isaret, IsSatiri, Katlanan } from '../bilesenler/IsSatiri.tsx'
+import { isAdlariniTopla } from '../bilesenler/isAdlari.ts'
 import { kalanGunMetni } from '../bilesenler/dersMetni.ts'
-import {
-  gecikmeMetni,
-  kompaktSonTarihMetni,
-  sonTarihMetni,
-  sureMetni,
-  tarihMetni,
-} from '../bilesenler/gorevMetni.ts'
-import { dersleriGetir, SORGU_ANAHTARLARI } from '../db/sorgular.ts'
+import { sonTarihMetni, sureMetni, tarihMetni } from '../bilesenler/gorevMetni.ts'
+import { veriNabzi } from '../bilesenler/veriNabzi.ts'
+import { cihazlariGetir, dersleriGetir, SORGU_ANAHTARLARI } from '../db/sorgular.ts'
 import { useGeriAlinir } from '../kancalar/useGeriAlinir.ts'
 import { useGorevler } from '../kancalar/useGorevler.ts'
 import { useIsaretMutasyonlari } from '../kancalar/useIsaretMutasyonlari.ts'
@@ -46,15 +40,14 @@ const YAKLASAN_SINIRI = 2
 const YAKLASAN_GUN = 7
 const DERS_YOK: readonly Ders[] = []
 
-const ikincilDugme =
-  'min-h-11 rounded-xl bg-gece-800 px-3.5 text-sm font-semibold text-gece-100 hover:bg-gece-700'
-
 export function BugunSayfasi({
   ozet,
+  metrikler,
   ayarlar,
   simdi,
 }: {
   ozet: DurumOzeti
+  metrikler: readonly GunlukMetrik[]
   ayarlar: Ayarlar
   simdi: Date
 }) {
@@ -63,6 +56,8 @@ export function BugunSayfasi({
   const { sorgu: gorevSorgu, gorevler } = useGorevler()
   const dersSorgu = useQuery({ queryKey: SORGU_ANAHTARLARI.dersler, queryFn: dersleriGetir })
   const dersler = dersSorgu.data ?? DERS_YOK
+  const cihazSorgu = useQuery({ queryKey: SORGU_ANAHTARLARI.cihazlar, queryFn: cihazlariGetir })
+  const nabiz = veriNabzi(cihazSorgu.data ?? [], metrikler, bugun, simdi.getTime())
   const islem = useGeriAlinir()
   const isaret = useIsaretMutasyonlari()
   const [taslak, setTaslak] = useState<GorevTaslagi | null>(null)
@@ -119,27 +114,15 @@ export function BugunSayfasi({
   const kartlar = [...ozet.gunlukKartlar, ...ozet.haftalikKartlar]
 
   const gorevSatiri = (g: Gorev) => (
-    <li key={g.id}>
-      <IsSatiri
-        pencere={
-          <Pencere
-            yanik={g.yapildiMs !== null}
-            etiket={g.baslik}
-            onClick={() => islem.gorevBitir(g, g.yapildiMs === null)}
-          />
-        }
-        baslik={g.baslik}
-        bitti={g.yapildiMs !== null}
-        bilgi={[
-          g.isAdi.trim(),
-          g.sonTarihMs === null ? '' : kompaktSonTarihMetni(g.sonTarihMs, bugun, bugun, saatDilimi),
-        ]
-          .filter((b) => b !== '')
-          .join(' · ')}
-        sag={g.tahminiDk === null ? null : sureMetni(g.tahminiDk)}
-        onClick={() => setTaslak({ gorev: g })}
-      />
-    </li>
+    <GorevSatiri
+      key={g.id}
+      gorev={g}
+      satirGunu={bugun}
+      bugun={bugun}
+      saatDilimi={saatDilimi}
+      isaretle={islem.gorevBitir}
+      duzenle={(gorev) => setTaslak({ gorev })}
+    />
   )
 
   const hedefSatiri = (kart: Kart) => (
@@ -189,6 +172,22 @@ export function BugunSayfasi({
         <HataKutusu hata={islem.hata ?? isaret.hata} />
         <HataKutusu hata={gorevSorgu.error} tekrarDene={() => void gorevSorgu.refetch()} />
         <HataKutusu hata={dersSorgu.error} tekrarDene={() => void dersSorgu.refetch()} />
+
+        {nabiz?.uyari && (
+          <details className="rounded-xl bg-mercan-950 px-4 text-mercan-300">
+            <summary className="flex min-h-12 items-center justify-between gap-3 font-bold select-none">
+              {nabiz.metin}
+              <span className="text-sm font-semibold text-mercan-200">Ne yapayım?</span>
+            </summary>
+            <p className="pb-3 text-sm text-mercan-100">
+              Telefonda CheckPaper&apos;ı açıp sağ üstteki yenile düğmesine dokun. Düzelmezse
+              uygulamanın ayarlarında hata yazar.{' '}
+              <a href={hashDegeri('ayarlar', 'cihazlar')} className="font-semibold underline">
+                Cihazlara bak
+              </a>
+            </p>
+          </details>
+        )}
 
         {gruplar.geciken.length > 0 && (
           <Gecikenler
@@ -257,6 +256,7 @@ export function BugunSayfasi({
             </a>
           </p>
         )}
+        {nabiz && !nabiz.uyari && <p className="mt-4 text-sm text-gece-400">{nabiz.metin}</p>}
       </div>
 
       {taslak && (
@@ -270,114 +270,5 @@ export function BugunSayfasi({
         />
       )}
     </section>
-  )
-}
-
-/** Dersler önce, sonra görevlerde geçen diğer iş adları; büyük-küçük harf farkı tek sayılır. */
-function isAdlariniTopla(dersler: readonly Ders[], gorevler: readonly Gorev[]): string[] {
-  const adlar = new Map<string, string>()
-  for (const ad of [...dersler.map((d) => d.ad), ...gorevler.map((g) => g.isAdi)]) {
-    const anahtar = isAnahtari(ad)
-    if (anahtar !== '' && !adlar.has(anahtar)) adlar.set(anahtar, ad.trim())
-  }
-  return [...adlar.values()]
-}
-
-function Isaret({ ad }: { ad: 'bugun' | 'plan' }) {
-  return (
-    <span className="flex size-11 shrink-0 items-center justify-center text-isik-300">
-      <Simge ad={ad} />
-    </span>
-  )
-}
-
-function Katlanan({ baslik, children }: { baslik: string; children: ReactNode }) {
-  return (
-    <details>
-      <summary className="flex min-h-11 items-center rounded-lg px-2 font-semibold text-gece-400 select-none">
-        {baslik}
-      </summary>
-      <ul className="flex flex-col">{children}</ul>
-    </details>
-  )
-}
-
-/** Gecikenler tek satırda durur; hepsi tek dokunuşla yarına alınır ya da açılıp tek tek toparlanır. */
-function Gecikenler({
-  gorevler,
-  bugun,
-  simdi,
-  bitir,
-  sil,
-  duzenle,
-  tasi,
-}: {
-  gorevler: readonly Gorev[]
-  bugun: GunAnahtari
-  simdi: Date
-  bitir: (gorev: Gorev) => void
-  sil: (gorev: Gorev) => void
-  duzenle: (gorev: Gorev) => void
-  tasi: (gorevler: readonly Gorev[], gun: GunAnahtari) => void
-}) {
-  const [acik, setAcik] = useState(false)
-  const yarin = gunEkle(bugun, 1)
-  return (
-    <div className="rounded-xl bg-mercan-950 p-2 pl-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <button
-          type="button"
-          aria-expanded={acik}
-          onClick={() => setAcik((a) => !a)}
-          className="min-h-11 flex-1 rounded-lg text-left text-lg font-bold text-mercan-300"
-        >
-          {gorevler.length} iş gecikti
-          <span className="ml-2 text-sm font-semibold text-mercan-200">
-            {acik ? 'Kapat' : 'Göster'}
-          </span>
-        </button>
-        <button type="button" onClick={() => tasi(gorevler, yarin)} className={ikincilDugme}>
-          {gorevler.length === 1 ? 'Yarına al' : 'Hepsini yarına al'}
-        </button>
-      </div>
-      {acik && (
-        <ul className="flex flex-col pr-2">
-          {gorevler.map((g) => {
-            const neden = gecikmeNedeni(g, bugun, simdi)
-            return (
-              <li key={g.id} className="flex flex-col pb-2 sm:flex-row sm:items-center sm:gap-3">
-                <div className="min-w-0 flex-1">
-                  <IsSatiri
-                    pencere={<Pencere yanik={false} etiket={g.baslik} onClick={() => bitir(g)} />}
-                    baslik={g.baslik}
-                    bilgi={[g.isAdi.trim(), neden ? gecikmeMetni(neden).toLowerCase() : '']
-                      .filter((b) => b !== '')
-                      .join(' · ')}
-                    onClick={() => duzenle(g)}
-                  />
-                </div>
-                <div className="flex gap-2 pl-13 sm:pl-0">
-                  <button type="button" onClick={() => tasi([g], bugun)} className={ikincilDugme}>
-                    Bugüne al
-                  </button>
-                  {gorevler.length > 1 && (
-                    <button type="button" onClick={() => tasi([g], yarin)} className={ikincilDugme}>
-                      Yarına al
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => sil(g)}
-                    className="min-h-11 rounded-xl px-3 text-sm font-semibold text-mercan-300 hover:underline"
-                  >
-                    Sil
-                  </button>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-    </div>
   )
 }

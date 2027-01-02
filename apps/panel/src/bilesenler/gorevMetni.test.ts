@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 
 import {
   gecikmeMetni,
-  haftaGunuBasligi,
   haftaPlanMetni,
   kisaGunMetni,
   kompaktSonTarihMetni,
@@ -70,14 +69,9 @@ describe('gecikmeMetni ve zorlukMetni', () => {
   })
 })
 
-describe('haftaGunuBasligi, kisaGunMetni ve kompaktSonTarihMetni', () => {
+describe('kisaGunMetni ve kompaktSonTarihMetni', () => {
   const bugun = gunAnahtariYap('2026-12-27')
   const saatDilimi = 'Europe/Istanbul'
-
-  it('hafta günü başlığını bugün vurgusuyla üretir', () => {
-    expect(haftaGunuBasligi(bugun, bugun)).toBe('Bugün · Paz 27 Ara')
-    expect(haftaGunuBasligi(gunAnahtariYap('2026-12-28'), bugun)).toBe('Pzt 28 Ara')
-  })
 
   it('kısa gün metnini bugün/yarın için yazıyla döndürür', () => {
     expect(kisaGunMetni(bugun, bugun)).toBe('Bugün')

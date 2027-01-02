@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import { Simge } from './Simge.tsx'
+
 /** İş kutusu yerine pencere: bitince ışığı yanar. */
 export function Pencere({
   yanik,
@@ -90,5 +92,28 @@ export function IsSatiri({
       )}
       {sag && <div className="shrink-0 text-right text-sm font-semibold text-gece-300">{sag}</div>}
     </div>
+  )
+}
+
+/** Pencere yerinde duran simge: ders ve sınav satırları. */
+export function Isaret({ ad }: { ad: 'bugun' | 'plan' }) {
+  return (
+    <span className="flex size-11 shrink-0 items-center justify-center text-isik-300">
+      <Simge ad={ad} />
+    </span>
+  )
+}
+
+export function Katlanan({ baslik, children }: { baslik: string; children: ReactNode }) {
+  return (
+    <details className="group">
+      <summary className="flex min-h-11 items-center rounded-lg px-2 font-semibold text-gece-400 select-none">
+        <span aria-hidden="true" className="mr-2 transition-transform group-open:rotate-90">
+          ▸
+        </span>
+        {baslik}
+      </summary>
+      <ul className="flex flex-col">{children}</ul>
+    </details>
   )
 }

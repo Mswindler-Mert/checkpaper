@@ -55,7 +55,12 @@ function PanelIcerigi() {
       {yukleniyor ? (
         <p className="text-sm text-gece-400">Veriler yükleniyor…</p>
       ) : sayfa === 'bugun' ? (
-        <BugunSayfasi ozet={ozet} ayarlar={girdi.ayarlar} simdi={simdi} />
+        <BugunSayfasi
+          ozet={ozet}
+          metrikler={girdi.metrikler}
+          ayarlar={girdi.ayarlar}
+          simdi={simdi}
+        />
       ) : (
         <div className="mx-auto max-w-4xl">
           {sayfa === 'plan' && (
