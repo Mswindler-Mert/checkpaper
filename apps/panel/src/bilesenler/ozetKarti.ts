@@ -17,22 +17,27 @@ import {
 
 export { KART_GENISLIK, KART_YUKSEKLIK }
 
-const FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+/** Çizimden önce yüklenmeli (bkz. `ozetYazisiniYukle`); yoksa tarayıcı sessizce yedek yazıyla çizer. */
+const FONT = "'Baloo 2', 'Trebuchet MS', sans-serif"
 
 const RENK = {
-  zemin1: '#09090b',
-  zemin2: '#18181b',
-  yazi: '#f4f4f5',
-  soluk: '#a1a1aa',
-  cizgi: '#27272a',
-  tam: '#10b981',
-  bronz: '#f59e0b',
-  kalkan: '#38bdf8',
-  bos: '#ef4444',
-  notr: '#3f3f46',
-  /** Sürmekte olan bugün: başarısız değil, nötr koyu zemin + belirgin çerçeve. */
-  devamZemin: '#27272a',
-  devamCerceve: '#a1a1aa',
+  gok: '#12305a',
+  uzakBina: '#183f73',
+  yakinBina: '#14355f',
+  kart: '#0c2546',
+  yazi: '#ffffff',
+  soluk: '#a9c4e6',
+  cizgi: '#1f4577',
+  tam: '#ffcf3f',
+  bronz: '#d99a1e',
+  kalkan: '#7fb0ea',
+  /** Boş gün sönük penceredir. */
+  bos: '#1f4577',
+  notr: '#0c2546',
+  /** Sürmekte olan bugün: başarısız değil, koyu zemin + belirgin çerçeve. */
+  devamZemin: '#0c2546',
+  devamCerceve: '#ffcf3f',
+  murekkep: '#1b1400',
 } as const
 
 function halkaRengi(halka: Halka | null): string | null {
@@ -94,16 +99,28 @@ function sigdir(ctx: CanvasRenderingContext2D, yazi: string, genislik: number): 
   return `${kes}…`
 }
 
+/** Kartın dibindeki uzak şehir: renk, bina genişliği, yükseklikler. */
+const SILUET: readonly (readonly [string, number, readonly number[]])[] = [
+  [RENK.uzakBina, 120, [420, 560, 380, 620, 470, 540, 400, 600, 440]],
+  [RENK.yakinBina, 180, [330, 250, 380, 290, 350, 260]],
+]
+
+export async function ozetYazisiniYukle(): Promise<void> {
+  // İki dosya: temel Latin ve ğ, ş, ı gibi harfler.
+  await document.fonts.load(`700 40px ${FONT}`, 'aşğı')
+}
+
 /**
  * Haftalık özet kartını (1080×1920) verilen bağlama çizer. Tüm hesap `core`dadır; burada yalnızca çizim vardır.
- * Panelin koyu temasıyla aynı renk dili: zümrüt = tam, kehribar = bronz, gök mavisi = kalkan, kırmızı = boş.
+ * Panelle aynı renk dili: yanan pencere = tam, yarım ışık = bronz, mavi = kalkan, sönük pencere = boş.
  */
 export function ozetKartiniCiz(ctx: CanvasRenderingContext2D, ozet: HaftalikOzet): void {
-  const zemin = ctx.createLinearGradient(0, 0, 0, KART_YUKSEKLIK)
-  zemin.addColorStop(0, RENK.zemin1)
-  zemin.addColorStop(1, RENK.zemin2)
-  ctx.fillStyle = zemin
+  ctx.fillStyle = RENK.gok
   ctx.fillRect(0, 0, KART_GENISLIK, KART_YUKSEKLIK)
+  for (const [renk, adim, boylar] of SILUET) {
+    ctx.fillStyle = renk
+    boylar.forEach((boy, i) => ctx.fillRect(i * adim, KART_YUKSEKLIK - boy, adim, boy))
+  }
 
   const kenar = 90
   const icGenislik = KART_GENISLIK - kenar * 2
@@ -111,7 +128,7 @@ export function ozetKartiniCiz(ctx: CanvasRenderingContext2D, ozet: HaftalikOzet
   const yer = ozetYerlesimi(plan.satirlar.length + (plan.fazlaMetni ? 1 : 0))
 
   // Başlık
-  metin(ctx, 'CHECKPAPER', kenar, 170, 40, RENK.tam, 700)
+  metin(ctx, 'CheckPaper', kenar, 170, 44, RENK.tam, 700)
   metin(ctx, ozetBasligi(ozet), kenar, 280, 100, RENK.yazi, 700)
   metin(ctx, haftaAraligiMetni(ozet.haftaBaslangici, ozet.haftaSonu), kenar, 345, 44, RENK.soluk)
 
@@ -132,9 +149,7 @@ export function ozetKartiniCiz(ctx: CanvasRenderingContext2D, ozet: HaftalikOzet
       ctx.stroke()
     } else if (renk) {
       ctx.fillStyle = renk
-      ctx.globalAlpha = gun.halka === 'notr' ? 0.5 : 1
       ctx.fill()
-      ctx.globalAlpha = 1
     } else {
       ctx.strokeStyle = RENK.cizgi
       ctx.lineWidth = 4
@@ -142,9 +157,9 @@ export function ozetKartiniCiz(ctx: CanvasRenderingContext2D, ozet: HaftalikOzet
     }
     const harfRengi = gun.devam
       ? RENK.yazi
-      : gun.halka === null || gun.halka === 'notr'
+      : gun.halka === null || gun.halka === 'notr' || gun.halka === 'yok'
         ? RENK.soluk
-        : '#09090b'
+        : RENK.murekkep
     metin(
       ctx,
       GUN_HARFLERI[i] ?? '',
@@ -165,7 +180,7 @@ export function ozetKartiniCiz(ctx: CanvasRenderingContext2D, ozet: HaftalikOzet
     [ozet.tam, 'tam', RENK.tam],
     [ozet.bronz, 'bronz', RENK.bronz],
     [ozet.kalkan, 'kalkan', RENK.kalkan],
-    [ozet.bos, 'boş', RENK.bos],
+    [ozet.bos, 'boş', RENK.soluk],
   ]
   const sayacGenislik = icGenislik / 4
   sayaclar.forEach(([deger, etiket, renk], i) => {
@@ -177,11 +192,8 @@ export function ozetKartiniCiz(ctx: CanvasRenderingContext2D, ozet: HaftalikOzet
   // Zincir kutusu
   const kutuY = yer.kutuY
   yuvarlakDikdortgen(ctx, kenar, kutuY, icGenislik, yer.kutuYukseklik, 36)
-  ctx.fillStyle = '#ffffff10'
+  ctx.fillStyle = RENK.kart
   ctx.fill()
-  ctx.strokeStyle = RENK.cizgi
-  ctx.lineWidth = 3
-  ctx.stroke()
   const ky = (d: number) => kutuY + Math.round((d * yer.kutuYukseklik) / 190)
   metin(ctx, 'Zincir', kenar + 50, ky(72), 38, RENK.soluk)
   metin(ctx, zincirMetni(ozet), kenar + 50, ky(150), 76, RENK.yazi, 700)
@@ -234,5 +246,5 @@ export function ozetKartiniCiz(ctx: CanvasRenderingContext2D, ozet: HaftalikOzet
   }
 
   // Filigran: ALT_BOLGE_Y altındaki sabit bölgede, hedef satırlarından bağımsız.
-  metin(ctx, 'checkpaper', KART_GENISLIK / 2, FILIGRAN_Y, 34, RENK.notr, 600, 'center')
+  metin(ctx, 'CheckPaper', KART_GENISLIK / 2, FILIGRAN_Y, 34, RENK.soluk, 600, 'center')
 }

@@ -8,7 +8,12 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { AnalizPanosu } from '../bilesenler/AnalizPanosu.tsx'
-import { KART_GENISLIK, KART_YUKSEKLIK, ozetKartiniCiz } from '../bilesenler/ozetKarti.ts'
+import {
+  KART_GENISLIK,
+  KART_YUKSEKLIK,
+  ozetKartiniCiz,
+  ozetYazisiniYukle,
+} from '../bilesenler/ozetKarti.ts'
 import { haftaAraligiMetni } from '../bilesenler/ozetMetni.ts'
 
 function pngBlobu(tuval: HTMLCanvasElement): Promise<Blob | null> {
@@ -32,6 +37,15 @@ export function OzetSayfasi({ girdi, bugun }: { girdi: Girdi; bugun: GunAnahtari
     const ctx = el?.getContext('2d')
     if (!ctx) return
     ozetKartiniCiz(ctx, ozet)
+    let vazgec = false
+    // Yazı tipi inince yeniden çizilir; inemezse ilk çizim yedek yazıyla kalır.
+    void ozetYazisiniYukle().then(
+      () => !vazgec && ozetKartiniCiz(ctx, ozet),
+      () => {},
+    )
+    return () => {
+      vazgec = true
+    }
   }, [ozet])
 
   const dosyaAdi = `checkpaper-hafta-${ozet.haftaBaslangici}.png`
@@ -61,7 +75,7 @@ export function OzetSayfasi({ girdi, bugun }: { girdi: Girdi; bugun: GunAnahtari
     const dosya = new File([blob], dosyaAdi, { type: 'image/png' })
     if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [dosya] })) {
       try {
-        await navigator.share({ files: [dosya], title: 'Checkpaper haftalık özet' })
+        await navigator.share({ files: [dosya], title: 'CheckPaper haftalık özet' })
         setDurum(null)
       } catch (hata) {
         // Kullanıcı paylaşım penceresini kapatırsa AbortError gelir; hata sayılmaz.
