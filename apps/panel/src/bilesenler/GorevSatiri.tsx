@@ -1,5 +1,12 @@
-import { gecikmeNedeni, type Gorev, type GorevTekrari, type GunAnahtari } from '@checkpaper/core'
+import {
+  gecikmeNedeni,
+  type Gorev,
+  type GorevAyarlari,
+  type GorevTekrari,
+  type GunAnahtari,
+} from '@checkpaper/core'
 
+import { geciciGorevMi } from '../kancalar/gorevMutasyonlari.ts'
 import { GorevAciklamasi } from './GorevAciklamasi.tsx'
 import { IsSatiri, Onay } from './IsSatiri.tsx'
 import { OdakDugmesi } from './OdakDugmesi.tsx'
@@ -13,13 +20,22 @@ import {
   zorlukMetni,
 } from './gorevMetni.ts'
 
-function DuzenleDugmesi({ onClick, yanda = false }: { onClick: () => void; yanda?: boolean }) {
+function DuzenleDugmesi({
+  onClick,
+  yanda = false,
+  kapali = false,
+}: {
+  onClick: () => void
+  yanda?: boolean
+  kapali?: boolean
+}) {
   return (
     <div className={`flex shrink-0 items-center ${yanda ? '' : 'pl-12 sm:pl-0'}`}>
       <button
         type="button"
+        disabled={kapali}
         onClick={onClick}
-        className="min-h-10 rounded-lg border border-gece-700 px-3 py-2 text-xs text-gece-200 hover:bg-gece-800"
+        className="min-h-10 rounded-lg border border-gece-700 px-3 py-2 text-xs text-gece-200 hover:bg-gece-800 disabled:cursor-not-allowed disabled:opacity-40"
       >
         Düzenle
       </button>
@@ -57,7 +73,7 @@ export function GorevSatiri({
   gorev,
   satirGunu,
   bugun,
-  saatDilimi,
+  ayarlar,
   ayrinti = false,
   odak = false,
   isaretle,
@@ -67,7 +83,7 @@ export function GorevSatiri({
   /** Satırın altında durduğu gün; günsüz listede `null` ve görevin kendi günü yazılır. */
   satirGunu: GunAnahtari | null
   bugun: GunAnahtari
-  saatDilimi: string
+  ayarlar: GorevAyarlari
   /** Açıklama, zorluk ve tekrar da gösterilsin (Plan). */
   ayrinti?: boolean
   /** Dersi yazılı açık görevde Heatmap düğmesi; derssiz görevin adı Heatmap'te yeni ders açardı. */
@@ -76,13 +92,15 @@ export function GorevSatiri({
   duzenle: (gorev: Gorev) => void
 }) {
   const bitti = gorev.yapildiMs !== null
+  const gecici = geciciGorevMi(gorev.id)
   const sonTarih =
     gorev.sonTarihMs === null
       ? null
       : satirGunu === null
-        ? sonTarihMetni(gorev.sonTarihMs, bugun, saatDilimi)
-        : kompaktSonTarihMetni(gorev.sonTarihMs, satirGunu, bugun, saatDilimi)
+        ? sonTarihMetni(gorev.sonTarihMs, bugun, ayarlar)
+        : kompaktSonTarihMetni(gorev.sonTarihMs, satirGunu, bugun, ayarlar)
   const bilgiler = [
+    gecici ? 'kaydediliyor' : null,
     gorev.isAdi.trim(),
     satirGunu === null && gorev.gun !== null ? kisaGunMetni(gorev.gun, bugun) : null,
     satirGunu === null && gorev.hafta !== null ? haftaPlanMetni(gorev.hafta, bugun) : null,
@@ -94,13 +112,19 @@ export function GorevSatiri({
   return (
     <li>
       <IsSatiri
-        onay={<Onay yanik={bitti} etiket={gorev.baslik} onClick={() => isaretle(gorev, !bitti)} />}
+        onay={
+          <Onay
+            yanik={bitti}
+            etiket={gorev.baslik}
+            {...(gecici ? {} : { onClick: () => isaretle(gorev, !bitti) })}
+          />
+        }
         baslik={gorev.baslik}
         bitti={bitti}
         bilgi={bilgiler.join(' · ')}
         eylem={odak && !bitti && <OdakDugmesi ad={gorev.isAdi} dakika={gorev.tahminiDk} />}
         sag={gorev.tahminiDk === null ? null : sureMetni(gorev.tahminiDk)}
-        onClick={() => duzenle(gorev)}
+        {...(gecici ? {} : { onClick: () => duzenle(gorev) })}
       />
       {ayrinti && <AyrintiDetayi aciklama={gorev.aciklama} />}
     </li>
@@ -111,18 +135,19 @@ export function IsKisimSatiri({
   gorev,
   bugun,
   simdi,
-  saatDilimi,
+  ayarlar,
   isaretiDegistir,
   duzenle,
 }: {
   gorev: Gorev
   bugun: GunAnahtari
   simdi: Date
-  saatDilimi: string
+  ayarlar: GorevAyarlari
   isaretiDegistir: (id: string, yapildi: boolean) => void
   duzenle: (gorev: Gorev) => void
 }) {
   const bitti = gorev.yapildiMs !== null
+  const gecici = geciciGorevMi(gorev.id)
   const neden = gecikmeNedeni(gorev, bugun, simdi)
 
   return (
@@ -132,7 +157,7 @@ export function IsKisimSatiri({
           <Onay
             yanik={bitti}
             etiket={gorev.baslik}
-            onClick={() => isaretiDegistir(gorev.id, !bitti)}
+            {...(gecici ? {} : { onClick: () => isaretiDegistir(gorev.id, !bitti) })}
           />
 
           <div className="flex min-w-0 flex-1 flex-col gap-1 pt-2 sm:pt-0">
@@ -145,6 +170,7 @@ export function IsKisimSatiri({
             </span>
 
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-gece-400">
+              {gecici && <span>kaydediliyor</span>}
               {neden && (
                 <span className="rounded bg-mercan-500/15 px-1.5 py-0.5 font-medium text-mercan-300">
                   {gecikmeMetni(neden)}
@@ -156,13 +182,13 @@ export function IsKisimSatiri({
                 <span>{haftaPlanMetni(gorev.hafta, bugun)}</span>
               )}
               {gorev.sonTarihMs !== null && (
-                <span>{sonTarihMetni(gorev.sonTarihMs, bugun, saatDilimi)}</span>
+                <span>{sonTarihMetni(gorev.sonTarihMs, bugun, ayarlar)}</span>
               )}
             </div>
           </div>
         </div>
 
-        <DuzenleDugmesi onClick={() => duzenle(gorev)} />
+        <DuzenleDugmesi kapali={gecici} onClick={() => duzenle(gorev)} />
       </div>
 
       <AyrintiDetayi aciklama={gorev.aciklama} />

@@ -35,18 +35,27 @@ describe('sureMetni', () => {
 describe('sonTarihMetni', () => {
   const bugun = gunAnahtariYap('2026-12-27')
   const saatDilimi = 'Europe/Istanbul'
+  const ayarlar = { gunBaslangici: '04:00', saatDilimi }
 
   it('bugün ve yarın için göreli gün adı kullanır', () => {
     const bugunSon = sonTarihYap(bugun, '23:59', saatDilimi)
-    expect(sonTarihMetni(bugunSon, bugun, saatDilimi)).toBe('Son: bugün 23:59')
+    expect(sonTarihMetni(bugunSon, bugun, ayarlar)).toBe('Son: bugün 23:59')
 
     const yarinSon = sonTarihYap(gunAnahtariYap('2026-12-28'), '09:30', saatDilimi)
-    expect(sonTarihMetni(yarinSon, bugun, saatDilimi)).toBe('Son: yarın 09:30')
+    expect(sonTarihMetni(yarinSon, bugun, ayarlar)).toBe('Son: yarın 09:30')
+  })
+
+  it('gece yarısından sonra gün başlangıcından önceki son tarihi bugüne sayar', () => {
+    const geceBir = sonTarihYap(gunAnahtariYap('2026-12-28'), '01:00', saatDilimi)
+    expect(sonTarihMetni(geceBir, bugun, ayarlar)).toBe('Son: bugün 01:00')
+
+    const sinirSonrasi = sonTarihYap(gunAnahtariYap('2026-12-28'), '04:00', saatDilimi)
+    expect(sonTarihMetni(sinirSonrasi, bugun, ayarlar)).toBe('Son: yarın 04:00')
   })
 
   it('diğer günler için tarihMetni kullanır', () => {
     const sonraki = sonTarihYap(gunAnahtariYap('2026-12-30'), '23:59', saatDilimi)
-    const metin = sonTarihMetni(sonraki, bugun, saatDilimi)
+    const metin = sonTarihMetni(sonraki, bugun, ayarlar)
     expect(metin).toMatch(/^Son: .*30.*Ara.*Çar.* 23:59$/)
   })
 })
@@ -74,6 +83,7 @@ describe('gecikmeMetni ve zorlukMetni', () => {
 describe('kisaGunMetni ve kompaktSonTarihMetni', () => {
   const bugun = gunAnahtariYap('2026-12-27')
   const saatDilimi = 'Europe/Istanbul'
+  const ayarlar = { gunBaslangici: '04:00', saatDilimi }
 
   it('kısa gün metnini bugün/yarın için yazıyla döndürür', () => {
     expect(kisaGunMetni(bugun, bugun)).toBe('Bugün')
@@ -81,14 +91,17 @@ describe('kisaGunMetni ve kompaktSonTarihMetni', () => {
     expect(kisaGunMetni(gunAnahtariYap('2026-12-30'), bugun)).toContain('30')
   })
 
-  it('kompakt son tarih metninde aynı gün için yalnızca saati gösterir', () => {
+  it('kompakt son tarih metninde aynı mantıksal gün için yalnızca saati gösterir', () => {
     const ayniGun = sonTarihYap(gunAnahtariYap('2026-12-28'), '23:59', saatDilimi)
-    expect(kompaktSonTarihMetni(ayniGun, gunAnahtariYap('2026-12-28'), bugun, saatDilimi)).toBe(
+    expect(kompaktSonTarihMetni(ayniGun, gunAnahtariYap('2026-12-28'), bugun, ayarlar)).toBe(
       'Son: 23:59',
     )
 
+    const geceAyniGun = sonTarihYap(gunAnahtariYap('2026-12-28'), '01:00', saatDilimi)
+    expect(kompaktSonTarihMetni(geceAyniGun, bugun, bugun, ayarlar)).toBe('Son: 01:00')
+
     const baskaGun = sonTarihYap(gunAnahtariYap('2026-12-30'), '18:00', saatDilimi)
-    expect(kompaktSonTarihMetni(baskaGun, gunAnahtariYap('2026-12-28'), bugun, saatDilimi)).toMatch(
+    expect(kompaktSonTarihMetni(baskaGun, gunAnahtariYap('2026-12-28'), bugun, ayarlar)).toMatch(
       /^Son: .*30.*Ara.*18:00$/,
     )
   })

@@ -1,6 +1,8 @@
 import { gunEkle, type Ayarlar, type GorevGirdisi, type GunAnahtari } from '@checkpaper/core'
-import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { onlineManager } from '@tanstack/react-query'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 
+import { useCevrimici } from '../kancalar/useCevrimici.ts'
 import { useGorevMutasyonlari } from '../kancalar/useGorevMutasyonlari.ts'
 import { HataKutusu } from './HataKutusu.tsx'
 import {
@@ -53,6 +55,7 @@ export function HizliEkle({
   ayrintiliAc?: (baslik: string, plan: GorevPlani | null) => void
 }) {
   const { olustur } = useGorevMutasyonlari()
+  const cevrimici = useCevrimici()
   // `isPending` ekrana bir çizim sonra yansır; aynı anda gelen ikinci gönderimi bu kilit durdurur.
   const ekleniyor = useRef(false)
   const baslikRef = useRef<HTMLInputElement>(null)
@@ -60,17 +63,29 @@ export function HizliEkle({
   const [secim, setSecim] = useState<HizliSecim>(() => bosSecim(bugun))
   const degistir = (alanlar: Partial<HizliSecim>) => setSecim((s) => ({ ...s, ...alanlar }))
 
+  useEffect(() => {
+    if (secim.baslik === '' || !cevrimici) ekleniyor.current = false
+  }, [secim.baslik, cevrimici])
+
+  const kilitli = olustur.isPending && (!olustur.isPaused || cevrimici)
+
   function gonder(olay: FormEvent<HTMLFormElement>) {
     olay.preventDefault()
     const girdi: GorevGirdisi | null = hizliGirdi(secim, bugun, ayarlar)
     if (!girdi || ekleniyor.current) return
     ekleniyor.current = true
+    const temizle = () => {
+      // Gün seçimi kalır: art arda aynı güne iş yazmak kolay olsun.
+      degistir({ baslik: '', saat: '', dk: null, ders: '' })
+      baslikRef.current?.focus()
+    }
+    if (!onlineManager.isOnline()) {
+      olustur.mutate(girdi)
+      temizle()
+      return
+    }
     olustur.mutate(girdi, {
-      onSuccess: () => {
-        // Gün seçimi kalır: art arda aynı güne iş yazmak kolay olsun.
-        degistir({ baslik: '', saat: '', dk: null, ders: '' })
-        baslikRef.current?.focus()
-      },
+      onSuccess: temizle,
       onSettled: () => {
         ekleniyor.current = false
       },
@@ -93,7 +108,7 @@ export function HizliEkle({
         />
         <button
           type="submit"
-          disabled={olustur.isPending || secim.baslik.trim() === ''}
+          disabled={kilitli || secim.baslik.trim() === ''}
           className="dugme-isik min-h-12 rounded-xl px-5"
         >
           Ekle

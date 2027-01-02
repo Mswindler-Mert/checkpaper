@@ -1,5 +1,8 @@
 import type { Gorev, GorevGirdisi, GunAnahtari } from '@checkpaper/core'
+import { onlineManager } from '@tanstack/react-query'
+import { useRef } from 'react'
 
+import { useCevrimici } from '../kancalar/useCevrimici.ts'
 import { useGorevMutasyonlari } from '../kancalar/useGorevMutasyonlari.ts'
 import { GorevFormu } from '../sayfalar/GorevFormu.tsx'
 import { Modal } from './Modal.tsx'
@@ -26,8 +29,12 @@ export function GorevPenceresi({
   sil: (gorev: Gorev) => void
 }) {
   const { olustur, guncelle } = useGorevMutasyonlari()
+  const cevrimici = useCevrimici()
+  const gonderiliyor = useRef(false)
   const ortak = { mevcutIsAdlari: isAdlari, bugun, saatDilimi, iptal: kapat }
   const { gorev } = taslak
+  const kilitli = (m: { isPending: boolean; isPaused: boolean }) =>
+    m.isPending && (!m.isPaused || cevrimici)
 
   return (
     <Modal acik baslik={gorev ? 'Görevi düzenle' : 'Yeni görev'} kapat={kapat}>
@@ -35,9 +42,26 @@ export function GorevPenceresi({
         <GorevFormu
           {...ortak}
           mevcutGorev={gorev}
-          yukleniyor={guncelle.isPending}
+          yukleniyor={kilitli(guncelle)}
           hata={guncelle.error}
-          kaydet={(girdi) => guncelle.mutate({ id: gorev.id, girdi }, { onSuccess: kapat })}
+          kaydet={(girdi) => {
+            if (gonderiliyor.current) return
+            gonderiliyor.current = true
+            if (!onlineManager.isOnline()) {
+              guncelle.mutate({ id: gorev.id, girdi })
+              kapat()
+              return
+            }
+            guncelle.mutate(
+              { id: gorev.id, girdi },
+              {
+                onSuccess: kapat,
+                onSettled: () => {
+                  gonderiliyor.current = false
+                },
+              },
+            )
+          }}
           silIstegi={() => {
             kapat()
             sil(gorev)
@@ -49,10 +73,22 @@ export function GorevPenceresi({
           baslangicBaslik={taslak.baslik}
           baslangicIsAdi={taslak.isAdi}
           baslangicPlani={taslak.plan}
-          yukleniyor={olustur.isPending}
+          yukleniyor={kilitli(olustur)}
           hata={olustur.error}
           kaydet={(girdi) => {
-            if (!olustur.isPending) olustur.mutate(girdi, { onSuccess: kapat })
+            if (gonderiliyor.current) return
+            gonderiliyor.current = true
+            if (!onlineManager.isOnline()) {
+              olustur.mutate(girdi)
+              kapat()
+              return
+            }
+            olustur.mutate(girdi, {
+              onSuccess: kapat,
+              onSettled: () => {
+                gonderiliyor.current = false
+              },
+            })
           }}
         />
       )}

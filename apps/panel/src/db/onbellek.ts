@@ -1,4 +1,8 @@
+import type { Gorev } from '@checkpaper/core'
 import { dehydrate, type DehydratedState, type QueryClient } from '@tanstack/react-query'
+
+import { geciciGorevMi } from '../kancalar/gorevMutasyonlari.ts'
+import { SORGU_ANAHTARLARI } from './sorgular.ts'
 
 /**
  * Son görülen veri bu cihazda (IndexedDB) saklanır: panel internet yokken de son haliyle açılır.
@@ -34,13 +38,22 @@ export function kayitGecerliMi(kayit: unknown, simdiMs: number): kayit is Onbell
   )
 }
 
-function islem<T>(mod: IDBTransactionMode, is: (depo: IDBObjectStore) => IDBRequest<T>) {
-  return new Promise<T>((coz, reddet) => {
+function islem<T>(
+  mod: IDBTransactionMode,
+  is: (depo: IDBObjectStore) => IDBRequest<T>,
+  iptalMi?: () => boolean,
+) {
+  return new Promise<T | undefined>((coz, reddet) => {
     const ac = indexedDB.open('checkpaper', 1)
     ac.onupgradeneeded = () => ac.result.createObjectStore(DEPO)
     ac.onerror = () => reddet(ac.error ?? new Error('IndexedDB açılamadı'))
     ac.onsuccess = () => {
       const db = ac.result
+      if (iptalMi?.()) {
+        db.close()
+        coz(undefined)
+        return
+      }
       const tx = db.transaction(DEPO, mod)
       const istek = is(tx.objectStore(DEPO))
       tx.oncomplete = () => {
@@ -73,22 +86,47 @@ export async function onbellekSil(): Promise<void> {
   }
 }
 
+/**
+ * Sunucuya henüz gitmemiş görevleri kayda almaz: sayfa kapanınca onları gönderecek iş de kaybolur,
+ * sonraki açılışta "kaydediliyor" diye görünmeleri yanıltırdı.
+ */
+export function gecicilerOlmadan(durum: DehydratedState): DehydratedState {
+  const [gorevler] = SORGU_ANAHTARLARI.gorevler
+  return {
+    ...durum,
+    queries: durum.queries.map((q) => {
+      const { data } = q.state
+      if (q.queryKey[0] !== gorevler || !Array.isArray(data)) return q
+      const kalan = (data as Gorev[]).filter((g) => !geciciGorevMi(g.id))
+      return { ...q, state: { ...q.state, data: kalan } }
+    }),
+  }
+}
+
 /** Veri geldikçe son hali yazar; dönen fonksiyon yazmayı durdurur. */
 export function onbellegeYaz(queryClient: QueryClient, kullanici: Kullanici): () => void {
   let zamanlayici: ReturnType<typeof setTimeout> | undefined
+  let durdu = false
   const yaz = () => {
     zamanlayici = undefined
-    const durum = dehydrate(queryClient, { shouldDehydrateMutation: () => false })
+    if (durdu) return
+    const durum = gecicilerOlmadan(dehydrate(queryClient, { shouldDehydrateMutation: () => false }))
     if (durum.queries.length === 0) return
     const kayit: OnbellekKaydi = { surum: SURUM, kullanici, kaydedildiMs: Date.now(), durum }
-    islem('readwrite', (d) => d.put(kayit, ANAHTAR)).catch(() => {})
+    islem(
+      'readwrite',
+      (d) => d.put(kayit, ANAHTAR),
+      () => durdu,
+    ).catch(() => {})
   }
   const birak = queryClient.getQueryCache().subscribe((olay) => {
-    if (olay.type !== 'updated' || olay.action.type !== 'success') return
+    if (durdu || olay.type !== 'updated' || olay.action.type !== 'success') return
     zamanlayici ??= setTimeout(yaz, YAZMA_GECIKMESI_MS)
   })
   return () => {
+    durdu = true
     birak()
     clearTimeout(zamanlayici)
+    zamanlayici = undefined
   }
 }

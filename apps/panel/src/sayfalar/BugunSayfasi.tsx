@@ -105,7 +105,7 @@ export function BugunSayfasi({
               id: g.id,
               ms: g.sonTarihMs,
               baslik: g.baslik,
-              bilgi: sonTarihMetni(g.sonTarihMs, bugun, saatDilimi),
+              bilgi: sonTarihMetni(g.sonTarihMs, bugun, ayarlar),
               kalan: null,
             },
           ]
@@ -122,7 +122,7 @@ export function BugunSayfasi({
       gorev={g}
       satirGunu={bugun}
       bugun={bugun}
-      saatDilimi={saatDilimi}
+      ayarlar={ayarlar}
       odak={odak}
       isaretle={islem.gorevBitir}
       duzenle={(gorev) => setTaslak({ gorev })}

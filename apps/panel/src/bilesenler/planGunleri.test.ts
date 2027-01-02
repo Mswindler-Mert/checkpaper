@@ -69,3 +69,35 @@ it('her iş tek yerde durur; sınavlar günlerine yerleşir, hafta sonundan öte
   expect(ad(plan.sonra).sort()).toEqual(['belirsiz', 'uzak'])
   expect(ad(plan.biten)).toEqual(['bitti'])
 })
+
+it('hafta ve sonra gruplarındaki bitmiş görevler de tek yerde, en son biten üstte görünür', () => {
+  const gorevler = [
+    gorev('eski', { gun: g('2026-12-20'), yapildiMs: an('2026-12-20', '10:00') }),
+    gorev('bugün-biten', { gun: g('2027-01-02'), yapildiMs: an('2027-01-02', '11:00') }),
+    gorev('hafta-biten', { hafta: g('2026-12-28'), yapildiMs: an('2027-01-02', '13:00') }),
+    gorev('ileri-gun-biten', { gun: g('2027-01-03'), yapildiMs: an('2027-01-02', '09:00') }),
+    gorev('sonra-biten', { gun: g('2027-01-20'), yapildiMs: an('2027-01-02', '15:00') }),
+    gorev('belirsiz-biten', { yapildiMs: an('2027-01-02', '12:00') }),
+    gorev('açık', { gun: g('2027-01-03') }),
+  ]
+  const plan = planGunleri(gorevler, [], g('2027-01-02'), new Date(an('2027-01-02', '16:00')), {
+    gunBaslangici: '04:00',
+    saatDilimi: TZ,
+  })
+  const ad = (liste: readonly Gorev[]) => liste.map((x) => x.baslik)
+  expect(ad(plan.biten)).toEqual([
+    'sonra-biten',
+    'hafta-biten',
+    'belirsiz-biten',
+    'bugün-biten',
+    'ileri-gun-biten',
+    'eski',
+  ])
+  const diger = [
+    ...plan.geciken,
+    ...plan.gunler.flatMap((x) => x.gorevler),
+    ...plan.hafta,
+    ...plan.sonra,
+  ]
+  expect(ad(diger)).toEqual(['açık'])
+})

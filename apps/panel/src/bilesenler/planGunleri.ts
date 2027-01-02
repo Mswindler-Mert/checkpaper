@@ -75,6 +75,15 @@ export function planGunleri(
     })
   }
 
+  const biten = [...gruplar.bugun, ...gruplar.hafta, ...gruplar.sonra, ...gruplar.biten]
+    .filter((g) => !acik(g))
+    .sort((a, b) => {
+      const fark = (b.yapildiMs ?? 0) - (a.yapildiMs ?? 0)
+      if (fark !== 0) return fark
+      if (a.olusturulduMs !== b.olusturulduMs) return a.olusturulduMs - b.olusturulduMs
+      return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+    })
+
   return {
     geciken: gruplar.geciken,
     gunler: [...gunler.values()].filter(
@@ -82,6 +91,6 @@ export function planGunleri(
     ),
     hafta,
     sonra,
-    biten: [...gruplar.bugun.filter((g) => !acik(g)), ...gruplar.biten],
+    biten,
   }
 }

@@ -96,4 +96,25 @@ describe('gorevTasi', () => {
     expect(gorevTasi(gecmis, PAZAR, simdi, AYAR).sonTarihMs).toBe(an('2027-01-03', '10:00'))
     expect(gorevTasi(gecmis, CMT, simdi, AYAR).sonTarihMs).toBe(an('2027-01-02', '23:59'))
   })
+
+  it('gece yarısından sonra bugüne alınca mantıksal günün son dakikasını seçer', () => {
+    const gece = an('2027-01-03', '01:30')
+    const gecmis = gorev({ sonTarihMs: an('2027-01-01', '10:00') })
+    const sonuc = gorevTasi(gecmis, CMT, gece, AYAR)
+    expect(sonuc.sonTarihMs).toBe(an('2027-01-03', '03:59'))
+    expect(sonuc.sonTarihMs!).toBeGreaterThan(gece)
+
+    const geceSaati = gorev({ sonTarihMs: an('2027-01-02', '02:30') })
+    expect(gorevTasi(geceSaati, CMT, gece, AYAR).sonTarihMs).toBe(an('2027-01-03', '02:30'))
+  })
+
+  it('mantıksal günün son dakikası da geçtiyse son tarihi boş bırakır', () => {
+    const sonSaniye = an('2027-01-03', '03:59') + 30_000
+    const gecmis = gorev({ sonTarihMs: an('2027-01-01', '10:00') })
+    expect(gorevTasi(gecmis, CMT, sonSaniye, AYAR).sonTarihMs).toBeNull()
+
+    const sifirSinir = { gunBaslangici: '00:00', saatDilimi: TZ }
+    const geceSon = an('2027-01-02', '23:59') + 30_000
+    expect(gorevTasi(gecmis, CMT, geceSon, sifirSinir).sonTarihMs).toBeNull()
+  })
 })

@@ -1,8 +1,10 @@
 import {
+  gunAnahtari,
   gunEkle,
   haftaBaslangici,
   sonTarihCoz,
   type GecikmeNedeni,
+  type GorevAyarlari,
   type GorevZorlugu,
   type GunAnahtari,
   type Yon,
@@ -49,8 +51,13 @@ export function kisaGunMetni(gun: GunAnahtari, bugun: GunAnahtari): string {
 }
 
 /** Son tarih zamanını `"Son: bugün 23:59"`, `"Son: yarın 23:59"` veya `"Son: 30 Ara Çar 23:59"` yapar. */
-export function sonTarihMetni(sonTarihMs: number, bugun: GunAnahtari, saatDilimi: string): string {
-  const { tarih, saat } = sonTarihCoz(sonTarihMs, saatDilimi)
+export function sonTarihMetni(
+  sonTarihMs: number,
+  bugun: GunAnahtari,
+  ayarlar: GorevAyarlari,
+): string {
+  const { saat } = sonTarihCoz(sonTarihMs, ayarlar.saatDilimi)
+  const tarih = gunAnahtari(new Date(sonTarihMs), ayarlar.gunBaslangici, ayarlar.saatDilimi)
   const yarin = gunEkle(bugun, 1)
   const gunEtiketi = tarih === bugun ? 'bugün' : tarih === yarin ? 'yarın' : tarihMetni(tarih)
   return `Son: ${gunEtiketi} ${saat}`
@@ -61,11 +68,12 @@ export function kompaktSonTarihMetni(
   sonTarihMs: number,
   satirGunu: GunAnahtari,
   bugun: GunAnahtari,
-  saatDilimi: string,
+  ayarlar: GorevAyarlari,
 ): string {
-  const { tarih, saat } = sonTarihCoz(sonTarihMs, saatDilimi)
+  const { saat } = sonTarihCoz(sonTarihMs, ayarlar.saatDilimi)
+  const tarih = gunAnahtari(new Date(sonTarihMs), ayarlar.gunBaslangici, ayarlar.saatDilimi)
   if (tarih === satirGunu) return `Son: ${saat}`
-  return sonTarihMetni(sonTarihMs, bugun, saatDilimi)
+  return sonTarihMetni(sonTarihMs, bugun, ayarlar)
 }
 
 /** Hedefin eşiği: `"150 dk"`, sınır hedefinde `"en çok 60 dk"`. */

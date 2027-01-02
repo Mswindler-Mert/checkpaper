@@ -4,6 +4,7 @@ import {
   type Ayarlar,
   type Ders,
   type Gorev,
+  type GorevAyarlari,
   type GunAnahtari,
   type IsGrubu,
 } from '@checkpaper/core'
@@ -73,7 +74,7 @@ export function GorevlerSayfasi({
         gorev={g}
         satirGunu={satirGunu}
         bugun={bugun}
-        saatDilimi={saatDilimi}
+        ayarlar={ayarlar}
         ayrinti
         isaretle={islem.gorevBitir}
         duzenle={duzenle}
@@ -162,7 +163,7 @@ export function GorevlerSayfasi({
                 grup={grup}
                 bugun={bugun}
                 simdi={simdi}
-                saatDilimi={saatDilimi}
+                ayarlar={ayarlar}
                 isaretle={islem.gorevBitir}
                 duzenle={duzenle}
                 kisimEkle={(isAdi) =>
@@ -209,7 +210,7 @@ function IsGrubuKutusu({
   grup,
   bugun,
   simdi,
-  saatDilimi,
+  ayarlar,
   isaretle,
   duzenle,
   kisimEkle,
@@ -217,7 +218,7 @@ function IsGrubuKutusu({
   grup: IsGrubu
   bugun: GunAnahtari
   simdi: Date
-  saatDilimi: string
+  ayarlar: GorevAyarlari
   isaretle: (gorev: Gorev, yapildi: boolean) => void
   duzenle: (gorev: Gorev) => void
   kisimEkle: (isAdi: string) => void
@@ -261,7 +262,7 @@ function IsGrubuKutusu({
             gorev={gorev}
             bugun={bugun}
             simdi={simdi}
-            saatDilimi={saatDilimi}
+            ayarlar={ayarlar}
             isaretiDegistir={(_id, yapildi) => isaretle(gorev, yapildi)}
             duzenle={duzenle}
           />

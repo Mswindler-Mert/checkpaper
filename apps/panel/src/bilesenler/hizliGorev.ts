@@ -2,6 +2,7 @@ import {
   gecerliGunMu,
   gunAnahtari,
   gunEkle,
+  gunPenceresiMs,
   haftaBaslangici,
   sonTarihCoz,
   sonTarihYap,
@@ -91,8 +92,15 @@ export function gorevTasi(
   }
   const { saat } = sonTarihCoz(gorev.sonTarihMs, ayarlar.saatDilimi)
   const ayniSaat = gundekiAn(hedefGun, saat, ayarlar)
-  return {
-    ...girdi,
-    sonTarihMs: ayniSaat > simdiMs ? ayniSaat : sonTarihYap(hedefGun, '23:59', ayarlar.saatDilimi),
-  }
+  const aksamSonu = sonTarihYap(hedefGun, '23:59', ayarlar.saatDilimi)
+  const gunSonu = gunPenceresiMs(hedefGun, ayarlar).bitisMs - 60_000
+  const sonTarihMs =
+    ayniSaat > simdiMs
+      ? ayniSaat
+      : aksamSonu > simdiMs
+        ? aksamSonu
+        : gunSonu > simdiMs
+          ? gunSonu
+          : null
+  return { ...girdi, sonTarihMs }
 }

@@ -1,9 +1,11 @@
 import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js'
 import { hydrate, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { onbellegeYaz, onbellekOku, onbellekSil, type Kullanici } from '../db/onbellek.ts'
+import { geriAlDeposu } from '../kancalar/geriAlDeposu.ts'
 import { DEMO, supabase } from '../supabase.ts'
+import { oturumuGuvenliKapat } from './cikis.ts'
 import { GirisFormu } from './GirisFormu.tsx'
 import { OturumBaglami } from './oturumBaglami.ts'
 
@@ -19,6 +21,18 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   /** `undefined`: henüz belli değil, `null`: giriş gerekiyor. */
   const [kullanici, setKullanici] = useState<Kullanici | null | undefined>(undefined)
+  const kontrolRef = useRef<{
+    yazmayiDurdur: () => void
+    kapat: () => Promise<void>
+  }>({
+    yazmayiDurdur: () => {},
+    kapat: async () => {
+      geriAlDeposu.sifirla()
+      queryClient.clear()
+      await onbellekSil()
+      setKullanici(null)
+    },
+  })
 
   useEffect(() => {
     if (!supabase) return
@@ -28,24 +42,34 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
     let yazmayiBirak: (() => void) | undefined
     let bekleme: number | undefined
 
+    function yazmayiDurdur() {
+      yazmayiBirak?.()
+      yazmayiBirak = undefined
+    }
+
     function ac(yeni: Kullanici) {
       if (bitti || acilan === yeni.id) return
-      if (acilan !== null) queryClient.clear()
+      if (acilan !== null) {
+        geriAlDeposu.sifirla()
+        queryClient.clear()
+      }
       acilan = yeni.id
-      yazmayiBirak?.()
+      yazmayiDurdur()
       if (!DEMO) yazmayiBirak = onbellegeYaz(queryClient, yeni)
       setKullanici(yeni)
     }
 
-    function kapat() {
-      if (bitti) return
+    function kapat(): Promise<void> {
+      if (bitti) return Promise.resolve()
       acilan = null
-      yazmayiBirak?.()
-      yazmayiBirak = undefined
+      yazmayiDurdur()
+      geriAlDeposu.sifirla()
       queryClient.clear()
-      void onbellekSil()
       setKullanici(null)
+      return onbellekSil()
     }
+
+    kontrolRef.current = { yazmayiDurdur, kapat }
 
     async function basla() {
       const kayit = DEMO ? null : await onbellekOku()
@@ -69,7 +93,7 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
       } else if (error && isAuthRetryableFetchError(error) && kayit) {
         sonVeriyleAc()
       } else {
-        kapat()
+        void kapat()
       }
     }
     void basla()
@@ -78,21 +102,26 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
     const { data } = auth.onAuthStateChange((olay, oturum) => {
       if (olay === 'INITIAL_SESSION') return
       if (oturum) ac(kullanicisi(oturum))
-      else if (olay === 'SIGNED_OUT') kapat()
+      else if (olay === 'SIGNED_OUT') void kapat()
     })
 
     return () => {
       bitti = true
       window.clearTimeout(bekleme)
-      yazmayiBirak?.()
+      yazmayiDurdur()
       data.subscription.unsubscribe()
     }
   }, [queryClient])
 
   async function cikisYap() {
-    queryClient.clear()
-    await onbellekSil()
-    await supabase?.auth.signOut()
+    if (!supabase) return
+    const { auth } = supabase
+    await oturumuGuvenliKapat({
+      bekleyeniBitir: () => geriAlDeposu.bitir(),
+      yazmayiDurdur: () => kontrolRef.current.yazmayiDurdur(),
+      oturumuKapat: (secenek) => (secenek ? auth.signOut(secenek) : auth.signOut()),
+      temizle: () => kontrolRef.current.kapat(),
+    })
   }
 
   if (kullanici === undefined) {
