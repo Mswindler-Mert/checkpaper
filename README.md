@@ -133,6 +133,7 @@ Her kullanıcı kendi ücretsiz Supabase projesini ve Cloudflare Pages dağıtı
 ```powershell
 npm ci
 npm run dev:panel        # http://localhost:5173/
+npm run demo             # örnek veriyle, hesap ve ağ olmadan: http://localhost:5183/
 npm run dev:wallpaper
 npm test                 # Vitest (core, panel, arkaplan ve cihaz handler)
 npm run lint

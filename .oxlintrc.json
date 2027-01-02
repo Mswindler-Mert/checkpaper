@@ -10,5 +10,5 @@
     "react/react-in-jsx-scope": "off",
     "react/only-export-components": ["warn", { "allowConstantExport": true }]
   },
-  "ignorePatterns": ["dist", "node_modules", "supabase/.temp"]
+  "ignorePatterns": ["dist", "dist-demo", "node_modules", "supabase/.temp"]
 }

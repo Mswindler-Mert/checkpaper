@@ -14,6 +14,7 @@
   },
   "scripts": {
     "dev:panel": "npm run dev -w @checkpaper/panel",
+    "demo": "npm run demo -w @checkpaper/panel -- --open",
     "dev:wallpaper": "npm run dev -w @checkpaper/wallpaper",
     "build": "npm run build -w @checkpaper/panel -w @checkpaper/wallpaper",
     "typecheck": "tsc -b",
