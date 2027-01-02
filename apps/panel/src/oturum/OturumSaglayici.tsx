@@ -42,7 +42,7 @@ export function OturumSaglayici({ children }: { children: ReactNode }) {
   if (yukleniyor) {
     return (
       <main className="mx-auto flex min-h-svh max-w-md items-center justify-center p-6">
-        <p className="text-sm text-zinc-400">Oturum kontrol ediliyor…</p>
+        <p className="text-sm text-gece-400">Oturum kontrol ediliyor…</p>
       </main>
     )
   }

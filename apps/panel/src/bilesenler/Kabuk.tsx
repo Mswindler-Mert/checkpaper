@@ -1,80 +1,124 @@
-import type { GunAnahtari } from '@checkpaper/core'
 import type { ReactNode } from 'react'
 
-import { useOturum } from '../oturum/oturumBaglami.ts'
-import { sayfaHashDegeri, type SayfaYolu } from '../yonlendirme.ts'
+import { Gokyuzu } from '../sehir/Gokyuzu.tsx'
+import { hashDegeri, type Gorunum, type Konum, type SayfaYolu } from '../yonlendirme.ts'
+import { Simge } from './Simge.tsx'
 
-const SEKMELER: readonly { yol: SayfaYolu; etiket: string }[] = [
-  { yol: 'bugun', etiket: 'Bugün' },
-  { yol: 'gorevler', etiket: 'Görevler' },
-  { yol: 'dersler', etiket: 'Dersler' },
-  { yol: 'hedefler', etiket: 'Hedefler' },
-  { yol: 'gecmis', etiket: 'Geçmiş' },
-  { yol: 'analiz', etiket: 'Analiz' },
-  { yol: 'ozet', etiket: 'Haftalık özet' },
-  { yol: 'cihazlar', etiket: 'Cihazlar' },
-  { yol: 'ayarlar', etiket: 'Ayarlar' },
+const MENU: readonly { sayfa: Exclude<SayfaYolu, 'ayarlar'>; etiket: string }[] = [
+  { sayfa: 'bugun', etiket: 'Bugün' },
+  { sayfa: 'plan', etiket: 'Plan' },
+  { sayfa: 'hedefler', etiket: 'Hedefler' },
+  { sayfa: 'gecmis', etiket: 'Geçmiş' },
 ]
 
-export function Kabuk({
-  aktifYol,
-  yolaGit,
-  bugun,
-  children,
-}: {
-  aktifYol: SayfaYolu
-  yolaGit: (yol: SayfaYolu) => void
-  bugun: GunAnahtari
-  children: ReactNode
-}) {
-  const { oturum, cikisYap } = useOturum()
+const GORUNUM_ETIKETLERI: Record<Gorunum, string> = {
+  hafta: 'Hafta',
+  dersler: 'Dersler',
+  gunler: 'Günler',
+  analiz: 'Analiz',
+  ozet: 'Haftalık özet',
+  genel: 'Genel',
+  cihazlar: 'Cihazlar',
+}
 
+/** Üstte marka ve menü (geniş ekran), altta dört düğme (telefon). Ayarlar her ikisinde de sağ üstte. */
+export function Kabuk({ sayfa, children }: { sayfa: SayfaYolu; children: ReactNode }) {
   return (
-    <div className="mx-auto flex min-h-svh max-w-3xl flex-col px-4 py-5 sm:px-6">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800/80 pb-4">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-zinc-100">Checkpaper</h1>
-          <p className="text-xs text-zinc-400">
-            Mantıksal gün: <span className="font-mono text-zinc-300">{bugun}</span> ·{' '}
-            <span>{oturum.user.email}</span>
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void cikisYap()}
-          className="rounded-lg border border-zinc-800 px-3 py-1.5 text-xs text-zinc-300 transition hover:border-zinc-700 hover:bg-zinc-900"
+    <div className="mx-auto flex min-h-svh max-w-[85rem] flex-col px-4 pb-28 sm:px-8 sm:pb-12 lg:px-16">
+      <Gokyuzu />
+      <header className="flex h-16 items-center justify-between gap-4 sm:h-[5.75rem]">
+        <a
+          href={hashDegeri('bugun')}
+          className="rounded-lg text-2xl font-extrabold tracking-tight text-gece-100 sm:text-[1.75rem]"
         >
-          Çıkış yap
-        </button>
+          CheckPaper
+        </a>
+        <div className="flex items-center gap-2 sm:gap-4">
+          <nav aria-label="Ana menü" className="hidden items-center gap-1 sm:flex">
+            {MENU.map((m) => (
+              <a
+                key={m.sayfa}
+                href={hashDegeri(m.sayfa)}
+                aria-current={m.sayfa === sayfa ? 'page' : undefined}
+                className={`flex h-12 items-center rounded-xl px-5 text-lg transition-colors ${
+                  m.sayfa === sayfa
+                    ? 'bg-white font-bold text-gok'
+                    : 'font-semibold text-gece-300 hover:bg-gece-800/60'
+                }`}
+              >
+                {m.etiket}
+              </a>
+            ))}
+          </nav>
+          <a
+            href={hashDegeri('ayarlar')}
+            aria-label="Ayarlar"
+            title="Ayarlar"
+            aria-current={sayfa === 'ayarlar' ? 'page' : undefined}
+            className={`flex size-12 items-center justify-center rounded-xl transition-colors ${
+              sayfa === 'ayarlar' ? 'bg-white text-gok' : 'text-gece-300 hover:bg-gece-800/60'
+            }`}
+          >
+            <Simge ad="ayarlar" />
+          </a>
+        </div>
       </header>
 
+      <main className="flex-1">{children}</main>
+
       <nav
-        aria-label="Ana gezinme"
-        className="mt-3 flex flex-wrap gap-1.5 border-b border-zinc-800/80 pb-3"
+        aria-label="Ana menü"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 gap-1 border-t-4 border-[#24508c] bg-[#04101f] px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:hidden"
       >
-        {SEKMELER.map((sekme) => {
-          const aktif = sekme.yol === aktifYol
-          return (
+        {MENU.map((m) => (
+          <a
+            key={m.sayfa}
+            href={hashDegeri(m.sayfa)}
+            aria-current={m.sayfa === sayfa ? 'page' : undefined}
+            className={`flex min-h-14 flex-col items-center justify-center rounded-lg text-xs leading-tight font-semibold ${
+              m.sayfa === sayfa ? 'bg-isik-500 text-murekkep' : 'text-gece-400'
+            }`}
+          >
+            <Simge ad={m.sayfa} />
+            {m.etiket}
+          </a>
+        ))}
+      </nav>
+    </div>
+  )
+}
+
+/** Ekran başlığı ve varsa görünüm seçici (ör. Geçmiş: Günler, Analiz, Haftalık özet). */
+export function SayfaBasligi({
+  baslik,
+  konum,
+  gorunumler = [],
+}: {
+  baslik: string
+  konum: Konum
+  gorunumler?: readonly Gorunum[]
+}) {
+  return (
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <h1 className="text-3xl font-extrabold tracking-tight sm:text-[2.6rem] sm:leading-none">
+        {baslik}
+      </h1>
+      {gorunumler.length > 1 && (
+        <nav aria-label={`${baslik} görünümleri`} className="flex rounded-2xl bg-gece-950 p-1">
+          {gorunumler.map((g) => (
             <a
-              key={sekme.yol}
-              href={sayfaHashDegeri(sekme.yol)}
-              onClick={(o) => {
-                o.preventDefault()
-                yolaGit(sekme.yol)
-              }}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
-                aktif
-                  ? 'bg-emerald-500 text-zinc-950'
-                  : 'text-zinc-300 hover:bg-zinc-900 hover:text-zinc-100'
+              key={g}
+              href={hashDegeri(konum.sayfa, g)}
+              aria-current={g === konum.gorunum ? 'page' : undefined}
+              className={`flex min-h-11 items-center rounded-[1.4rem] px-4 font-bold sm:px-5 ${
+                g === konum.gorunum ? 'bg-isik-500 text-murekkep' : 'text-gece-100'
               }`}
             >
-              {sekme.etiket}
+              {GORUNUM_ETIKETLERI[g]}
             </a>
-          )
-        })}
-      </nav>
-
-      <main className="mt-5 flex-1">{children}</main>
+          ))}
+        </nav>
+      )}
     </div>
   )
 }

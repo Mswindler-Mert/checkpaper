@@ -78,8 +78,7 @@ export function CihazlarSayfasi() {
   return (
     <section className="flex flex-col gap-5">
       <div>
-        <h2 className="text-lg font-semibold text-zinc-100">Cihazlar</h2>
-        <p className="text-sm text-zinc-400">
+        <p className="text-sm text-gece-400">
           Lively arkaplanı ve Android yardımcı için cihaz anahtarı üretirsin. Anahtar yalnızca
           oluşturulurken bir kez gösterilir. Android yardımcıda bu anahtarı ve Supabase proje
           adresini (örn. https://abc.supabase.co) Checkpaper uygulamasının eşleştirme alanına
@@ -91,10 +90,10 @@ export function CihazlarSayfasi() {
 
       <form
         onSubmit={gonder}
-        className="flex flex-wrap items-end gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4"
+        className="flex flex-wrap items-end gap-3 rounded-2xl border border-gece-800 bg-gece-900 p-4"
       >
         <label className="flex min-w-40 flex-1 flex-col gap-1.5 text-sm">
-          <span className="font-medium text-zinc-200">Cihaz adı</span>
+          <span className="font-medium text-gece-200">Cihaz adı</span>
           <input
             type="text"
             required
@@ -102,15 +101,15 @@ export function CihazlarSayfasi() {
             placeholder="Ör. Masaüstü Lively"
             value={ad}
             onChange={(o) => setAd(o.target.value)}
-            className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-500"
+            className="rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 text-sm text-gece-100 outline-none focus:border-isik-500"
           />
         </label>
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium text-zinc-200">Tür</span>
+          <span className="font-medium text-gece-200">Tür</span>
           <select
             value={tur}
             onChange={(o) => setTur(o.target.value as CihazTuru)}
-            className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100"
+            className="rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 text-sm text-gece-100"
           >
             {(Object.keys(TUR_ETIKETLERI) as CihazTuru[]).map((t) => (
               <option key={t} value={t}>
@@ -122,35 +121,35 @@ export function CihazlarSayfasi() {
         <button
           type="submit"
           disabled={olusturMutasyon.isPending}
-          className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
+          className="dugme-isik rounded-lg px-4 py-2 text-sm"
         >
           {olusturMutasyon.isPending ? 'Oluşturuluyor…' : 'Cihaz ekle'}
         </button>
       </form>
 
-      {sorgu.isPending && <p className="text-sm text-zinc-400">Cihazlar yükleniyor…</p>}
+      {sorgu.isPending && <p className="text-sm text-gece-400">Cihazlar yükleniyor…</p>}
 
       {etkinler.length > 0 && (
         <ul className="flex flex-col gap-2.5">
           {etkinler.map((cihaz) => (
             <li
               key={cihaz.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gece-800 bg-gece-900 p-4"
             >
               <div className="flex flex-col gap-0.5">
-                <span className="font-medium text-zinc-100">{cihaz.ad}</span>
-                <span className="text-xs text-zinc-400">
+                <span className="font-medium text-gece-100">{cihaz.ad}</span>
+                <span className="text-xs text-gece-400">
                   {cihazTuruAdi(cihaz.tur)} · kapsam: {kapsamMetni(cihaz.kapsam)}
                   {cihaz.anahtar_onek ? ` · ${cihaz.anahtar_onek}_…` : ''}
                 </span>
-                <span className="text-xs text-zinc-500">
+                <span className="text-xs text-gece-500">
                   Son görülme: {tarihMetni(cihaz.son_gorulme)}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setIptalEdilecek(cihaz)}
-                className="rounded-lg border border-red-500/30 px-2.5 py-1 text-xs text-red-300 hover:bg-red-500/10"
+                className="rounded-lg border border-mercan-500/30 px-2.5 py-1 text-xs text-mercan-300 hover:bg-mercan-500/10"
               >
                 İptal et
               </button>
@@ -160,19 +159,19 @@ export function CihazlarSayfasi() {
       )}
 
       {!sorgu.isPending && etkinler.length === 0 && (
-        <p className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 text-sm text-zinc-400">
+        <p className="rounded-xl border border-gece-800 bg-gece-900 p-4 text-sm text-gece-400">
           Etkin cihaz yok.
         </p>
       )}
 
       {iptaller.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-medium text-zinc-400">İptal edilmiş cihazlar</h3>
+          <h3 className="text-sm font-medium text-gece-400">İptal edilmiş cihazlar</h3>
           <ul className="flex flex-col gap-1.5">
             {iptaller.map((cihaz) => (
               <li
                 key={cihaz.id}
-                className="rounded-lg border border-zinc-800/60 bg-zinc-900/30 px-3 py-2 text-xs text-zinc-500"
+                className="rounded-lg border border-gece-800/60 bg-gece-900 px-3 py-2 text-xs text-gece-500"
               >
                 {cihaz.ad} · {cihaz.tur} · iptal: {tarihMetni(cihaz.iptal_edildi)}
               </li>
@@ -183,18 +182,18 @@ export function CihazlarSayfasi() {
 
       <Modal acik={yeniAnahtar !== null} baslik="Cihaz anahtarı" kapat={() => setYeniAnahtar(null)}>
         {yeniAnahtar && (
-          <div className="flex flex-col gap-4 text-sm text-zinc-300">
+          <div className="flex flex-col gap-4 text-sm text-gece-300">
             <p>
               <strong>{yeniAnahtar.ad}</strong> için anahtar oluşturuldu. Bu pencere kapanınca
               anahtar bir daha gösterilmez; kaybedersen cihazı iptal edip yenisini oluşturman
               gerekir.
             </p>
-            <code className="break-all rounded-lg border border-zinc-700 bg-zinc-950 p-3 font-mono text-xs text-emerald-300">
+            <code className="break-all rounded-lg border border-gece-700 bg-gece-950 p-3 font-mono text-xs text-isik-300">
               {yeniAnahtar.anahtar}
             </code>
-            {kopyalandi && <p className="text-xs text-emerald-300">Panoya kopyalandı.</p>}
+            {kopyalandi && <p className="text-xs text-isik-300">Panoya kopyalandı.</p>}
             {kopyaHatasi && (
-              <p className="text-xs text-amber-300">
+              <p className="text-xs text-bronz-300">
                 Otomatik kopyalama başarısız; anahtarı elle seçip kopyala.
               </p>
             )}
@@ -202,14 +201,14 @@ export function CihazlarSayfasi() {
               <button
                 type="button"
                 onClick={() => void kopyala()}
-                className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-emerald-400"
+                className="dugme-isik rounded-lg px-4 py-2 text-sm"
               >
                 Kopyala
               </button>
               <button
                 type="button"
                 onClick={() => setYeniAnahtar(null)}
-                className="rounded-lg border border-zinc-700 px-3.5 py-2 text-sm text-zinc-300 hover:bg-zinc-800"
+                className="rounded-lg border border-gece-700 px-3.5 py-2 text-sm text-gece-300 hover:bg-gece-800"
               >
                 Kapat
               </button>
@@ -224,7 +223,7 @@ export function CihazlarSayfasi() {
         kapat={() => setIptalEdilecek(null)}
       >
         {iptalEdilecek && (
-          <div className="flex flex-col gap-4 text-sm text-zinc-300">
+          <div className="flex flex-col gap-4 text-sm text-gece-300">
             <p>
               <strong>{iptalEdilecek.ad}</strong> cihazının anahtarı kalıcı olarak iptal edilecek.
               Bu işlem geri alınamaz; cihaz bir sonraki istekte erişimini kaybeder. Cihaza ait
@@ -234,7 +233,7 @@ export function CihazlarSayfasi() {
               <button
                 type="button"
                 onClick={() => setIptalEdilecek(null)}
-                className="rounded-lg border border-zinc-700 px-3.5 py-2 text-sm text-zinc-300"
+                className="rounded-lg border border-gece-700 px-3.5 py-2 text-sm text-gece-300"
               >
                 Vazgeç
               </button>
@@ -242,7 +241,7 @@ export function CihazlarSayfasi() {
                 type="button"
                 disabled={iptalMutasyon.isPending}
                 onClick={() => iptalMutasyon.mutate(iptalEdilecek.id)}
-                className="rounded-lg bg-red-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-red-400 disabled:opacity-50"
+                className="rounded-lg bg-mercan-500 px-4 py-2 text-sm font-medium text-murekkep hover:bg-mercan-400 disabled:opacity-50"
               >
                 {iptalMutasyon.isPending ? 'İptal ediliyor…' : 'Kalıcı olarak iptal et'}
               </button>

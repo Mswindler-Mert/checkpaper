@@ -39,14 +39,14 @@ export function BugunSayfasi({
       <HataKutusu hata={hata} />
 
       {bos && (
-        <p className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 text-sm text-zinc-400">
+        <p className="rounded-xl border border-gece-800 bg-gece-900 p-4 text-sm text-gece-400">
           Bugün için aktif hedef yok. Hedefler sekmesinden başlangıç şablonlarını ekleyebilirsin.
         </p>
       )}
 
       {ozet.gunlukKartlar.length > 0 && (
         <div className="flex flex-col gap-2.5">
-          <h2 className="text-sm font-medium text-zinc-400">Günlük hedefler · {ozet.bugun}</h2>
+          <h2 className="text-sm font-medium text-gece-400">Günlük hedefler · {ozet.bugun}</h2>
           <ul className="flex flex-col gap-2.5">
             {ozet.gunlukKartlar.map((kart) => (
               <HedefKarti key={kart.hedefId} {...kartProps(kart)} />
@@ -57,7 +57,7 @@ export function BugunSayfasi({
 
       {ozet.haftalikKartlar.length > 0 && (
         <div className="flex flex-col gap-2.5">
-          <h2 className="text-sm font-medium text-zinc-400">Haftalık hedefler</h2>
+          <h2 className="text-sm font-medium text-gece-400">Haftalık hedefler</h2>
           <ul className="flex flex-col gap-2.5">
             {ozet.haftalikKartlar.map((kart) => (
               <HedefKarti key={kart.hedefId} {...kartProps(kart)} />

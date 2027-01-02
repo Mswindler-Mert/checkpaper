@@ -16,7 +16,7 @@ import { HataKutusu } from '../bilesenler/HataKutusu.tsx'
 import type { DersGirdisi } from '../db/mutasyonlar.ts'
 
 const GIRDI =
-  'scheme-dark min-h-10 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-500 disabled:opacity-50'
+  'scheme-dark min-h-10 rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 text-sm text-gece-100 outline-none focus:border-isik-500 disabled:opacity-50'
 
 function FormAlti({
   yukleniyor,
@@ -38,7 +38,7 @@ function FormAlti({
             type="button"
             onClick={silIstegi}
             disabled={yukleniyor}
-            className="mr-auto min-h-10 rounded-lg border border-red-500/30 px-4 py-2 text-sm text-red-300 hover:bg-red-500/10"
+            className="mr-auto min-h-10 rounded-lg border border-mercan-500/30 px-4 py-2 text-sm text-mercan-300 hover:bg-mercan-500/10"
           >
             Sil
           </button>
@@ -46,14 +46,14 @@ function FormAlti({
         <button
           type="button"
           onClick={iptal}
-          className="min-h-10 rounded-lg border border-zinc-700 px-4 py-2 text-sm text-zinc-300 hover:bg-zinc-800"
+          className="min-h-10 rounded-lg border border-gece-700 px-4 py-2 text-sm text-gece-300 hover:bg-gece-800"
         >
           İptal
         </button>
         <button
           type="submit"
           disabled={yukleniyor}
-          className="min-h-10 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
+          className="dugme-isik min-h-10 rounded-lg px-4 py-2 text-sm"
         >
           {yukleniyor ? 'Kaydediliyor…' : 'Kaydet'}
         </button>
@@ -65,7 +65,7 @@ function FormAlti({
 function Alan({ etiket, children }: { etiket: string; children: ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5 text-sm">
-      <span className="font-medium text-zinc-200">{etiket}</span>
+      <span className="font-medium text-gece-200">{etiket}</span>
       {children}
     </label>
   )
@@ -162,12 +162,12 @@ export function DersFormu({
           />
         </Alan>
       </div>
-      <label className="flex items-center gap-2.5 text-sm text-zinc-200">
+      <label className="flex items-center gap-2.5 text-sm text-gece-200">
         <input
           type="checkbox"
           checked={kapsamBelli}
           onChange={(o) => setKapsamBelli(o.target.checked)}
-          className="size-4 accent-emerald-500"
+          className="size-4 accent-isik-500"
         />
         Sınav kapsamı belli
       </label>
@@ -241,12 +241,12 @@ export function KonuFormu({
           className={GIRDI}
         />
       </Alan>
-      <label className="flex items-center gap-2.5 text-sm text-zinc-200">
+      <label className="flex items-center gap-2.5 text-sm text-gece-200">
         <input
           type="checkbox"
           checked={zayif}
           onChange={(o) => setZayif(o.target.checked)}
-          className="size-4 accent-emerald-500"
+          className="size-4 accent-isik-500"
         />
         Bu konuda zorlanıyorum
       </label>

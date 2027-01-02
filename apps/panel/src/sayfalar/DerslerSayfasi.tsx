@@ -36,14 +36,14 @@ type Pencere =
   | { tur: 'konu'; ders: Ders; konu: DersKonusu | null }
 
 const IKINCIL_DUGME =
-  'rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 transition hover:bg-zinc-800'
+  'rounded-lg border border-gece-700 px-3 py-1.5 text-xs text-gece-300 transition hover:bg-gece-800'
 
 const DURUMLAR: readonly KonuDurumu[] = ['baslamadi', 'anlatildi', 'bitti']
 
 const TEMPO_RENGI = {
-  yetisiyor: 'bg-emerald-500/15 text-emerald-300',
-  sikisik: 'bg-amber-500/15 text-amber-300',
-  yetismiyor: 'bg-red-500/15 text-red-300',
+  yetisiyor: 'bg-yesil-500/25 text-yesil-300',
+  sikisik: 'bg-bronz-500/15 text-bronz-300',
+  yetismiyor: 'bg-mercan-500/15 text-mercan-300',
 } as const
 
 export function DerslerSayfasi({ simdi, saatDilimi }: { simdi: Date; saatDilimi: string }) {
@@ -69,7 +69,7 @@ export function DerslerSayfasi({ simdi, saatDilimi }: { simdi: Date; saatDilimi:
   const kapat = () => setPencere(null)
   const bitince = { onSuccess: kapat }
 
-  if (derslerSorgu.isPending) return <p className="text-sm text-zinc-400">Dersler yükleniyor…</p>
+  if (derslerSorgu.isPending) return <p className="text-sm text-gece-400">Dersler yükleniyor…</p>
   if (derslerSorgu.error) {
     return <HataKutusu hata={derslerSorgu.error} tekrarDene={() => void derslerSorgu.refetch()} />
   }
@@ -88,19 +88,19 @@ export function DerslerSayfasi({ simdi, saatDilimi }: { simdi: Date; saatDilimi:
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-zinc-100">Dersler</h2>
+        <p className="text-sm text-gece-400">Sınav ve teslimler, kalan konular</p>
         <div className="flex gap-2">
           <button
             type="button"
             onClick={() => ac({ tur: 'ders', ders: null })}
-            className="rounded-lg border border-zinc-700 px-3 py-2 text-sm text-zinc-300 transition hover:bg-zinc-800"
+            className="rounded-lg border border-gece-700 px-3 py-2 text-sm text-gece-300 transition hover:bg-gece-800"
           >
             Ders ekle
           </button>
           <button
             type="button"
             onClick={() => ac({ tur: 'rapor' })}
-            className="rounded-lg bg-emerald-500 px-3 py-2 text-sm font-medium text-zinc-950 transition hover:bg-emerald-400"
+            className="dugme-isik rounded-lg px-3 py-2 text-sm"
           >
             Rapor yapıştır
           </button>
@@ -110,7 +110,7 @@ export function DerslerSayfasi({ simdi, saatDilimi }: { simdi: Date; saatDilimi:
       <HataKutusu hata={m.konuDurumu.error ?? m.kapasite.error ?? kapasiteSorgu.error} />
 
       {dersler.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-zinc-700 p-6 text-sm text-zinc-400">
+        <p className="rounded-2xl border border-dashed border-gece-700 p-6 text-sm text-gece-400">
           Henüz ders yok. Önce dersi sınav tarihiyle ekle; sonra dersin altındaki "Rapor isteğini
           kopyala" düğmesiyle sohbetinden konu listesini alıp buraya yapıştır.
         </p>
@@ -124,7 +124,7 @@ export function DerslerSayfasi({ simdi, saatDilimi }: { simdi: Date; saatDilimi:
 
       {ozet.gecmis.length > 0 && (
         <details>
-          <summary className="cursor-pointer text-sm text-zinc-400">
+          <summary className="cursor-pointer text-sm text-gece-400">
             Tarihi geçenler ({ozet.gecmis.length})
           </summary>
           <div className="mt-3 flex flex-col gap-4 opacity-70">{ozet.gecmis.map(kart)}</div>
@@ -160,7 +160,7 @@ export function DerslerSayfasi({ simdi, saatDilimi }: { simdi: Date; saatDilimi:
 
       {pencere?.tur === 'dersSil' && (
         <Modal acik baslik="Dersi sil" kapat={kapat}>
-          <p className="text-sm text-zinc-300">
+          <p className="text-sm text-gece-300">
             {pencere.ders.ad} ve {pencere.ders.konular.length} konusu kalıcı olarak silinecek.
           </p>
           <HataKutusu hata={m.sil.error} />
@@ -172,7 +172,7 @@ export function DerslerSayfasi({ simdi, saatDilimi }: { simdi: Date; saatDilimi:
               type="button"
               disabled={m.sil.isPending}
               onClick={() => m.sil.mutate(pencere.ders.id, bitince)}
-              className="rounded-lg bg-red-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-400 disabled:opacity-50"
+              className="rounded-lg bg-mercan-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-mercan-400 disabled:opacity-50"
             >
               Sil
             </button>
@@ -215,29 +215,29 @@ function OzetKutusu({
   const gecerli = dakika >= DERS_KAPASITE_EN_AZ_DK && dakika <= DERS_KAPASITE_EN_COK_DK
 
   return (
-    <section className="grid gap-4 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5 sm:grid-cols-2">
+    <section className="grid gap-4 rounded-2xl border border-gece-800 bg-gece-900 p-5 sm:grid-cols-2">
       <div>
-        <p className="text-sm text-zinc-400">Kalan çalışma</p>
-        <p className="text-3xl font-semibold text-zinc-100">
+        <p className="text-sm text-gece-400">Kalan çalışma</p>
+        <p className="text-3xl font-semibold text-gece-100">
           {saatSayisi(ozet.toplamKalanDk)} saat
         </p>
         {ozet.belirsizSayisi > 0 && (
-          <p className="mt-1 text-xs text-amber-300">
+          <p className="mt-1 text-xs text-bronz-300">
             {ozet.belirsizSayisi} dersin konu listesi yok, toplama girmiyor.
           </p>
         )}
         {ozet.simdiCalis && (
-          <p className="mt-3 text-sm text-zinc-300">
-            Şimdi çalış: <span className="text-zinc-100">{ozet.simdiCalis.konu.ad}</span> (
+          <p className="mt-3 text-sm text-gece-300">
+            Şimdi çalış: <span className="text-gece-100">{ozet.simdiCalis.konu.ad}</span> (
             {ozet.simdiCalis.ders.ad}, {sureMetni(ozet.simdiCalis.kalanDk)})
           </p>
         )}
       </div>
       <div className="flex flex-col gap-2 text-sm">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-zinc-300">
+          <span className="text-gece-300">
             Günde gereken:{' '}
-            <b className="font-semibold text-zinc-100">{saatSayisi(ozet.gundeGerekenDk)} sa</b>
+            <b className="font-semibold text-gece-100">{saatSayisi(ozet.gundeGerekenDk)} sa</b>
           </span>
           <span
             className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${TEMPO_RENGI[ozet.tempo]}`}
@@ -246,7 +246,7 @@ function OzetKutusu({
           </span>
         </div>
         <form
-          className="flex items-center gap-2 text-zinc-300"
+          className="flex items-center gap-2 text-gece-300"
           onSubmit={(o) => {
             o.preventDefault()
             if (gecerli) kapasiteKaydet(dakika)
@@ -258,7 +258,7 @@ function OzetKutusu({
             inputMode="decimal"
             value={saat}
             onChange={(o) => setSaat(o.target.value)}
-            className="w-16 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-right text-zinc-100 outline-none focus:border-emerald-500"
+            className="w-16 rounded-lg border border-gece-700 bg-gece-950 px-2 py-1 text-right text-gece-100 outline-none focus:border-isik-500"
           />
           sa
           {dakika !== ozet.kapasiteDk && (
@@ -271,9 +271,9 @@ function OzetKutusu({
             </button>
           )}
         </form>
-        {!gecerli && <p className="text-xs text-red-300">0,5 ile 16 saat arasında olmalı.</p>}
+        {!gecerli && <p className="text-xs text-mercan-300">0,5 ile 16 saat arasında olmalı.</p>}
         {ozet.ilkGun && (
-          <p className="text-zinc-400">
+          <p className="text-gece-400">
             İlk sınav günü ({ozet.ilkGun.dersSayisi} ders): {saatSayisi(ozet.ilkGun.kalanDk)} saat
             kaldı
           </p>
@@ -312,19 +312,19 @@ function DersKarti({
   return (
     <section
       aria-label={ders.ad}
-      className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4 sm:p-5"
+      className="rounded-2xl border border-gece-800 bg-gece-900 p-4 sm:p-5"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-base font-semibold wrap-break-word text-zinc-100">{ders.ad}</h3>
-          <p className="text-xs text-zinc-400">
+          <h3 className="text-base font-semibold wrap-break-word text-gece-100">{ders.ad}</h3>
+          <p className="text-xs text-gece-400">
             {dersTarihMetni(ders, saatDilimi)}
             {kalanGun && ` · ${kalanGun}`}
           </p>
         </div>
-        <p className="shrink-0 text-right text-xl font-semibold text-zinc-100">
+        <p className="shrink-0 text-right text-xl font-semibold text-gece-100">
           {ozet.kalanDk === null ? (
-            <span className="text-sm font-medium text-amber-300">Konu listesi yok</span>
+            <span className="text-sm font-medium text-bronz-300">Konu listesi yok</span>
           ) : (
             `${ozet.tahminiEksik ? '~' : ''}${saatSayisi(ozet.kalanDk)} sa`
           )}
@@ -333,36 +333,36 @@ function DersKarti({
 
       {ozet.konuSayisi > 0 && ozet.ortalamaDk !== null && (
         <>
-          <div className="mt-3 h-2 overflow-hidden rounded-full bg-zinc-800">
+          <div className="mt-3 h-2 overflow-hidden rounded-full bg-gece-800">
             <div
-              className="h-full rounded-full bg-emerald-500"
+              className="h-full rounded-full bg-isik-500"
               style={{ width: `${ozet.oran * 100}%` }}
             />
           </div>
-          <p className="mt-1.5 text-xs text-zinc-400">
+          <p className="mt-1.5 text-xs text-gece-400">
             {ozet.bitenKonu}/{ozet.konuSayisi} konu bitti · konu başına ortalama{' '}
             {sureMetni(ozet.ortalamaDk)}
           </p>
         </>
       )}
       {!ders.kapsamBelli && (
-        <p className="mt-2 text-xs text-amber-300">Sınav kapsamı belli değil, hocaya sor.</p>
+        <p className="mt-2 text-xs text-bronz-300">Sınav kapsamı belli değil, hocaya sor.</p>
       )}
 
       {ozet.konuSayisi > 0 && (
         <details className="mt-3">
-          <summary className="cursor-pointer text-sm text-zinc-300">Konular</summary>
-          <ul className="mt-2 flex flex-col divide-y divide-zinc-800/80">
+          <summary className="cursor-pointer text-sm text-gece-300">Konular</summary>
+          <ul className="mt-2 flex flex-col divide-y divide-gece-800/80">
             {konulariSirala(ders.konular).map((k) => (
               <li key={k.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <button
                   type="button"
                   onClick={() => konuAc(k)}
                   title="Konuyu düzenle"
-                  className="min-w-0 flex-1 basis-52 text-left text-sm wrap-break-word text-zinc-200 hover:text-white"
+                  className="min-w-0 flex-1 basis-52 text-left text-sm wrap-break-word text-gece-200 hover:text-white"
                 >
                   {k.ad}
-                  <span className="ml-2 text-xs text-zinc-500">
+                  <span className="ml-2 text-xs text-gece-500">
                     {k.tahminiDk === null ? 'süre yok' : sureMetni(k.tahminiDk)}
                     {k.zayif && ' · zorlanıyorum'}
                   </span>
@@ -370,7 +370,7 @@ function DersKarti({
                 <div
                   role="group"
                   aria-label={`${k.ad} durumu`}
-                  className="flex overflow-hidden rounded-lg border border-zinc-700"
+                  className="flex overflow-hidden rounded-lg border border-gece-700"
                 >
                   {DURUMLAR.map((d) => (
                     <button
@@ -380,8 +380,8 @@ function DersKarti({
                       onClick={() => k.durum !== d && durumDegistir(k.id, d)}
                       className={`px-2.5 py-1 text-xs transition ${
                         k.durum === d
-                          ? 'bg-emerald-500/20 font-medium text-emerald-200'
-                          : 'text-zinc-400 hover:bg-zinc-800'
+                          ? 'bg-isik-500/20 font-medium text-isik-200'
+                          : 'text-gece-400 hover:bg-gece-800'
                       }`}
                     >
                       {KONU_DURUMU_ETIKETLERI[d]}
@@ -407,7 +407,7 @@ function DersKarti({
         {kopya && (
           <span
             role="status"
-            className={`text-xs ${kopya === 'tamam' ? 'text-emerald-300' : 'text-red-300'}`}
+            className={`text-xs ${kopya === 'tamam' ? 'text-isik-300' : 'text-mercan-300'}`}
           >
             {kopya === 'tamam' ? 'Kopyalandı, dersin sohbetine yapıştır.' : 'Kopyalanamadı.'}
           </span>

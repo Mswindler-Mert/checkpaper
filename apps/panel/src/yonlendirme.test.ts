@@ -1,38 +1,35 @@
 import { describe, expect, it } from 'vitest'
 
-import { hashYolunuCoz, sayfaHashDegeri } from './yonlendirme.ts'
+import { hashDegeri, hashKonumunuCoz } from './yonlendirme.ts'
 
-describe('hashYolunuCoz', () => {
-  it('geçerli yolları çözer', () => {
-    expect(hashYolunuCoz('#/bugun')).toBe('bugun')
-    expect(hashYolunuCoz('#/gorevler')).toBe('gorevler')
-    expect(hashYolunuCoz('#/dersler')).toBe('dersler')
-    expect(hashYolunuCoz('#/hedefler')).toBe('hedefler')
-    expect(hashYolunuCoz('#/gecmis')).toBe('gecmis')
-    expect(hashYolunuCoz('#/analiz')).toBe('analiz')
-    expect(hashYolunuCoz('#/ozet')).toBe('ozet')
-    expect(hashYolunuCoz('#/cihazlar')).toBe('cihazlar')
-    expect(hashYolunuCoz('#/ayarlar')).toBe('ayarlar')
+describe('hashKonumunuCoz', () => {
+  it('ekranı ve görünümünü çözer; görünüm yoksa ilkini verir', () => {
+    expect(hashKonumunuCoz('#/bugun')).toEqual({ sayfa: 'bugun', gorunum: null })
+    expect(hashKonumunuCoz('#/plan')).toEqual({ sayfa: 'plan', gorunum: 'hafta' })
+    expect(hashKonumunuCoz('#/plan/dersler')).toEqual({ sayfa: 'plan', gorunum: 'dersler' })
+    expect(hashKonumunuCoz('#/gecmis/yok')).toEqual({ sayfa: 'gecmis', gorunum: 'gunler' })
   })
 
-  it('büyük/küçük harf, alt yol ve #/ eksikliğini normalize eder', () => {
-    expect(hashYolunuCoz('#ANALIZ')).toBe('analiz')
-    expect(hashYolunuCoz('#/Analiz/detay')).toBe('analiz')
-    expect(hashYolunuCoz('#/ozet/2026-12-14')).toBe('ozet')
+  it('eski dokuz sekmenin adreslerini yeni yerine götürür', () => {
+    expect(hashKonumunuCoz('#/gorevler')).toEqual({ sayfa: 'plan', gorunum: 'hafta' })
+    expect(hashKonumunuCoz('#/dersler')).toEqual({ sayfa: 'plan', gorunum: 'dersler' })
+    expect(hashKonumunuCoz('#ANALIZ')).toEqual({ sayfa: 'gecmis', gorunum: 'analiz' })
+    expect(hashKonumunuCoz('#/ozet/2026-12-14')).toEqual({ sayfa: 'gecmis', gorunum: 'ozet' })
+    expect(hashKonumunuCoz('#/cihazlar')).toEqual({ sayfa: 'ayarlar', gorunum: 'cihazlar' })
+    expect(hashKonumunuCoz('#/ayarlar')).toEqual({ sayfa: 'ayarlar', gorunum: 'genel' })
   })
 
-  it('boş veya bilinmeyen yollarda bugun döner', () => {
-    expect(hashYolunuCoz('')).toBe('bugun')
-    expect(hashYolunuCoz('#/')).toBe('bugun')
-    expect(hashYolunuCoz('#/bilinmeyen')).toBe('bugun')
+  it('boş ya da bilinmeyen adreste Bugün açılır', () => {
+    for (const hash of ['', '#/', '#/bilinmeyen', '#/toString']) {
+      expect(hashKonumunuCoz(hash).sayfa).toBe('bugun')
+    }
   })
 })
 
-describe('sayfaHashDegeri', () => {
-  it('sayfa yolunu #/<yol> biçimine çevirir', () => {
-    expect(sayfaHashDegeri('analiz')).toBe('#/analiz')
-    expect(sayfaHashDegeri('ozet')).toBe('#/ozet')
-    expect(sayfaHashDegeri('bugun')).toBe('#/bugun')
-    expect(sayfaHashDegeri('gorevler')).toBe('#/gorevler')
+describe('hashDegeri', () => {
+  it('varsayılan görünümü adrese yazmaz', () => {
+    expect(hashDegeri('bugun')).toBe('#/bugun')
+    expect(hashDegeri('plan', 'hafta')).toBe('#/plan')
+    expect(hashDegeri('gecmis', 'ozet')).toBe('#/gecmis/ozet')
   })
 })

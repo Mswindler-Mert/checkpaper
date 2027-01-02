@@ -14,7 +14,7 @@ export function EntegrasyonFormu() {
   })
 
   if (sorgu.isPending) {
-    return <p className="text-sm text-zinc-400">Entegrasyon ayarları yükleniyor…</p>
+    return <p className="text-sm text-gece-400">Entegrasyon ayarları yükleniyor…</p>
   }
   if (sorgu.error !== null) {
     return <HataKutusu hata={sorgu.error} tekrarDene={() => void sorgu.refetch()} />
@@ -52,18 +52,18 @@ function EntegrasyonAlanlari({ mevcut }: { mevcut: EntegrasyonAyarlari }) {
   return (
     <form
       onSubmit={gonder}
-      className="flex flex-col gap-4 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5"
+      className="flex flex-col gap-4 rounded-2xl border border-gece-800 bg-gece-900 p-5"
     >
       <div>
-        <h3 className="text-base font-semibold text-zinc-100">Entegrasyonlar</h3>
-        <p className="mt-1 text-sm text-zinc-400">
+        <h3 className="text-base font-semibold text-gece-100">Entegrasyonlar</h3>
+        <p className="mt-1 text-sm text-gece-400">
           Veriler sunucuda 15 dakikada bir toplanır; bu ekran yalnızca hangi hesapların okunacağını
           belirler.
         </p>
       </div>
 
       <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium text-zinc-200">Chess.com kullanıcı adı</span>
+        <span className="font-medium text-gece-200">Chess.com kullanıcı adı</span>
         <input
           type="text"
           autoComplete="off"
@@ -75,9 +75,9 @@ function EntegrasyonAlanlari({ mevcut }: { mevcut: EntegrasyonAyarlari }) {
             setChessComKullanici(o.target.value)
             setKaydedildi(false)
           }}
-          className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-emerald-500"
+          className="rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 font-mono text-sm text-gece-100 outline-none focus:border-isik-500"
         />
-        <span className="text-xs text-zinc-500">
+        <span className="text-xs text-gece-500">
           Oynanan oyun sayısı &quot;Satranç oyun sayısı&quot; hedefine yazılır; satranç süresi
           yalnızca Heatmap oturumlarından gelir.
         </span>
@@ -91,11 +91,11 @@ function EntegrasyonAlanlari({ mevcut }: { mevcut: EntegrasyonAyarlari }) {
             setHevyEtkin(o.target.checked)
             setKaydedildi(false)
           }}
-          className="mt-0.5 size-4 accent-emerald-500"
+          className="mt-0.5 size-4 accent-isik-500"
         />
         <span className="flex flex-col gap-1">
-          <span className="font-medium text-zinc-200">Hevy senkronu</span>
-          <span className="text-xs text-zinc-500">
+          <span className="font-medium text-gece-200">Hevy senkronu</span>
+          <span className="text-xs text-gece-500">
             Hevy Pro API anahtarı sunucuda tanımlıysa antrenmanlar ve sıradaki antrenman (Push →
             Pull → Bacak) otomatik gelir. Varsayılan kapalıdır; yalnızca sunucuda yetkilendirilmiş
             hesap için çalışır.
@@ -104,7 +104,7 @@ function EntegrasyonAlanlari({ mevcut }: { mevcut: EntegrasyonAyarlari }) {
       </label>
 
       {dogrulamaHatasi && (
-        <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+        <p className="rounded-lg border border-mercan-500/30 bg-mercan-500/10 px-3 py-2 text-sm text-mercan-300">
           {dogrulamaHatasi}
         </p>
       )}
@@ -112,7 +112,7 @@ function EntegrasyonAlanlari({ mevcut }: { mevcut: EntegrasyonAyarlari }) {
       {mutasyon.error !== null && <HataKutusu hata={mutasyon.error} />}
 
       {kaydedildi && (
-        <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300">
+        <p className="rounded-lg border border-isik-500/30 bg-isik-500/10 px-3 py-2 text-sm text-isik-300">
           Entegrasyon ayarları kaydedildi.
         </p>
       )}
@@ -121,7 +121,7 @@ function EntegrasyonAlanlari({ mevcut }: { mevcut: EntegrasyonAyarlari }) {
         <button
           type="submit"
           disabled={mutasyon.isPending}
-          className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50"
+          className="dugme-isik rounded-lg px-4 py-2 text-sm"
         >
           {mutasyon.isPending ? 'Kaydediliyor…' : 'Entegrasyonları kaydet'}
         </button>

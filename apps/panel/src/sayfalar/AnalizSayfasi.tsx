@@ -7,10 +7,10 @@ export function AnalizSayfasi({ girdi, bugun }: { girdi: Girdi; bugun: GunAnahta
   return (
     <section className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-sm font-medium text-zinc-400">
+        <h2 className="text-sm font-medium text-gece-400">
           Analiz · Hayat ELO&apos;su &amp; Haftalık Plan
         </h2>
-        <span className="font-mono text-xs text-zinc-500">{bugun}</span>
+        <span className="font-mono text-xs text-gece-500">{bugun}</span>
       </div>
       <AnalizPanosu girdi={girdi} bugun={bugun} />
     </section>

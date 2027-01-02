@@ -143,7 +143,7 @@ export function GorevFormu({
   return (
     <form onSubmit={gonder} className="flex flex-col gap-4">
       <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium text-zinc-200">Başlık *</span>
+        <span className="font-medium text-gece-200">Başlık *</span>
         <input
           type="text"
           required
@@ -151,12 +151,12 @@ export function GorevFormu({
           placeholder="Ne yapacaksın?"
           value={baslik}
           onChange={(o) => setBaslik(o.target.value)}
-          className="min-h-10 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-500"
+          className="min-h-10 rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 text-sm text-gece-100 outline-none focus:border-isik-500"
         />
       </label>
 
       <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium text-zinc-200">Ait olduğu iş</span>
+        <span className="font-medium text-gece-200">Ait olduğu iş</span>
         <input
           type="text"
           maxLength={60}
@@ -164,7 +164,7 @@ export function GorevFormu({
           placeholder="Ör. ML projesi"
           value={isAdi}
           onChange={(o) => setIsAdi(o.target.value)}
-          className="min-h-10 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-500"
+          className="min-h-10 rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 text-sm text-gece-100 outline-none focus:border-isik-500"
         />
         <datalist id="gorev-is-adlari">
           {mevcutIsAdlari.map((ad) => (
@@ -174,19 +174,19 @@ export function GorevFormu({
       </label>
 
       <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium text-zinc-200">Açıklama</span>
+        <span className="font-medium text-gece-200">Açıklama</span>
         <textarea
           rows={5}
           maxLength={4000}
           placeholder="Notlar, bağlantılar veya sekmeyle ayrılmış tablo…"
           value={aciklama}
           onChange={(o) => setAciklama(o.target.value)}
-          className="min-h-28 resize-y rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-500"
+          className="min-h-28 resize-y rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 text-sm text-gece-100 outline-none focus:border-isik-500"
         />
       </label>
 
       <div className="flex flex-col gap-2 text-sm">
-        <span className="font-medium text-zinc-200">Ne zaman</span>
+        <span className="font-medium text-gece-200">Ne zaman</span>
         <div className="grid grid-cols-3 gap-2">
           {(
             [
@@ -208,8 +208,8 @@ export function GorevFormu({
                 }}
                 className={`min-h-10 rounded-lg border px-3 py-2 text-sm font-medium transition ${
                   secili
-                    ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-200'
-                    : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700'
+                    ? 'border-isik-500/60 bg-isik-500/20 text-isik-200'
+                    : 'border-gece-800 bg-gece-950 text-gece-300 hover:border-gece-700'
                 }`}
               >
                 {secenek.etiket}
@@ -224,7 +224,7 @@ export function GorevFormu({
             aria-label="Planlanan gün"
             value={gun}
             onChange={(o) => setGun(o.target.value)}
-            className="scheme-dark min-h-10 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-500"
+            className="scheme-dark min-h-10 rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 text-sm text-gece-100 outline-none focus:border-isik-500"
           />
         )}
 
@@ -233,7 +233,7 @@ export function GorevFormu({
             aria-label="Planlanan hafta"
             value={hafta}
             onChange={(o) => setHafta(gunAnahtariYap(o.target.value))}
-            className="min-h-10 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-500"
+            className="min-h-10 rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 text-sm text-gece-100 outline-none focus:border-isik-500"
           >
             {ozelMevcutHafta && (
               <option value={ozelMevcutHafta}>{tarihMetni(ozelMevcutHafta)} haftası</option>
@@ -245,7 +245,7 @@ export function GorevFormu({
       </div>
 
       <div className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium text-zinc-200">Son tarih</span>
+        <span className="font-medium text-gece-200">Son tarih</span>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <input
             type="date"
@@ -255,7 +255,7 @@ export function GorevFormu({
               setSonTarihGun(o.target.value)
               if (o.target.value === '') setSonTarihSaat('')
             }}
-            className="scheme-dark min-h-10 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-500"
+            className="scheme-dark min-h-10 rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 text-sm text-gece-100 outline-none focus:border-isik-500"
           />
           <input
             type="time"
@@ -263,13 +263,13 @@ export function GorevFormu({
             disabled={sonTarihGun === ''}
             value={sonTarihSaat}
             onChange={(o) => setSonTarihSaat(o.target.value)}
-            className="scheme-dark min-h-10 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-500 disabled:opacity-50"
+            className="scheme-dark min-h-10 rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 text-sm text-gece-100 outline-none focus:border-isik-500 disabled:opacity-50"
           />
         </div>
       </div>
 
       <div className="flex flex-col gap-2 text-sm">
-        <span className="font-medium text-zinc-200">Tekrar</span>
+        <span className="font-medium text-gece-200">Tekrar</span>
         <div className="grid grid-cols-3 gap-2">
           {(
             [
@@ -288,8 +288,8 @@ export function GorevFormu({
                 onClick={() => setTekrar(secenek.deger)}
                 className={`min-h-10 rounded-lg border px-2 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${
                   secili
-                    ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-200'
-                    : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700'
+                    ? 'border-isik-500/60 bg-isik-500/20 text-isik-200'
+                    : 'border-gece-800 bg-gece-950 text-gece-300 hover:border-gece-700'
                 }`}
               >
                 {secenek.etiket}
@@ -298,7 +298,7 @@ export function GorevFormu({
           })}
         </div>
         {tekrar !== null && planTipi === 'belirsiz' && sonTarihGun.trim() === '' && (
-          <p role="alert" className="text-xs text-amber-300">
+          <p role="alert" className="text-xs text-bronz-300">
             Tekrar için bir gün, hafta veya son tarih seçmelisin.
           </p>
         )}
@@ -306,7 +306,7 @@ export function GorevFormu({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium text-zinc-200">Tahmini süre (dk)</span>
+          <span className="font-medium text-gece-200">Tahmini süre (dk)</span>
           <input
             type="number"
             min={1}
@@ -316,16 +316,16 @@ export function GorevFormu({
             placeholder="Ör. 45"
             value={tahminiMetin}
             onChange={(o) => setTahminiMetin(o.target.value)}
-            className="min-h-10 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-emerald-500"
+            className="min-h-10 rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 font-mono text-sm text-gece-100 outline-none focus:border-isik-500"
           />
         </label>
 
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium text-zinc-200">Zorluk</span>
+          <span className="font-medium text-gece-200">Zorluk</span>
           <select
             value={zorluk}
             onChange={(o) => setZorluk(o.target.value as GorevZorlugu | '')}
-            className="min-h-10 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-500"
+            className="min-h-10 rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 text-sm text-gece-100 outline-none focus:border-isik-500"
           >
             <option value="">Seçilmedi</option>
             <option value="kolay">Kolay</option>
@@ -338,7 +338,7 @@ export function GorevFormu({
       {dogrulamaHatasi && (
         <p
           role="alert"
-          className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300"
+          className="rounded-lg border border-mercan-500/30 bg-mercan-500/10 px-3 py-2 text-sm text-mercan-300"
         >
           {dogrulamaHatasi}
         </p>
@@ -352,7 +352,7 @@ export function GorevFormu({
             <button
               type="button"
               onClick={silIstegi}
-              className="min-h-10 rounded-lg border border-red-500/30 px-4 py-2 text-sm text-red-300 hover:bg-red-500/10"
+              className="min-h-10 rounded-lg border border-mercan-500/30 px-4 py-2 text-sm text-mercan-300 hover:bg-mercan-500/10"
             >
               Sil
             </button>
@@ -362,14 +362,14 @@ export function GorevFormu({
           <button
             type="button"
             onClick={iptal}
-            className="min-h-10 rounded-lg border border-zinc-700 px-4 py-2 text-sm text-zinc-300 hover:bg-zinc-800"
+            className="min-h-10 rounded-lg border border-gece-700 px-4 py-2 text-sm text-gece-300 hover:bg-gece-800"
           >
             İptal
           </button>
           <button
             type="submit"
             disabled={yukleniyor}
-            className="min-h-10 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
+            className="dugme-isik min-h-10 rounded-lg px-4 py-2 text-sm"
           >
             {yukleniyor ? 'Kaydediliyor…' : mevcutGorev ? 'Güncelle' : 'Ekle'}
           </button>

@@ -203,7 +203,7 @@ export function GorevlerSayfasi({
   }
 
   if (gorevlerSorgu.isPending) {
-    return <p className="text-sm text-zinc-400">Görevler yükleniyor…</p>
+    return <p className="text-sm text-gece-400">Görevler yükleniyor…</p>
   }
 
   if (gorevlerSorgu.error) {
@@ -217,7 +217,7 @@ export function GorevlerSayfasi({
     <section className="flex flex-col gap-5">
       <form
         onSubmit={hizliEkleGonder}
-        className="flex flex-col gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-3.5 sm:p-4"
+        className="flex flex-col gap-3 rounded-2xl border border-gece-800 bg-gece-900 p-3.5 sm:p-4"
       >
         <input
           ref={hizliBaslikRef}
@@ -227,7 +227,7 @@ export function GorevlerSayfasi({
           aria-label="Yeni görev başlığı"
           value={hizliBaslik}
           onChange={(o) => setHizliBaslik(o.target.value)}
-          className="min-h-10 w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-500"
+          className="min-h-10 w-full rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 text-sm text-gece-100 outline-none focus:border-isik-500"
         />
 
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -247,8 +247,8 @@ export function GorevlerSayfasi({
                   onClick={() => setHizliPlan(secenek.deger)}
                   className={`min-h-10 rounded-lg border px-3 py-2 text-xs font-medium transition ${
                     secili
-                      ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-200'
-                      : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700'
+                      ? 'border-isik-500/60 bg-isik-500/20 text-isik-200'
+                      : 'border-gece-800 bg-gece-950 text-gece-300 hover:border-gece-700'
                   }`}
                 >
                   {secenek.etiket}
@@ -264,7 +264,7 @@ export function GorevlerSayfasi({
                 aria-label="Görev tarihi"
                 value={hizliGun}
                 onChange={(o) => setHizliGun(o.target.value)}
-                className="scheme-dark min-h-10 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-emerald-500"
+                className="scheme-dark min-h-10 rounded-lg border border-gece-700 bg-gece-950 px-2.5 py-1.5 text-xs text-gece-100 outline-none focus:border-isik-500"
               />
             )}
           </div>
@@ -273,14 +273,14 @@ export function GorevlerSayfasi({
             <button
               type="button"
               onClick={ayrintiliAc}
-              className="min-h-10 rounded-lg border border-zinc-700 px-3 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+              className="min-h-10 rounded-lg border border-gece-700 px-3 py-2 text-xs font-medium text-gece-200 hover:bg-gece-800"
             >
               Ayrıntılı ekle
             </button>
             <button
               type="submit"
               disabled={olustur.isPending || hizliBaslik.trim() === ''}
-              className="min-h-10 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50"
+              className="dugme-isik min-h-10 rounded-lg px-4 py-2 text-sm"
             >
               {olustur.isPending ? 'Ekleniyor…' : 'Ekle'}
             </button>
@@ -318,20 +318,20 @@ export function GorevlerSayfasi({
         duzenle={duzenlemeyiAc}
       />
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-zinc-800/80 bg-zinc-900/30 p-3.5 sm:p-4">
+      <div className="flex flex-col gap-3 rounded-2xl border border-gece-800/80 bg-gece-900 p-3.5 sm:p-4">
         <h2 className="text-sm font-semibold">
           <BolumBaslikIcerigi baslik="Bu hafta" gorevler={haftaTumGorevler} />
         </h2>
 
         {haftaTumGorevler.length === 0 ? (
-          <p className="text-sm text-zinc-500">Bu hafta için görev yok.</p>
+          <p className="text-sm text-gece-500">Bu hafta için görev yok.</p>
         ) : (
           <div className="flex flex-col gap-3">
             {hafta.gunler.map((gunGrubu) => (
               <div key={gunGrubu.gun} className="flex flex-col gap-1.5">
                 <h3
                   className={`text-xs font-medium ${
-                    gunGrubu.gun === bugun ? 'text-emerald-300' : 'text-zinc-400'
+                    gunGrubu.gun === bugun ? 'text-isik-300' : 'text-gece-400'
                   }`}
                 >
                   {haftaGunuBasligi(gunGrubu.gun, bugun)}
@@ -355,7 +355,7 @@ export function GorevlerSayfasi({
 
             {hafta.gunsuz.length > 0 && (
               <div className="flex flex-col gap-1.5">
-                <h3 className="text-xs font-medium text-zinc-400">Günü belli değil</h3>
+                <h3 className="text-xs font-medium text-gece-400">Günü belli değil</h3>
                 <GorevListesi
                   bolum="hafta"
                   gorevler={hafta.gunsuz}
@@ -373,8 +373,8 @@ export function GorevlerSayfasi({
       </div>
 
       {aktifIsler.length > 0 && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-zinc-800/80 bg-zinc-900/30 p-3.5 sm:p-4">
-          <h2 className="text-sm font-semibold text-zinc-200">İşler</h2>
+        <div className="flex flex-col gap-3 rounded-2xl border border-gece-800/80 bg-gece-900 p-3.5 sm:p-4">
+          <h2 className="text-sm font-semibold text-gece-200">İşler</h2>
           <div className="flex flex-col gap-3">
             {aktifIsler.map((grup) => (
               <IsGrubuKutusu
@@ -407,8 +407,8 @@ export function GorevlerSayfasi({
       )}
 
       {bitenTumGorevler.length > 0 && (
-        <details className="rounded-2xl border border-zinc-800/80 bg-zinc-900/30 p-3.5 sm:p-4">
-          <summary className="cursor-pointer select-none text-sm font-medium text-zinc-400">
+        <details className="rounded-2xl border border-gece-800/80 bg-gece-900 p-3.5 sm:p-4">
+          <summary className="cursor-pointer select-none text-sm font-medium text-gece-400">
             <BolumBaslikIcerigi baslik="Bitenler" gorevler={bitenTumGorevler} />
           </summary>
           <div className="mt-3 flex flex-col gap-3">
@@ -479,7 +479,7 @@ export function GorevlerSayfasi({
 
       <Modal acik={silinecek !== null} baslik="Görevi sil" kapat={() => setSilinecek(null)}>
         {silinecek && (
-          <div className="flex flex-col gap-4 text-sm text-zinc-300">
+          <div className="flex flex-col gap-4 text-sm text-gece-300">
             <p className="break-words">
               <strong>{silinecek.baslik}</strong> görevini silmek istiyor musun?
             </p>
@@ -487,14 +487,14 @@ export function GorevlerSayfasi({
               <button
                 type="button"
                 onClick={() => setSilinecek(null)}
-                className="min-h-10 rounded-lg border border-zinc-700 px-4 py-2 text-sm text-zinc-300 hover:bg-zinc-800"
+                className="min-h-10 rounded-lg border border-gece-700 px-4 py-2 text-sm text-gece-300 hover:bg-gece-800"
               >
                 Vazgeç
               </button>
               <button
                 type="button"
                 onClick={silmeyiOnayla}
-                className="min-h-10 rounded-lg bg-red-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-red-400"
+                className="min-h-10 rounded-lg bg-mercan-500 px-4 py-2 text-sm font-medium text-murekkep hover:bg-mercan-400"
               >
                 Sil
               </button>
@@ -519,11 +519,11 @@ function BolumBaslikIcerigi({
   const kalan = kalanDakika(gorevler)
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-      <span className={vurgulu ? 'text-red-300' : 'text-zinc-200'}>{baslik}</span>
-      <span className="font-mono text-xs text-zinc-400">
+      <span className={vurgulu ? 'text-mercan-300' : 'text-gece-200'}>{baslik}</span>
+      <span className="font-mono text-xs text-gece-400">
         {biten}/{gorevler.length}
       </span>
-      {kalan > 0 && <span className="text-xs text-zinc-400">· yaklaşık {sureMetni(kalan)}</span>}
+      {kalan > 0 && <span className="text-xs text-gece-400">· yaklaşık {sureMetni(kalan)}</span>}
     </span>
   )
 }
@@ -556,7 +556,7 @@ function GorevBolumKutusu({
   return (
     <div
       className={`flex flex-col gap-2.5 rounded-2xl border p-3.5 sm:p-4 ${
-        gecikenVurgulu ? 'border-red-500/30 bg-red-950/20' : 'border-zinc-800/80 bg-zinc-900/30'
+        gecikenVurgulu ? 'border-mercan-500/30 bg-mercan-950/20' : 'border-gece-800/80 bg-gece-900'
       }`}
     >
       <h2 className="text-sm font-semibold">
@@ -565,7 +565,7 @@ function GorevBolumKutusu({
 
       {gorevler.length === 0 ? (
         bosMetni ? (
-          <p className="text-sm text-zinc-500">{bosMetni}</p>
+          <p className="text-sm text-gece-500">{bosMetni}</p>
         ) : null
       ) : (
         <GorevListesi
@@ -642,30 +642,30 @@ function IsGrubuKutusu({
   const yuzde = grup.toplam > 0 ? Math.round((grup.biten / grup.toplam) * 100) : 0
 
   return (
-    <div className="flex flex-col gap-2.5 rounded-xl border border-zinc-800 bg-zinc-900/50 p-3 sm:p-3.5">
+    <div className="flex flex-col gap-2.5 rounded-xl border border-gece-800 bg-gece-900 p-3 sm:p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-          <h3 className="break-words text-sm font-semibold text-zinc-100">{grup.ad}</h3>
-          <span className="font-mono text-xs text-zinc-400">
+          <h3 className="break-words text-sm font-semibold text-gece-100">{grup.ad}</h3>
+          <span className="font-mono text-xs text-gece-400">
             {grup.biten}/{grup.toplam}
           </span>
           {kalan > 0 && (
-            <span className="text-xs text-zinc-400">· yaklaşık {sureMetni(kalan)}</span>
+            <span className="text-xs text-gece-400">· yaklaşık {sureMetni(kalan)}</span>
           )}
         </div>
 
         <button
           type="button"
           onClick={() => kisimEkle(grup.ad)}
-          className="min-h-10 shrink-0 rounded-lg border border-zinc-700 px-3 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+          className="min-h-10 shrink-0 rounded-lg border border-gece-700 px-3 py-2 text-xs font-medium text-gece-200 hover:bg-gece-800"
         >
           + Kısım ekle
         </button>
       </div>
 
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-gece-800">
         <div
-          className="h-full rounded-full bg-emerald-500 transition-all"
+          className="h-full rounded-full bg-isik-500 transition-all"
           style={{ width: `${yuzde}%` }}
         />
       </div>

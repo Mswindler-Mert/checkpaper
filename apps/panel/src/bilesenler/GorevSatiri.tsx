@@ -30,13 +30,13 @@ function GorevOnayKutusu({
   degistir: (yapildi: boolean) => void
 }) {
   return (
-    <label className="flex min-h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-zinc-800/60">
+    <label className="flex min-h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-gece-800/60">
       <input
         type="checkbox"
         aria-label={baslik}
         checked={bitti}
         onChange={(o) => degistir(o.target.checked)}
-        className="size-4 accent-emerald-500"
+        className="size-4 accent-isik-500"
       />
     </label>
   )
@@ -48,7 +48,7 @@ function DuzenleDugmesi({ onClick, yanda = false }: { onClick: () => void; yanda
       <button
         type="button"
         onClick={onClick}
-        className="min-h-10 rounded-lg border border-zinc-700 px-3 py-2 text-xs text-zinc-200 hover:bg-zinc-800"
+        className="min-h-10 rounded-lg border border-gece-700 px-3 py-2 text-xs text-gece-200 hover:bg-gece-800"
       >
         Düzenle
       </button>
@@ -58,7 +58,7 @@ function DuzenleDugmesi({ onClick, yanda = false }: { onClick: () => void; yanda
 
 function TekrarRozeti({ tekrar }: { tekrar: GorevTekrari }) {
   return (
-    <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-xs font-medium text-sky-300">
+    <span className="rounded bg-gok-500/15 px-1.5 py-0.5 text-xs font-medium text-gok-300">
       {tekrar === 'gunluk' ? 'Her gün' : 'Her hafta'}
     </span>
   )
@@ -68,7 +68,7 @@ function AyrintiDetayi({ aciklama }: { aciklama: string }) {
   if (aciklama.trim() === '') return null
   return (
     <details className="group min-w-0 pl-2 sm:pl-12">
-      <summary className="inline-flex min-h-10 cursor-pointer select-none items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-zinc-200">
+      <summary className="inline-flex min-h-10 cursor-pointer select-none items-center gap-1.5 text-xs font-medium text-gece-400 hover:text-gece-200">
         <span aria-hidden="true" className="transition-transform group-open:rotate-90">
           ▸
         </span>
@@ -106,7 +106,7 @@ export function GorevSatiri({
   const neden = bolum === 'geciken' ? gecikmeNedeni(gorev, bugun, simdi) : null
 
   return (
-    <li className="flex flex-col gap-2 rounded-xl border border-zinc-800 bg-zinc-900/60 p-2.5 sm:p-3">
+    <li className="flex flex-col gap-2 rounded-xl border border-gece-800 bg-gece-900 p-2.5 sm:p-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-1 items-start gap-2">
           <GorevOnayKutusu
@@ -118,21 +118,21 @@ export function GorevSatiri({
           <div className="flex min-w-0 flex-1 flex-col gap-1 pt-2 sm:pt-0">
             <span
               className={`break-words text-sm font-medium ${
-                bitti ? 'text-zinc-500 line-through' : 'text-zinc-100'
+                bitti ? 'text-gece-500 line-through' : 'text-gece-100'
               }`}
             >
               {gorev.baslik}
             </span>
 
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-zinc-400">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-gece-400">
               {neden && (
-                <span className="rounded bg-red-500/15 px-1.5 py-0.5 font-medium text-red-300">
+                <span className="rounded bg-mercan-500/15 px-1.5 py-0.5 font-medium text-mercan-300">
                   {gecikmeMetni(neden)}
                 </span>
               )}
               {gorev.tekrar !== null && <TekrarRozeti tekrar={gorev.tekrar} />}
               {isKey !== '' && (
-                <span className="text-emerald-300/90">
+                <span className="text-isik-300/90">
                   {gorev.isAdi.trim()}
                   {isIlerleme ? ` ${isIlerleme.biten}/${isIlerleme.toplam}` : ''}
                 </span>
@@ -179,7 +179,7 @@ export function KompaktHaftaSatiri({
   const neden = gecikmeNedeni(gorev, bugun, simdi)
 
   return (
-    <li className="flex items-start justify-between gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900/60 p-2 sm:items-center sm:px-3">
+    <li className="flex items-start justify-between gap-1.5 rounded-xl border border-gece-800 bg-gece-900 p-2 sm:items-center sm:px-3">
       <div className="flex min-w-0 flex-1 items-start gap-2 sm:items-center">
         <GorevOnayKutusu
           baslik={gorev.baslik}
@@ -190,19 +190,19 @@ export function KompaktHaftaSatiri({
         <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2.5 gap-y-1 pt-2 sm:pt-0">
           <span
             className={`break-words text-sm font-medium ${
-              bitti ? 'text-zinc-500 line-through' : 'text-zinc-100'
+              bitti ? 'text-gece-500 line-through' : 'text-gece-100'
             }`}
           >
             {gorev.baslik}
           </span>
-          {temizIsAdi !== '' && <span className="text-xs text-emerald-300/90">{temizIsAdi}</span>}
+          {temizIsAdi !== '' && <span className="text-xs text-isik-300/90">{temizIsAdi}</span>}
           {gorev.sonTarihMs !== null && (
-            <span className="text-xs text-zinc-400">
+            <span className="text-xs text-gece-400">
               {kompaktSonTarihMetni(gorev.sonTarihMs, satirGunu, bugun, saatDilimi)}
             </span>
           )}
           {neden && (
-            <span className="rounded bg-red-500/15 px-1.5 py-0.5 text-xs font-medium text-red-300">
+            <span className="rounded bg-mercan-500/15 px-1.5 py-0.5 text-xs font-medium text-mercan-300">
               {gecikmeMetni(neden)}
             </span>
           )}
@@ -235,7 +235,7 @@ export function IsKisimSatiri({
   const neden = gecikmeNedeni(gorev, bugun, simdi)
 
   return (
-    <li className="flex flex-col gap-2 rounded-xl border border-zinc-800/90 bg-zinc-950/50 p-2.5 sm:p-3">
+    <li className="flex flex-col gap-2 rounded-xl border border-gece-800/90 bg-gece-950/50 p-2.5 sm:p-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex min-w-0 flex-1 items-start gap-2">
           <GorevOnayKutusu
@@ -247,15 +247,15 @@ export function IsKisimSatiri({
           <div className="flex min-w-0 flex-1 flex-col gap-1 pt-2 sm:pt-0">
             <span
               className={`break-words text-sm font-medium ${
-                bitti ? 'text-zinc-500 line-through' : 'text-zinc-100'
+                bitti ? 'text-gece-500 line-through' : 'text-gece-100'
               }`}
             >
               {gorev.baslik}
             </span>
 
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-zinc-400">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-gece-400">
               {neden && (
-                <span className="rounded bg-red-500/15 px-1.5 py-0.5 font-medium text-red-300">
+                <span className="rounded bg-mercan-500/15 px-1.5 py-0.5 font-medium text-mercan-300">
                   {gecikmeMetni(neden)}
                 </span>
               )}

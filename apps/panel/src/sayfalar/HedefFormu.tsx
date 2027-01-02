@@ -170,7 +170,7 @@ export function HedefFormu({
   return (
     <form onSubmit={gonder} className="flex flex-col gap-4">
       <label className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium text-zinc-200">Hedef başlığı</span>
+        <span className="font-medium text-gece-200">Hedef başlığı</span>
         <input
           type="text"
           required
@@ -178,18 +178,18 @@ export function HedefFormu({
           placeholder="Ör. 3,5 saat ders"
           value={baslik}
           onChange={(o) => setBaslik(o.target.value)}
-          className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 outline-none focus:border-emerald-500"
+          className="rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 text-sm text-gece-100 outline-none focus:border-isik-500"
         />
       </label>
 
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium text-zinc-200">Metrik</span>
+          <span className="font-medium text-gece-200">Metrik</span>
           <select
             disabled={Boolean(mevcutHedef)}
             value={metrikSecimi}
             onChange={(o) => metrikDegistir(o.target.value)}
-            className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 disabled:opacity-60"
+            className="rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 text-sm text-gece-100 disabled:opacity-60"
           >
             {METRIK_KAYITLARI.map((m) => (
               <option key={m.metrik} value={m.metrik}>
@@ -201,12 +201,12 @@ export function HedefFormu({
         </label>
 
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium text-zinc-200">Periyot</span>
+          <span className="font-medium text-gece-200">Periyot</span>
           <select
             disabled={Boolean(mevcutHedef)}
             value={periyot}
             onChange={(o) => setPeriyot(o.target.value as Periyot)}
-            className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 disabled:opacity-60"
+            className="rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 text-sm text-gece-100 disabled:opacity-60"
           >
             <option value="gunluk">Günlük</option>
             <option value="haftalik">Haftalık (Pzt-Paz)</option>
@@ -214,12 +214,12 @@ export function HedefFormu({
         </label>
 
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium text-zinc-200">Yön</span>
+          <span className="font-medium text-gece-200">Yön</span>
           <select
             disabled={Boolean(mevcutHedef)}
             value={yon}
             onChange={(o) => setYon(o.target.value as Yon)}
-            className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 disabled:opacity-60"
+            className="rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 text-sm text-gece-100 disabled:opacity-60"
           >
             <option value="en_az">En az (≥)</option>
             <option value="en_cok">En çok / limit (≤)</option>
@@ -229,42 +229,42 @@ export function HedefFormu({
 
       {metrikSecimi === '__ozel__' && (
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium text-zinc-200">Özel metrik kodu</span>
+          <span className="font-medium text-gece-200">Özel metrik kodu</span>
           <input
             type="text"
             disabled={Boolean(mevcutHedef)}
             placeholder="ornek_metrik"
             value={ozelMetrik}
             onChange={(o) => setOzelMetrik(o.target.value)}
-            className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 disabled:opacity-60"
+            className="rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 font-mono text-sm text-gece-100 disabled:opacity-60"
           />
-          <span className="text-xs text-amber-300/90">
+          <span className="text-xs text-bronz-300/90">
             Kayıtlı olmayan metrikler yalnızca manuel değer girişiyle değerlendirilir.
           </span>
         </label>
       )}
 
       {mevcutHedef && (
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-gece-500">
           Geçmiş halkaların bozulmaması için metrik, periyot ve yön sonradan değiştirilemez. Eşik
           değişikliği bugünden ({bugun}) itibaren yeni sürüm açar.
         </p>
       )}
 
       {dakikaMi && (
-        <div className="flex items-center gap-2 text-xs text-zinc-400">
+        <div className="flex items-center gap-2 text-xs text-gece-400">
           <span>Giriş birimi:</span>
           <button
             type="button"
             onClick={() => setGirisBirimi('temel')}
-            className={`rounded-md px-2 py-1 ${girisBirimi === 'temel' ? 'bg-zinc-800 text-zinc-100' : 'hover:text-zinc-200'}`}
+            className={`rounded-md px-2 py-1 ${girisBirimi === 'temel' ? 'bg-gece-800 text-gece-100' : 'hover:text-gece-200'}`}
           >
             Dakika (dk)
           </button>
           <button
             type="button"
             onClick={() => setGirisBirimi('saat')}
-            className={`rounded-md px-2 py-1 ${girisBirimi === 'saat' ? 'bg-zinc-800 text-zinc-100' : 'hover:text-zinc-200'}`}
+            className={`rounded-md px-2 py-1 ${girisBirimi === 'saat' ? 'bg-gece-800 text-gece-100' : 'hover:text-gece-200'}`}
           >
             Saat (ör. 3,5 → 210 dk)
           </button>
@@ -273,7 +273,7 @@ export function HedefFormu({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium text-zinc-200">
+          <span className="font-medium text-gece-200">
             Tam eşik ({dakikaMi && girisBirimi === 'saat' ? 'saat' : temelBirim})
           </span>
           <input
@@ -282,12 +282,12 @@ export function HedefFormu({
             required
             value={tamMetin}
             onChange={(o) => setTamMetin(o.target.value)}
-            className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-emerald-500"
+            className="rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 font-mono text-sm text-gece-100 outline-none focus:border-isik-500"
           />
         </label>
 
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium text-zinc-200">
+          <span className="font-medium text-gece-200">
             Bronz eşik (isteğe bağlı, {dakikaMi && girisBirimi === 'saat' ? 'saat' : temelBirim})
           </span>
           <input
@@ -296,20 +296,20 @@ export function HedefFormu({
             placeholder="Yok"
             value={bronzMetin}
             onChange={(o) => setBronzMetin(o.target.value)}
-            className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-emerald-500"
+            className="rounded-lg border border-gece-700 bg-gece-950 px-3 py-2 font-mono text-sm text-gece-100 outline-none focus:border-isik-500"
           />
         </label>
       </div>
 
       {yon === 'en_az' && ondalikSayiCoz(tamMetin) === 0 && (
-        <p className="text-xs text-amber-300/90">
+        <p className="text-xs text-bronz-300/90">
           Uyarı: &quot;En az 0&quot; hedefi veri girilen her günü otomatik tam sayar.
         </p>
       )}
 
       {periyot === 'gunluk' && (
         <div className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium text-zinc-200">Aktif günler</span>
+          <span className="font-medium text-gece-200">Aktif günler</span>
           <div className="flex flex-wrap gap-1.5">
             {GUN_KISALTMALARI.map((g) => {
               const secili = aktifGunler.includes(g.gun)
@@ -320,8 +320,8 @@ export function HedefFormu({
                   onClick={() => gunDegistir(g.gun)}
                   className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
                     secili
-                      ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-200'
-                      : 'border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-zinc-700'
+                      ? 'border-isik-500/60 bg-isik-500/20 text-isik-200'
+                      : 'border-gece-800 bg-gece-950 text-gece-400 hover:border-gece-700'
                   }`}
                 >
                   {g.ad}
@@ -332,20 +332,20 @@ export function HedefFormu({
         </div>
       )}
 
-      <label className="flex items-center gap-2.5 text-sm text-zinc-200">
+      <label className="flex items-center gap-2.5 text-sm text-gece-200">
         <input
           type="checkbox"
           checked={arkaplandaGoster}
           onChange={(o) => setArkaplandaGoster(o.target.checked)}
-          className="size-4 accent-emerald-500"
+          className="size-4 accent-isik-500"
         />
         Lively masaüstü arkaplanında göster
       </label>
 
       {mevcutHedef && siraliSurumler.length > 0 && (
-        <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-3">
-          <p className="mb-2 text-xs font-medium text-zinc-400">Eşik geçmişi</p>
-          <ul className="flex flex-col gap-1 text-xs text-zinc-300">
+        <div className="rounded-xl border border-gece-800 bg-gece-950/60 p-3">
+          <p className="mb-2 text-xs font-medium text-gece-400">Eşik geçmişi</p>
+          <ul className="flex flex-col gap-1 text-xs text-gece-300">
             {siraliSurumler.map((s) => (
               <li key={s.gecerliBaslangic} className="flex justify-between font-mono">
                 <span>{s.gecerliBaslangic} itibarıyla</span>
@@ -360,7 +360,7 @@ export function HedefFormu({
       )}
 
       {hata && (
-        <p className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm text-red-300">
+        <p className="rounded-lg border border-mercan-500/30 bg-mercan-500/10 px-3 py-2 text-sm text-mercan-300">
           {hata}
         </p>
       )}
@@ -369,14 +369,14 @@ export function HedefFormu({
         <button
           type="button"
           onClick={iptal}
-          className="rounded-lg border border-zinc-700 px-3.5 py-2 text-sm text-zinc-300 hover:bg-zinc-800"
+          className="rounded-lg border border-gece-700 px-3.5 py-2 text-sm text-gece-300 hover:bg-gece-800"
         >
           İptal
         </button>
         <button
           type="submit"
           disabled={yukleniyor}
-          className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-zinc-950 hover:bg-emerald-400 disabled:opacity-50"
+          className="dugme-isik rounded-lg px-4 py-2 text-sm"
         >
           {yukleniyor ? 'Kaydediliyor…' : mevcutHedef ? 'Güncelle' : 'Hedef ekle'}
         </button>
